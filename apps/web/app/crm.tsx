@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { CrmObject, CrmRecord, Field, Value } from '../../api/src/blueprint'
 import { send } from './api'
 import { RecordForm } from './record-form'
@@ -29,26 +30,36 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
   const [open, setOpen] = useState<CrmRecord | 'new'>()
   const [dragging, setDragging] = useState<CrmRecord>()
   const [over, setOver] = useState<string>()
+  const [moving, setMoving] = useState<string[]>([])
   const [problem, setProblem] = useState<string>()
 
   const [title, ...details] = object.fields as [Field, ...Field[]]
   const nameOf = (record: CrmRecord) => show(title, record.data[title.id])
   const address = (to: CrmObject, asBoard: boolean) => `/?object=${to.id}${asBoard ? '' : '&view=table'}`
 
-  function change(next: (records: CrmRecord[]) => CrmRecord[]) {
-    setRecords(next)
+  // After the form saved or deleted `form`, show the new records and put the keyboard back where it was.
+  function change(form: CrmRecord | 'new', next: (records: CrmRecord[]) => CrmRecord[], focusOn: string) {
+    flushSync(() => {
+      setRecords(next)
+      setOpen((now) => (now === form ? undefined : now))
+    })
+    document.getElementById(focusOn)?.focus()
     // Drops pages the browser kept, so the Back button doesn't show old records.
     router.refresh()
   }
 
   async function move(record: CrmRecord, stageId: string) {
-    if (record.stageId === stageId) return
-    const put = (stage: string | null) => setRecords((all) => all.map((r) => (r.id === record.id ? { ...r, stageId: stage } : r)))
+    // One move of a card at a time, so a failed one always goes back to the stage that is really saved.
+    if (record.stageId === stageId || moving.includes(record.id)) return
+    const put = (from: string | null, to: string | null) =>
+      setRecords((all) => all.map((r) => (r.id === record.id && r.stageId === from ? { ...r, stageId: to } : r)))
     setProblem(undefined)
-    put(stageId)
-    const result = await send<CrmRecord>('PATCH', `crm/records/${record.id}`, { stageId })
-    if ('data' in result) return change((all) => all.map((r) => (r.id === record.id ? result.data : r)))
-    put(record.stageId)
+    setMoving((ids) => [...ids, record.id])
+    put(record.stageId, stageId)
+    const result = await send('PATCH', `crm/records/${record.id}`, { stageId })
+    setMoving((ids) => ids.filter((id) => id !== record.id))
+    if ('data' in result) return router.refresh()
+    put(stageId, record.stageId)
     setProblem(`Could not move ${nameOf(record)}. ${result.message}`)
   }
 
@@ -82,7 +93,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
             </Link>
           </nav>
         )}
-        <button className="primary" onClick={() => setOpen('new')}>
+        <button id="add" className="primary" onClick={() => setOpen('new')}>
           Add {object.name.toLowerCase()}
         </button>
       </div>
@@ -117,10 +128,11 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                   // Not a <button>, because Firefox can't drag those.
                   <div
                     key={record.id}
+                    id={record.id}
                     className="card"
                     role="button"
                     tabIndex={0}
-                    draggable
+                    draggable={!moving.includes(record.id)}
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'move'
                       event.dataTransfer.setData('text/plain', nameOf(record))
@@ -167,7 +179,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
               {records.map((record) => (
                 <tr key={record.id}>
                   <th scope="row">
-                    <button className="link" onClick={() => setOpen(record)}>
+                    <button id={record.id} className="link" onClick={() => setOpen(record)}>
                       {nameOf(record)}
                     </button>
                   </th>
@@ -190,14 +202,10 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
           object={object}
           record={open === 'new' ? undefined : open}
           onClose={() => setOpen(undefined)}
-          onSaved={(saved) => {
-            change((all) => (all.some((r) => r.id === saved.id) ? all.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...all]))
-            setOpen(undefined)
-          }}
-          onDeleted={(id) => {
-            change((all) => all.filter((r) => r.id !== id))
-            setOpen(undefined)
-          }}
+          onSaved={(saved) =>
+            change(open, (all) => (all.some((r) => r.id === saved.id) ? all.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...all]), saved.id)
+          }
+          onDeleted={(id) => change(open, (all) => all.filter((r) => r.id !== id), 'add')}
         />
       )}
     </div>

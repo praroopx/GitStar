@@ -50,12 +50,14 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
       // The browser hides half-typed numbers and dates from us, so they would look empty.
       if (input.validity.badInput) fields[field.id] = field.type === 'date' ? 'Enter a real date' : 'Enter a number'
       const value = read(field, input)
-      if (value !== (record?.data[field.id] ?? (field.type === 'checkbox' ? false : null))) data[field.id] = value
+      // A new record saves an unticked box as No. An old one that never had an answer keeps having none.
+      const before = record?.data[field.id] ?? (record && field.type === 'checkbox' ? false : null)
+      if (value !== before) data[field.id] = value
     }
     if (Object.keys(fields).length) return fail({ message: 'Please check the marked fields.', fields }, form)
 
     const stageId = (form.elements.namedItem('stage') as HTMLSelectElement | null)?.value ?? null
-    if (record && stageId === record.stageId && Object.keys(data).length === 0) return onClose()
+    if (record && stageId === record.stageId && Object.keys(data).length === 0) return dialog.current!.close()
     setBusy(true)
     setProblem(undefined)
     const result = record
@@ -74,7 +76,8 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="form-title">
+    // Esc must not close it while a save is running, or a failure would go unseen.
+    <dialog ref={dialog} onClose={onClose} onCancel={(event) => busy && event.preventDefault()} aria-labelledby="form-title">
       <form onSubmit={save} noValidate>
         <h2 id="form-title">{title}</h2>
         {object.stages.length > 0 && (
@@ -126,7 +129,7 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
           <button className="primary" disabled={busy}>
             Save
           </button>
-          <button type="button" onClick={onClose} disabled={busy}>
+          <button type="button" onClick={() => dialog.current!.close()} disabled={busy}>
             Cancel
           </button>
           {record && !sure && (
