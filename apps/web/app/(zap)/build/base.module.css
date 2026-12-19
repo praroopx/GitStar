@@ -1,0 +1,154 @@
+/* Shared by /new and /build. .body clears what browsers (and for now globals.css) give bare elements. */
+.page {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--ground);
+  font: 400 var(--t-16) / 1.5 Anek, system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+html:has(.page) {
+  background: var(--ground);
+}
+
+body:has(.page) {
+  margin: 0;
+}
+
+.page,
+.page :where(*, ::before, ::after) {
+  box-sizing: border-box;
+}
+
+.body {
+  min-width: 0;
+  caret-color: var(--ink);
+  scrollbar-color: var(--soft) transparent;
+}
+
+.body :where(h1, h2, h3, p, ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.body :where(h1, h2) {
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.18; /* Hindi is taller than Latin */
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.body :where(h1) {
+  font-size: 2.25rem;
+}
+
+.body :where(h1:focus) {
+  outline: 0;
+}
+
+.body :where(p) {
+  text-wrap: pretty;
+}
+
+.body :where(a) {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.body :where(button, textarea) {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+}
+
+.body :where(button, summary) {
+  cursor: pointer;
+}
+
+.body :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.body ::selection {
+  color: var(--on-kind);
+  background: light-dark(#c3dfd2, #a9cfbd);
+}
+
+.body .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.3rem 1.15rem 0.2rem;
+  border-radius: var(--r);
+  color: var(--on-primary);
+  background: var(--primary);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.16s, transform 0.16s var(--ease);
+}
+
+.body .button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+}
+
+.body .button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.body .button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.body .quiet {
+  color: inherit;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.body .quiet:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.notice {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: clamp(2rem, 14vh, 8rem) var(--pad) 3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body .button {
+    transition: none;
+  }
+}

@@ -1,13 +1,43 @@
-import { Describe } from '../describe'
-import { getCrms, getPerson } from '../server'
+import type { Metadata } from 'next'
+import { BRAND } from '../../brand'
+import base from '../build/base.module.css'
+import type { Build } from '../build/building'
+import { get, getCrms, getPerson } from '../server'
 import { Top } from '../top'
+import css from './new.module.css'
+import { Writer } from './writer'
 
-export default async function New() {
-  const [person, crms] = await Promise.all([getPerson(), getCrms()])
+export const metadata: Metadata = { title: `Describe your business | ${BRAND}` }
+
+const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '')
+
+export default async function New({ searchParams }: PageProps<'/new'>) {
+  const query = await searchParams
+  const about = one(query.about).slice(0, 10_000)
+  const signIn = about ? `/sign-in?next=${encodeURIComponent(`/new?about=${encodeURIComponent(about)}`)}` : '/sign-in?next=/new'
+  const person = await getPerson(signIn)
+  const from = one(query.from)
+  const [crms, latest, earlier] = await Promise.all([
+    getCrms(),
+    get<Build | null>('builds'),
+    // "Change my description" sends the id of the build, so the text itself is never in the address.
+    from ? get<Build>(`builds/${encodeURIComponent(from)}`) : undefined,
+  ])
+  const waiting = latest?.status === 'done' && latest.id !== from && !crms.some((crm) => crm.id === latest.id)
   return (
-    <div className="narrow wide">
+    <div className={base.page}>
       <Top person={person.name} crms={crms} />
-      <Describe />
+      <div className={base.body}>
+        <div className={css.new}>
+          {latest && (latest.status === 'working' || waiting) && (
+            <p className={css.running}>
+              <span>{waiting ? 'Your last one is ready, and not kept yet.' : 'Your website and CRM are being built.'}</span>
+              <a href={`/build/${latest.id}`}>{waiting ? 'Look at it' : 'See how it is going'}</a>
+            </p>
+          )}
+          <Writer person={person.id} given={about || earlier?.description || ''} />
+        </div>
+      </div>
     </div>
   )
 }
