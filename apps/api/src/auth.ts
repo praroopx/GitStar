@@ -26,6 +26,8 @@ export const auth = betterAuth({
     customRules: { '/sign-in/email': { window: 60, max: 10 } },
   },
   advanced: {
+    // Better Auth skips this check in test mode (which `bun test` sets), so keep it on everywhere.
+    disableOriginCheck: false,
     // Sign-in is limited per visitor address: the last one in x-forwarded-for that isn't this machine.
     // shortcut: Next.js passes that header on unchecked and doesn't add it, so visitors share one limit and can
     // fake their way past it. Put a load balancer or nginx that adds it in front before this goes on the internet.

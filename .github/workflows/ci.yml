@@ -12,15 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - run: |
           cp apps/api/.env.example apps/api/.env
           echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> apps/api/.env
       - run: docker compose up -d --wait
-      - run: pnpm typecheck
-      - run: pnpm test
+      - run: bun run typecheck
+      - run: bun run test

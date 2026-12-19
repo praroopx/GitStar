@@ -1,12 +1,12 @@
 {
   "name": "crm-maker",
   "private": true,
-  "packageManager": "pnpm@11.1.1",
-  "engines": { "node": ">=22.18" },
+  "packageManager": "bun@1.4.5",
+  "workspaces": ["apps/*"],
   "scripts": {
-    "dev": "pnpm -r --parallel dev",
-    "migrate": "pnpm --filter api migrate",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "dev": "bun run --filter './apps/*' dev",
+    "migrate": "bun run --filter api migrate",
+    "typecheck": "bun run --filter './apps/*' typecheck",
+    "test": "bun run --filter api test"
   }
 }

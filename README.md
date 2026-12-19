@@ -6,12 +6,12 @@
 
 ## Run it
 
-You need Node 22.18 or newer, pnpm, and Docker running.
+You need [Bun](https://bun.sh) and Docker running.
 
 First time only:
 
 ```bash
-pnpm install
+bun install
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> apps/api/.env
@@ -21,8 +21,8 @@ Every time:
 
 ```bash
 docker compose up -d --wait
-pnpm migrate
-pnpm dev
+bun run migrate
+bun run dev
 ```
 
 Open http://localhost:3000. To stop, press Ctrl+C and run `docker compose down`. Your data is kept.
@@ -30,11 +30,11 @@ Open http://localhost:3000. To stop, press Ctrl+C and run `docker compose down`.
 ## Check it
 
 ```bash
-pnpm typecheck
-pnpm test
+bun run typecheck
+bun run test
 ```
 
-The tests need Postgres running. They use their own temporary database, so your data is safe.
+Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings. The tests need Postgres running. They use their own temporary database, so your data is safe.
 
 ## What's inside
 
@@ -44,7 +44,7 @@ The tests need Postgres running. They use their own temporary database, so your 
 | `apps/api` | Hono API. Sign-in is handled by Better Auth | http://127.0.0.1:4000/health |
 | Postgres | Stores users and sessions | `127.0.0.1:5452` |
 
-`pnpm migrate` creates or updates the sign-in tables to match `apps/api/src/auth.ts`.
+`bun run migrate` creates or updates the sign-in tables to match `apps/api/src/auth.ts`.
 
 ## Before it goes on the internet
 

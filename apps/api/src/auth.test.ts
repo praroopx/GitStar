@@ -1,5 +1,5 @@
+import { afterAll, beforeAll, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { after, before, test } from 'node:test'
 import { getMigrations } from 'better-auth/db/migration'
 import pg from 'pg'
 
@@ -15,9 +15,9 @@ process.env.DATABASE_URL = url.href
 const { app } = await import('./app.ts')
 const { auth, pool } = await import('./auth.ts')
 
-before(async () => (await getMigrations(auth.options)).runMigrations())
+beforeAll(async () => (await getMigrations(auth.options)).runMigrations())
 
-after(async () => {
+afterAll(async () => {
   if (!pool.ended) await pool.end()
   await admin.query(`drop database ${name} with (force)`)
   await admin.end()
