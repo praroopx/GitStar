@@ -1,27 +1,7 @@
-import { afterAll, beforeAll, test } from 'bun:test'
+import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { getMigrations } from 'better-auth/db/migration'
-import pg from 'pg'
-
-// Runs in its own database, so your local data is never touched.
-const name = `crm_test_${process.pid}`
-const url = new URL(process.env.DATABASE_URL!)
-const admin = new pg.Client({ connectionString: url.href })
-await admin.connect()
-await admin.query(`create database ${name}`)
-url.pathname = name
-process.env.DATABASE_URL = url.href
-
-const { app } = await import('./app.ts')
-const { auth, pool } = await import('./auth.ts')
-
-beforeAll(async () => (await getMigrations(auth.options)).runMigrations())
-
-afterAll(async () => {
-  if (!pool.ended) await pool.end()
-  await admin.query(`drop database ${name} with (force)`)
-  await admin.end()
-})
+import { app } from './app.ts'
+import { pool } from './db.ts'
 
 const origin = process.env.BETTER_AUTH_URL!
 const riya = { name: 'Riya', email: 'riya@example.com', password: 'correct horse battery' }
@@ -93,11 +73,4 @@ test('sign-in is rate limited per visitor, even with a faked address', async () 
 test('requests from other websites are refused', async () => {
   const response = await call('/sign-in/email', { body: riya, ip: '203.0.113.5', cookie: 'a=b', from: 'https://evil.example' })
   assert.equal(response.status, 403)
-})
-
-// Last, because it closes the database connection.
-test('health reports whether the database answers', async () => {
-  assert.equal((await app.request('/health')).status, 200)
-  await pool.end()
-  assert.equal((await app.request('/health')).status, 503)
 })

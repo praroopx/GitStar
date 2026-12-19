@@ -1,15 +1,5 @@
 import { betterAuth } from 'better-auth'
-import pg from 'pg'
-
-const env = (name: string) => {
-  const value = process.env[name]
-  if (!value) throw new Error(`${name} is missing. Copy apps/api/.env.example to apps/api/.env and fill it in.`)
-  return value
-}
-
-export const pool = new pg.Pool({ connectionString: env('DATABASE_URL'), connectionTimeoutMillis: 5000 })
-// Without this, losing an idle database connection would crash the API.
-pool.on('error', (error) => console.error('Postgres connection lost:', error.message))
+import { env, pool } from './db.ts'
 
 export const auth = betterAuth({
   database: pool,

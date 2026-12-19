@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
-import { auth, pool } from './auth.ts'
+import { auth } from './auth.ts'
+import { pool } from './db.ts'
 
 export const app = new Hono()
 
