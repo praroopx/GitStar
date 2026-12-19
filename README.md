@@ -4,7 +4,7 @@
 
 **Status:** step 4 of 8 is built. An agent makes the website and the CRM from one long description, checks them against your words and fixes its own mistakes. Publish the website, and its forms fill your board. See the [design](docs/design.md).
 
-![The agent finds and fixes a mistake while it builds](docs/screenshots/step-4/03-building.png)
+![The agent finds and fixes a mistake while it builds](docs/screenshots/frost/08-building.png)
 
 ## Run it
 

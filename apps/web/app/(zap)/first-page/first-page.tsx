@@ -8,7 +8,7 @@ import { Writer } from './writer'
 
 const [MONTHLY, CRASH, SCHOOL, WHOLE] = [0, 1, 2, -1].map(kindClass) as [string, string, string, string]
 
-// A phrase the owner wrote, and the part it became. They share a colour, and Bands joins them.
+// A phrase the owner wrote, and the part it became. They share a shade, and Bands joins them.
 const Said = ({ kind, to, children }: { kind: string; to?: string; children: string }) => (
   <mark className={kind} data-to={to}>
     {children}
@@ -68,12 +68,12 @@ const links = (
 
 export function FirstPage() {
   return (
-    <div className={`${css.page} always-light`}>
+    <div className={`air ${css.page}`}>
       <a className={css.skip} href="#start">
         Skip to the start box
       </a>
 
-      <div className={`${css.hero} ${css.mat}`}>
+      <div className={css.hero}>
         <div className={css.wrap}>
           <header className={css.top}>
             <a className={css.wordmark} href="/">
@@ -429,7 +429,7 @@ export function FirstPage() {
         </div>
       </section>
 
-      <div className={css.mat}>
+      <div>
         <section className={`${css.wrap} ${css.section}`}>
           <Writer />
         </section>

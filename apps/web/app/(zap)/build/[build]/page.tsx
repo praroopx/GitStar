@@ -11,7 +11,7 @@ export default async function BuildPage({ params }: PageProps<'/build/[build]'>)
   const id = encodeURIComponent((await params).build)
   const [person, crms, build] = await Promise.all([getPerson(), getCrms(), get<Build>(`builds/${id}`)])
   return (
-    <div className={base.page}>
+    <div className={`air ${base.page}`}>
       <Top person={person.name} crms={crms} />
       <div className={base.body}>
         {build ? (

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { BRAND } from '../brand'
 import css from './frame.module.css'
 
-// The green page for anyone who is not inside a CRM: the name at the top, then the page.
+// The page for anyone who is not inside a CRM: the name at the top, then the page.
 export function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className={css.frame}>
+    <div className={`air ${css.frame}`}>
       <header>
         <a href="/" className={css.wordmark}>
           {BRAND}

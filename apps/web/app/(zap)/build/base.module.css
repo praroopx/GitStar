@@ -1,10 +1,9 @@
-/* Shared by /new and /build. .body clears what browsers (and for now globals.css) give bare elements. */
+/* Shared by /new and /build. .body clears what browsers give bare elements. */
 .page {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 100dvh;
   color: var(--ink);
-  background: var(--ground);
   font: 400 var(--t-16) / 1.5 Anek, system-ui, sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -38,8 +37,7 @@ body:has(.page) {
 }
 
 .body :where(h1, h2) {
-  font-weight: 700;
-  font-stretch: 108%;
+  font-weight: 600;
   line-height: 1.18; /* Hindi is taller than Latin */
   letter-spacing: -0.025em;
   text-wrap: balance;
@@ -82,12 +80,12 @@ body:has(.page) {
 .body :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 3px;
+  border-radius: 8px;
 }
 
 .body ::selection {
-  color: var(--on-kind);
-  background: light-dark(#c3dfd2, #a9cfbd);
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
 .body .button {
@@ -96,7 +94,7 @@ body:has(.page) {
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.3rem 1.15rem 0.2rem;
-  border-radius: var(--r);
+  border-radius: 12px;
   color: var(--on-primary);
   background: var(--primary);
   font-weight: 650;
@@ -107,7 +105,7 @@ body:has(.page) {
 }
 
 .body .button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+  background: var(--press);
 }
 
 .body .button:active:not(:disabled) {

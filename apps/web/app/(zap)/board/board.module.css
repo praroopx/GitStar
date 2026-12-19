@@ -262,7 +262,7 @@
 }
 
 .move:hover {
-  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+  background: var(--press);
 }
 
 @media (hover: none) {

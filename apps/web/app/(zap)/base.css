@@ -44,11 +44,10 @@
 }
 
 ::selection {
-  color: var(--on-kind);
-  background: light-dark(#c3dfd2, #a9cfbd);
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
-/* Ink, never a kind's colour. On the green, --primary is turned to white by the page. */
 :where(.button) {
   display: inline-flex;
   align-items: center;
@@ -69,7 +68,7 @@
 }
 
 :where(.button:hover:not(:disabled)) {
-  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+  background: var(--press);
 }
 
 :where(.button:active:not(:disabled)) {

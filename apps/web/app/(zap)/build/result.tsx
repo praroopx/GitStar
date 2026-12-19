@@ -108,7 +108,7 @@ export function Result({ id, description, draft, site, leftOver, steps, createdA
         <div className={css.say}>
           <h2 id="lanes">{draft.name}</h2>
           <p>
-            A form on your website fills a list in your CRM. Each kind of lead has its own colour, everywhere.
+            A form on your website fills a list in your CRM.
             {draft.objects.some((o) => o.samples.length) && ' The lists start with a few made-up leads, so you can see how they work.'}
           </p>
         </div>

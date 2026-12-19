@@ -298,7 +298,7 @@
 }
 
 .yes {
-  color: light-dark(#fff, #12151f);
+  color: var(--on-bad);
   background: var(--bad);
 }
 

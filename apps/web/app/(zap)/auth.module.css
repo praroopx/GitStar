@@ -1,16 +1,15 @@
-/* Phone: a white sheet on the green. Laptop: the sheet fills the right side, and the bands run into it. */
+/* Phone: a glass sheet. Laptop: it fills the right side, and the bands run into it. */
 .split {
   padding: 0.5rem var(--pad) 2rem;
 }
 
 .panel {
-  --focus: var(--ink);
   width: min(100%, 28rem);
   margin-inline: auto;
   padding: 1.5rem 1.25rem;
-  border-radius: var(--r);
-  color: var(--ink);
-  background: var(--sheet);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 
 .inner {
@@ -21,8 +20,7 @@
 
 .inner h1 {
   font-size: var(--t-28);
-  font-weight: 700;
-  font-stretch: 108%;
+  font-weight: 600;
   line-height: 1.14;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -33,11 +31,10 @@
   text-wrap: pretty;
 }
 
-/* Pale green: about the whole business, not one kind of lead. */
 .wrote {
   margin: 0;
   padding: 0.75rem 1rem 0.65rem;
-  border-radius: 4px;
+  border-radius: 14px;
   background: var(--whole);
 }
 
@@ -119,9 +116,9 @@
     align-content: safe center;
     justify-content: center;
     width: auto;
-    margin: 0;
+    margin: 1rem 1rem 1rem 0;
     padding: 3rem var(--pad);
-    border-radius: 0;
+    border-radius: 28px;
   }
 
   /* Everything here sits on one bottom edge and is sized in quarters of an em. The em is always a multiple of

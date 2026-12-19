@@ -24,7 +24,7 @@ export function Desk({ person, crms, current, fixed, children }: Props) {
   const path = usePathname()
   const name = crms.find((crm) => crm.id === current)?.name ?? 'Your CRMs'
   return (
-    <div className={`${shell.page} ${css.desk} ${fixed ? shell.fixed : ''}`}>
+    <div className={`air ${shell.page} ${css.desk} ${fixed ? shell.fixed : ''}`}>
       <a href="#after-bar" className={css.skip}>
         Skip to the page
       </a>

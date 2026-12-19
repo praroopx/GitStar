@@ -25,7 +25,7 @@ export default async function New({ searchParams }: PageProps<'/new'>) {
   ])
   const waiting = latest?.status === 'done' && latest.id !== from && !crms.some((crm) => crm.id === latest.id)
   return (
-    <div className={base.page}>
+    <div className={`air ${base.page}`}>
       <Top person={person.name} crms={crms} />
       <div className={base.body}>
         <div className={css.new}>

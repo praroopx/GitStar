@@ -1,4 +1,4 @@
-/* The Workshop look. Rules are in DESIGN.md.
+/* The Frost look: ice, white and black ink. Rules are in DESIGN.md.
    Anek Latin by Ek Type, Mumbai. SIL Open Font License 1.1. */
 @font-face {
   font-family: Anek;
@@ -16,23 +16,30 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --mat: light-dark(#0f5f48, #0b4737); /* the bench: big fields and the app bar */
-  --mat-deep: light-dark(#0a4a38, #083529);
-  --on-mat: #f3f8f5;
-  --on-mat-soft: #c4ddd2;
-  --ground: light-dark(#e9efec, #101815);
-  --sheet: light-dark(#ffffff, #1b2622);
-  --ink: light-dark(#13211b, #e8efeb);
-  --soft: light-dark(#4c5c55, #a5b5ad);
-  --line: light-dark(#c6d2cc, #33423b);
-  --primary: light-dark(#13211b, #e8efeb);
-  --on-primary: light-dark(#ffffff, #13211b);
+  /* White like the owner's picture, also when the device is dark. With `light dark` here, it follows the device. */
+  color-scheme: light;
+  --ink: light-dark(#12151f, #eef2f6);
+  --soft: light-dark(#505a69, #a6b0bc);
+  --line: light-dark(rgb(24 40 66 / 0.14), rgb(255 255 255 / 0.13));
+  --sheet: light-dark(#ffffff, #1c2129);
+  --ground: light-dark(#e6edf3, #262c36);
+  --whole: light-dark(#d3dee7, #2a313c); /* about the whole business, no kind of lead */
+  --primary: light-dark(#12151f, #eef2f6);
+  --on-primary: light-dark(#ffffff, #12151f);
+  --press: light-dark(#2c3344, #c9d2dc);
+  --focus: light-dark(#12151f, #eef2f6);
   --bad: light-dark(#a3241a, #ff9d8f);
-  --focus: light-dark(#13211b, #e8efeb);
-  --on-kind: #13211b;
-  --whole: light-dark(#c3dfd2, #24463a); /* about the whole business, no kind of lead */
-  --r: 6px;
+  --on-bad: light-dark(#ffffff, #12151f);
+  --hover: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1));
+  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.06));
+  --glass: light-dark(rgb(247 250 253 / 0.86), rgb(34 39 48 / 0.86)); /* with blur(22px), over things that move */
+  --hatch: light-dark(rgb(40 62 92 / 0.2), rgb(255 255 255 / 0.15));
+  /* 5.657 along the slope is 8 pixels across, so the lines stay even. */
+  --hatched: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5.657px);
+  --card: linear-gradient(light-dark(#ffffff, #282e38), light-dark(#f3f6fb, #20262f));
+  --edge: light-dark(#ffffff, rgb(255 255 255 / 0.12));
+  --lift: inset 0 0 0 1px var(--edge), 0 1px 2px light-dark(rgb(36 54 84 / 0.1), rgb(0 0 0 / 0.3)), 0 16px 28px -16px light-dark(rgb(36 54 84 / 0.38), rgb(0 0 0 / 0.7));
+  --r: 10px;
   --t-13: 0.8125rem;
   --t-14: 0.875rem;
   --t-16: 1rem;
@@ -45,16 +52,29 @@
   --pad: clamp(1rem, 2.8vw, 2.5rem);
 }
 
-/* For pages that are always light, such as the first page. */
-.always-light {
-  color-scheme: light;
+/* Cold morning light behind every page. It stays while the page scrolls. */
+.air {
+  position: relative;
+  isolation: isolate;
+  --air: light-dark(#e3ecf2, #171b21);
+  --air-end: light-dark(#c6d4de, #0a0c10);
+}
+.air::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(52rem 36rem at -4% 18%, light-dark(#ffffff, rgb(160 185 215 / 0.2)), transparent 68%),
+    radial-gradient(46rem 34rem at 104% 96%, light-dark(#e9f0f5, rgb(160 185 215 / 0.13)), transparent 70%),
+    linear-gradient(155deg, var(--air), var(--air-end));
 }
 
-/* One colour for each kind of lead, and for nothing else. Use kindClass(i) from kinds.ts. */
-.kind-0 { --k: light-dark(#ffc23d, #e8ac2a); --k-pale: light-dark(#fff0c9, #3a311a); }
-.kind-1 { --k: light-dark(#ff957a, #ea8066); --k-pale: light-dark(#ffe3da, #3d2721); }
-.kind-2 { --k: light-dark(#8ccdf5, #74b6de); --k-pale: light-dark(#dcf0fc, #1d323f); }
-.kind-3 { --k: light-dark(#c3d95f, #adc24d); --k-pale: light-dark(#eef4cf, #2e351b); }
-.kind-4 { --k: light-dark(#f3a6c4, #dc8fae); --k-pale: light-dark(#fce4ed, #3b2430); }
-.kind-5 { --k: light-dark(#d8c09a, #c2aa84); --k-pale: light-dark(#f4ebdc, #352d21); }
-.kind-none { --k: var(--whole); --k-pale: var(--whole); }
+/* Black, steel and ice: one shade for each kind of lead, where words are joined to what they became. Use kindClass(i) from kinds.ts. */
+.kind-0 { --k: #12151f; --k-pale: #c6ced8; --on-kind: #ffffff; }
+.kind-1 { --k: #849cae; --k-pale: #d5e0e8; --on-kind: #12151f; }
+.kind-2 { --k: #b7cad9; --k-pale: #e6eef4; --on-kind: #12151f; }
+.kind-3 { --k: #445264; --k-pale: #ccd5de; --on-kind: #ffffff; }
+.kind-4 { --k: #a0b4c4; --k-pale: #dce6ed; --on-kind: #12151f; }
+.kind-5 { --k: #d6e2eb; --k-pale: #eff4f8; --on-kind: #12151f; }
+.kind-none { --k: var(--whole); --k-pale: var(--whole); --on-kind: var(--ink); }

@@ -1,42 +1,36 @@
-# Zapfront design
+# Zapfront design: Frost
 
-Two looks. **Frost** is for everything inside a CRM (`/w/...`): where the owner works every day. **Workshop** is for the pages before that: first page, sign in, describing the business and the build.
+White and black, like frosted glass. Asked for by the owner on 2026-12-19, for every page of ours (`apps/web/app/(zap)`). Customers' websites (`apps/web/app/s`) have their own three styles and never use this.
 
-## Frost: inside a CRM
+## Rules
 
-Asked for by the owner on 2026-12-19: white and black, like frosted glass.
+1. Ice, white and black ink. No colours.
+2. Cold light lies behind every page (`.air`). On it, panels are tinted glass, and cards are white and lifted.
+3. Black is for one thing at a time: the main button, what is open or happening now, today.
+4. Fine diagonal lines mean "waiting" or "not there": a place to drop a card, an empty list, a topic nobody wrote about yet, the forms of a website that is not published, what it can't do.
+5. Blur only where something really passes behind the glass: menus, the lead page, stage names, bars that stay in view.
+6. One typeface, Anek. Importance comes from size and weight. Labels in normal sentence case.
+7. Icons always have their name under them.
+8. Always light, like the picture the owner chose. A dark version of the CRM is ready: `color-scheme` in `look.css`. Look at the other pages before you turn it on.
 
-1. Ice, white and black ink. No colour means anything here: kinds of leads have their letters and their name.
-2. One glass window on cold light. Inside it, panels are tinted glass and cards are white and lifted.
-3. Black is for one thing at a time: the main button, the open kind, the open stage on a phone, today.
-4. Fine diagonal lines mean "waiting": a place to drop a card, an empty list, the forms of a website that is not published.
-5. Every count sits in the same small pale tile. A pale tile in the calendar is a day with leads, and a click shows only those.
-6. Icons always have their name under them.
-7. Blur only where something really passes behind the glass: menus, the lead page, stage names, the bar on a phone.
-8. Always light, like the picture the owner chose. A dark version is ready: remove the `color-scheme` rule in `desk.module.css` and it follows the device.
+## Before a CRM: first page, sign in, describing, the build
 
-Tokens and rules: `desk.module.css`. The window: `desk.tsx`. Clock and calendar: `board/planner.tsx`.
+A phrase the owner wrote keeps its shade all the way: into the form on their website and on into the right list in their CRM.
 
-## Workshop: before a CRM
+- Each kind of lead has one shade, from black through steel to ice: `kindClass(index)` in `kinds.ts`.
+- When something came from the owner's words, show those exact words in quotes and join them to the result with a flat band in the same shade. Never reword inside quotes.
+- Bands are flat and touch both ends exactly: no gradient, no shadow. On a phone they run down instead of across.
+- The full shade is live now. The pale one is done or waiting.
+- Show the work in plain verbs: Found a mistake, Fixed, Checked, Waited, Can't do.
 
-For the other pages of ours (`apps/web/app/(zap)`). Customers' websites (`apps/web/app/s`) have their own three styles and never use this.
+## Inside a CRM
 
-**The idea:** a phrase the owner wrote keeps its colour all the way through, into the form on their website and on into the right list in their CRM.
+One kind is open at a time, so kinds have no shades there. Their letters and names tell them apart. Every count sits in the same small pale tile. A pale tile in the calendar is a day with leads, and a click shows only those.
 
-### Rules
+## Never
 
-1. Colour means a kind of lead, and nothing else. Main buttons are ink, never a kind's colour.
-2. Full colour is live or selected now. The pale version is done or waiting.
-3. When something came from the owner's words, show those exact words in quotes and join them to the result with a flat band in the same colour. Never reword inside quotes.
-4. Bands are flat and touch both ends exactly: no gradient, no shadow. On a phone they run down instead of across.
-5. Sheets are white on a pale green-grey ground, with 6 px corners. Thin lines between rows, not cards inside cards.
-6. One typeface, Anek. Importance comes from size, weight and width. Labels in normal sentence case.
-7. Show the work in plain verbs: Found a mistake, Fixed, Checked, Waited, Can't do.
+Purple, neon, glow, pill badges above headings, small uppercase labels, 01/02/03 sections, rows of identical icon cards, emoji, spinners, invented customers or numbers.
 
-### Never
+## Where things are
 
-In Workshop: purple, gradients, glass, glow, pill badges above headings, small uppercase labels, 01/02/03 sections, rows of identical icon cards, emoji, spinners, invented customers or numbers.
-
-### Where things are
-
-Colours, type sizes and fonts: `app/(zap)/look.css`. A kind's colour: `kindClass(index)` in `kinds.ts`. The name: `BRAND` in `app/brand.ts`. Page styles are CSS modules next to the page.
+Colours, shades, type sizes and fonts: `look.css`. The window around a CRM: `desk.tsx`. Clock and calendar: `board/planner.tsx`. The name: `BRAND` in `app/brand.ts`. Page styles are CSS modules next to the page.

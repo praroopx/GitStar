@@ -1,19 +1,15 @@
-/* The first page. It is always light. globals.css still styles bare elements, so this clears them first. */
+/* The first page. It clears what browsers give bare elements first. */
 .page {
   color: var(--ink);
-  background: var(--ground);
   font: 400 var(--t-16) / 1.5 Anek, system-ui, sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   overflow-wrap: break-word;
-  accent-color: var(--mat);
-  caret-color: var(--mat);
+  accent-color: var(--primary);
 }
 
 html:has(.page) {
-  color-scheme: light;
-  background: var(--mat);
   scrollbar-color: var(--soft) transparent;
 }
 
@@ -39,9 +35,8 @@ body:has(.page) {
 }
 
 .page :where(h1, h2) {
-  font-weight: 700;
-  font-stretch: 108%;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.02;
   text-wrap: balance;
 }
@@ -80,8 +75,8 @@ body:has(.page) {
 }
 
 .page ::selection {
-  background: #ffc23d;
-  color: var(--on-kind);
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
 .page :focus-visible {
@@ -89,21 +84,16 @@ body:has(.page) {
   outline-offset: 3px;
 }
 
-.mat {
-  --focus: #fff;
-  color: var(--on-mat);
-  background: var(--mat);
-}
-
 .sheet {
-  --focus: var(--primary);
   color: var(--ink);
   background: var(--sheet);
   border-radius: var(--r);
+  box-shadow: 0 24px 44px -24px rgb(36 54 84 / 0.4);
 }
 
 .paper {
-  background: var(--sheet);
+  background: var(--frost);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge);
 }
 
 .wrap {
@@ -130,8 +120,8 @@ body:has(.page) {
   top: 8px;
   left: -999px;
   padding: 0.5rem 1rem;
-  color: var(--ink);
-  background: #fff;
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
 .skip:focus {
@@ -146,7 +136,7 @@ body:has(.page) {
   min-height: 44px;
   padding: 0.3rem 1.15rem 0.2rem;
   border: 0;
-  border-radius: var(--r);
+  border-radius: 12px;
   color: var(--on-primary);
   background: var(--primary);
   font-weight: 650;
@@ -155,7 +145,7 @@ body:has(.page) {
 }
 
 .page .btn:not(span):hover {
-  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+  background: var(--press);
 }
 
 .page .btn:not(span):active {
@@ -263,14 +253,15 @@ body:has(.page) {
 .start > div {
   display: flex;
   padding: 6px;
-  border-radius: var(--r);
-  background: #fff;
+  border-radius: 18px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
 }
 
 /* The ring is on the box, because the field itself has no edge to see. */
 .start > div:has(input:focus-visible),
 .writer:has(textarea:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -284,7 +275,7 @@ body:has(.page) {
 }
 
 .page :is(.start, .writer) ::placeholder {
-  color: #5a6962;
+  color: var(--soft);
   opacity: 1;
 }
 
@@ -341,7 +332,16 @@ body:has(.page) {
 .fill {
   position: relative;
   isolation: isolate;
+  --focus: var(--on-kind);
   color: var(--on-kind);
+}
+
+/* On the black band the button is white. */
+.fill:global(.kind-0),
+.booking {
+  --primary: #fff;
+  --on-primary: #12151f;
+  --press: #dde6ee;
 }
 
 .fill::before {
@@ -407,7 +407,7 @@ body:has(.page) {
   height: 36px;
   margin-top: 2px;
   padding: 0.2rem 0.55rem 0.05rem;
-  border: 1px solid #13211b99;
+  border: 1px solid rgb(18 21 31 / 0.6);
   border-radius: 4px;
   color: var(--ink);
   background: #fff;
@@ -449,7 +449,7 @@ body:has(.page) {
 .lane li {
   padding: 0.35rem 0.4rem 0.4rem;
   border-radius: 4px;
-  background: #ffffff73;
+  background: color-mix(in srgb, var(--on-kind) 12%, transparent);
   font-size: var(--t-13);
   line-height: 1.25;
 }
@@ -462,7 +462,7 @@ body:has(.page) {
   border-radius: 3px;
   color: var(--ink);
   background: #fff;
-  box-shadow: 0 1px 2px #13211b33;
+  box-shadow: 0 1px 2px rgb(18 21 31 / 0.2);
   font-size: var(--t-14);
   font-weight: 600;
   line-height: 1.2;
@@ -583,7 +583,7 @@ body:has(.page) {
   position: relative;
   z-index: 2;
   overflow: hidden;
-  border-radius: 0 var(--r) var(--r) 0;
+  border-radius: 0 18px 18px 0;
   background: var(--sheet);
 }
 
@@ -607,11 +607,11 @@ body:has(.page) {
   border-top: 1px solid var(--line);
 }
 
-/* A customer's website has its own colour. */
+/* The top of the customer's website. */
 .part .blue,
 .part .blue p {
-  color: #163a63;
-  background: #e1edf9;
+  color: var(--ink);
+  background: var(--sheet);
 }
 
 .part li {
@@ -631,7 +631,7 @@ body:has(.page) {
 }
 
 .part li[id] + li[id] {
-  border-color: #ffffffb3;
+  border-color: rgb(255 255 255 / 0.4);
 }
 
 .part li span {
@@ -646,6 +646,7 @@ body:has(.page) {
   height: 18px;
   border: 1.5px solid;
   border-radius: 3px;
+  color: var(--ink);
   background: #fff;
   vertical-align: -4px;
 }
@@ -720,7 +721,7 @@ body:has(.page) {
   position: relative;
   z-index: 2;
   border-radius: var(--r) var(--r) 0 0;
-  color: #16202c;
+  color: var(--ink);
   background: #fff;
   /* Inside, so the form and its band start at the very edge. */
   box-shadow: inset 0 0 0 1px var(--line);
@@ -761,7 +762,7 @@ body:has(.page) {
   flex-direction: column;
   justify-content: space-between;
   gap: 2.5rem;
-  background: #e1edf9;
+  background: var(--ground);
 }
 
 .front strong {
@@ -775,13 +776,13 @@ body:has(.page) {
   display: grid;
   align-content: space-between;
   gap: 0.75rem;
-  color: #fff;
-  background: #2f69ad;
+  color: var(--on-primary);
+  background: #445264;
 }
 
 .front li + li {
   padding-top: 0.75rem;
-  border-top: 1px solid #ffffff73;
+  border-top: 1px solid rgb(255 255 255 / 0.3);
 }
 
 .rest {
@@ -818,7 +819,8 @@ body:has(.page) {
   display: block;
   margin-top: 2px;
   padding: 0.55rem 0.7rem 0.4rem;
-  border-radius: 4px;
+  border-radius: 8px;
+  color: var(--ink);
   background: #fff;
   font-size: var(--t-16);
   font-style: normal;
@@ -852,6 +854,7 @@ body:has(.page) {
   grid-auto-flow: column;
   grid-auto-columns: minmax(160px, 1fr);
   overflow-x: auto;
+  border-radius: 0 0 18px 18px;
   background: var(--ground);
 }
 
@@ -989,10 +992,14 @@ body:has(.page) {
   gap: 1rem;
 }
 
+.checks > :not([class*='kind-'], .bands) {
+  border-radius: 16px;
+}
+
+/* Fine lines: nothing is here yet. */
 .checks .nothing,
 .notYet dt {
-  border: 1.5px dashed #7d9087;
-  background: none;
+  background: var(--hatched), var(--frost);
 }
 
 .checks .nothing {
@@ -1030,7 +1037,7 @@ body:has(.page) {
 }
 
 .notYet dt {
-  border-right: 0;
+  border-radius: 16px 0 0 16px;
   font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
   font-weight: 650;
   line-height: 1.15;
@@ -1038,6 +1045,7 @@ body:has(.page) {
 }
 
 .notYet dd {
+  border-radius: 0 16px 16px 0;
   background: var(--sheet);
   font-size: var(--t-18);
   line-height: 1.4;
@@ -1080,9 +1088,10 @@ body:has(.page) {
   transform: rotate(45deg);
 }
 
-/* Full colour is what is open now. */
 .questions [open] summary {
-  background: var(--whole);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 
 .questions p {
@@ -1110,7 +1119,7 @@ body:has(.page) {
 }
 
 .starts li + li {
-  border-top: 1px solid #ffffff3d;
+  border-top: 1px solid var(--line);
 }
 
 .page .starts :is(button, span) {
@@ -1371,8 +1380,11 @@ body:has(.page) {
   }
 
   .notYet dt {
-    border-right: 1.5px dashed #7d9087;
-    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .notYet dd {
+    border-radius: 0 0 16px 16px;
   }
 
   .ending {

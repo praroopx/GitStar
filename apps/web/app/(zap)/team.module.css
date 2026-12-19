@@ -94,7 +94,7 @@
 }
 
 .yes {
-  color: light-dark(#fff, #12151f);
+  color: var(--on-bad);
   background: var(--bad);
   font-weight: 650;
   text-decoration: none;
