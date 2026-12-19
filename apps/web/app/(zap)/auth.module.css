@@ -1,0 +1,228 @@
+/* Phone: a white sheet on the green. Laptop: the sheet fills the right side, and the bands run into it. */
+.split {
+  padding: 0.5rem var(--pad) 2rem;
+}
+
+.panel {
+  --focus: var(--ink);
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  padding: 1.5rem 1.25rem;
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.inner h1 {
+  font-size: var(--t-28);
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.inner [role='status'] {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+/* Pale green: about the whole business, not one kind of lead. */
+.wrote {
+  margin: 0;
+  padding: 0.75rem 1rem 0.65rem;
+  border-radius: 4px;
+  background: var(--whole);
+}
+
+.wrote figcaption {
+  font-size: var(--t-14);
+}
+
+.wrote blockquote {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: 0.4rem 0.75rem 0.3rem;
+  border: 1px solid var(--soft);
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet);
+  font-weight: 400;
+}
+
+.form [role='alert'] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.form button {
+  min-height: 3rem;
+  margin-top: 0.25rem;
+}
+
+.other {
+  color: var(--soft);
+}
+
+.other a {
+  display: inline-block;
+  padding-block: 0.6rem;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.example {
+  display: none;
+}
+
+@media (min-width: 72rem) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(27rem, 40vw, 40rem);
+    /* Behind the name, so the sheet reaches the top of the window. */
+    margin-top: -4.25rem;
+    padding: 0;
+  }
+
+  .panel {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: minmax(0, 22.5rem);
+    align-content: safe center;
+    justify-content: center;
+    width: auto;
+    margin: 0;
+    padding: 3rem var(--pad);
+    border-radius: 0;
+  }
+
+  /* Everything here sits on one bottom edge and is sized in quarters of an em. The em is always a multiple of
+     4 pixels, so all edges are whole pixels and the bands meet both ends exactly. */
+  .example {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: 22em minmax(0, 1fr) 13em;
+    align-self: center;
+    align-items: end;
+    padding: 5rem 0 3rem var(--pad);
+    font-size: 1rem;
+  }
+
+  .example h2 {
+    font-size: 1em;
+    font-weight: 650;
+    line-height: 1.5;
+  }
+
+  .sheet {
+    padding: 1.25em 0 1.25em 1.25em;
+    border-radius: var(--r);
+    color: var(--ink);
+    background: var(--sheet);
+  }
+
+  .sheet > p:not(.words) {
+    margin: 0.5em 0;
+  }
+
+  .words {
+    height: 2.75em;
+    padding: 0.65em 0.75em 0;
+    border-radius: 4px 0 0 4px;
+    color: var(--on-kind);
+    background: var(--k);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .words + .words {
+    margin-top: 0.25em;
+  }
+
+  .words:last-child {
+    height: 4.25em;
+  }
+
+  .example svg,
+  .lists {
+    margin-bottom: -1.5em;
+  }
+
+  /* One pixel over each end, so no line shows where the parts meet. */
+  .example svg {
+    display: block;
+    width: calc(100% + 2px);
+    height: 15.5em;
+    margin-inline: -1px;
+  }
+
+  .example path {
+    fill: var(--k);
+  }
+
+  .lists h2 {
+    margin-bottom: 0.5em;
+  }
+
+  .list {
+    display: grid;
+    align-content: center;
+    height: 5em;
+    padding: 0.15em 1em 0;
+    color: var(--on-kind);
+    background: var(--k);
+    line-height: 1.3;
+  }
+
+  .list + .list {
+    margin-top: 0.25em;
+  }
+
+  .list strong {
+    font-weight: 700;
+  }
+
+  .list span {
+    font-size: 0.875em;
+  }
+}
+
+@media (min-width: 88rem) {
+  .example {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 112rem) {
+  .example {
+    font-size: 1.5rem;
+  }
+}

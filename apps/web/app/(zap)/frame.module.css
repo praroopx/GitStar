@@ -1,0 +1,56 @@
+.frame {
+  --focus: #fff;
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  min-height: 100dvh;
+  color: var(--on-mat);
+  background: var(--mat);
+}
+
+.frame > header {
+  display: flex;
+  align-items: center;
+  min-height: 4.25rem;
+  padding-inline: var(--pad);
+}
+
+.wordmark {
+  padding-block: 0.7rem;
+  color: inherit;
+  font-size: var(--t-18);
+  font-weight: 750;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.notice {
+  --primary: #fff;
+  --on-primary: #13211b;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 1.25rem;
+  width: min(100%, 60rem);
+  padding: clamp(2rem, 16vh, 10rem) var(--pad) 3rem;
+}
+
+/* Room between lines for Hindi, which is taller than Latin. */
+.notice h1 {
+  font-size: var(--t-h2);
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.notice p {
+  max-width: 40rem;
+  font-size: var(--t-18);
+  text-wrap: pretty;
+}
+
+.notice :global(.button) {
+  margin-top: 0.75rem;
+}

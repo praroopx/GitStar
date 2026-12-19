@@ -5,13 +5,14 @@ import { type SubmitEvent, useState } from 'react'
 import type { Role } from '../../../api/src/blueprint'
 import { send } from '../api'
 import { day, roles } from './format'
+import css from './team.module.css'
 
 export type TeamMember = { id: string; name: string; email: string; role: Role }
 export type Invite = { id: string; role: Role; expiresAt: string }
 
-type Props = { id: string; me: string; role: Role; members: TeamMember[]; invites: Invite[] }
+type Props = { id: string; crm: string; me: string; role: Role; members: TeamMember[]; invites: Invite[] }
 
-export function Team({ id, me, role, members, invites }: Props) {
+export function Team({ id, crm, me, role, members, invites }: Props) {
   const router = useRouter()
   const [link, setLink] = useState<string>()
   const [copied, setCopied] = useState(false)
@@ -46,79 +47,98 @@ export function Team({ id, me, role, members, invites }: Props) {
   }
 
   return (
-    <>
-      <ul className="people">
-        {members.map((person) => (
-          <li key={person.id}>
-            <div>
-              <strong>
-                {person.name}
-                {person.id === me && ' (you)'}
-              </strong>
-              <small>{person.email}</small>
-            </div>
-            {owner ? (
-              <select
-                aria-label={`Role of ${person.name}`}
-                value={person.role}
-                disabled={busy}
-                onChange={(event) => act('PATCH', `members/${person.id}`, { role: event.target.value })}
-              >
-                {Object.entries(roles).map(([key, { name }]) => (
-                  <option key={key} value={key}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span>{roles[person.role].name}</span>
-            )}
-            {(owner || person.id === me) &&
-              (removing === person.id ? (
-                <div className="actions" role="group" aria-label={`Confirm removing ${person.name}`}>
-                  <button className="danger" onClick={() => remove(person)} disabled={busy} autoFocus>
-                    {person.id === me ? 'Yes, leave' : 'Yes, remove'}
-                  </button>
-                  <button onClick={() => setRemoving(undefined)} disabled={busy}>
-                    Cancel
-                  </button>
-                </div>
+    <div className={css.team}>
+      <div className={css.head}>
+        <h1>Team</h1>
+        <p>
+          {members.length === 1 ? 'One person' : `${members.length} people`} can open {crm}.
+        </p>
+      </div>
+
+      <div className={css.members}>
+        <ul className={css.rows}>
+          {members.map((person) => (
+            <li key={person.id}>
+              <div>
+                <strong>
+                  {person.name}
+                  {person.id === me && ' (you)'}
+                </strong>
+                <small>{person.email}</small>
+              </div>
+              {owner ? (
+                <select
+                  aria-label={`Role of ${person.name}`}
+                  value={person.role}
+                  disabled={busy}
+                  onChange={(event) => act('PATCH', `members/${person.id}`, { role: event.target.value })}
+                >
+                  {Object.entries(roles).map(([key, { name }]) => (
+                    <option key={key} value={key}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               ) : (
-                <button onClick={() => setRemoving(person.id)} disabled={busy} aria-label={person.id === me ? 'Leave this CRM' : `Remove ${person.name}`}>
-                  {person.id === me ? 'Leave' : 'Remove'}
-                </button>
-              ))}
-          </li>
-        ))}
-      </ul>
-      {error && <p role="alert">{error}</p>}
+                <span>{roles[person.role].name}</span>
+              )}
+              {(owner || person.id === me) &&
+                (removing === person.id ? (
+                  <div className={css.sure} role="group" aria-label={`Confirm removing ${person.name}`}>
+                    <button className={css.yes} onClick={() => remove(person)} disabled={busy} autoFocus>
+                      {person.id === me ? 'Yes, leave' : 'Yes, remove'}
+                    </button>
+                    <button className={css.small} onClick={() => setRemoving(undefined)} disabled={busy}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className={css.small}
+                    onClick={() => setRemoving(person.id)}
+                    disabled={busy}
+                    aria-label={person.id === me ? 'Leave this CRM' : `Remove ${person.name}`}
+                  >
+                    {person.id === me ? 'Leave' : 'Remove'}
+                  </button>
+                ))}
+            </li>
+          ))}
+        </ul>
+        {error && (
+          <p role="alert" className={css.error}>
+            {error}
+          </p>
+        )}
+      </div>
 
       {owner && (
-        <section className="design">
-          <h2>Invite someone</h2>
+        <section className={css.invite} aria-labelledby="invite">
+          <h2 id="invite">Invite someone</h2>
           <form onSubmit={invite}>
             <fieldset>
               <legend>They will be a</legend>
               {(['member', 'viewer'] as const).map((key) => (
-                <label key={key} className="radio">
+                <label key={key}>
                   <input type="radio" name="role" value={key} defaultChecked={key === 'member'} />
                   <span>
-                    {roles[key].name}, who {roles[key].can}
+                    <strong>{roles[key].name}</strong>, who {roles[key].can}
                   </span>
                 </label>
               ))}
             </fieldset>
-            <button className="primary" disabled={busy}>
+            <button className="button" disabled={busy}>
               Make invite link
             </button>
           </form>
           {link && (
-            <div className="link-box">
+            <div className={css.link}>
               <label>
                 Send this link to one person
                 <input readOnly value={link} onFocus={(event) => event.target.select()} />
               </label>
               <button
+                className="button"
                 onClick={() =>
                   navigator.clipboard.writeText(link).then(
                     () => setCopied(true),
@@ -134,13 +154,14 @@ export function Team({ id, me, role, members, invites }: Props) {
           {invites.length > 0 && (
             <>
               <h3>Waiting to be used</h3>
-              <ul className="people">
+              <ul className={css.waiting}>
                 {invites.map((waiting) => (
                   <li key={waiting.id}>
                     <span>
                       {roles[waiting.role].name} link, works until {day(waiting.expiresAt)}
                     </span>
                     <button
+                      className={css.small}
                       onClick={() => {
                         // The link shown above may be this one.
                         setLink(undefined)
@@ -157,6 +178,6 @@ export function Team({ id, me, role, members, invites }: Props) {
           )}
         </section>
       )}
-    </>
+    </div>
   )
 }

@@ -1,0 +1,10 @@
+// Where to go after signing in. Only an invite link or the page for describing a business,
+// so a crafted address can't send people to another website.
+export function comeBack(next: unknown): { path: string; about?: string } | undefined {
+  if (typeof next !== 'string') return undefined
+  if (/^\/join\/[\w-]+$/.test(next)) return { path: next }
+  if (next === '/new') return { path: next, about: '' }
+  if (!next.startsWith('/new?about=')) return undefined
+  const about = new URLSearchParams(next.slice('/new?'.length)).get('about') ?? ''
+  return { path: `/new?about=${encodeURIComponent(about)}`, about }
+}

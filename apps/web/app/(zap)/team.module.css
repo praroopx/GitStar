@@ -1,0 +1,276 @@
+.team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 90rem;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.head h1 {
+  font-size: var(--t-28);
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.head p {
+  color: var(--soft);
+}
+
+.members ul,
+.invite {
+  border-radius: var(--r);
+  background: var(--sheet);
+}
+
+.rows,
+.waiting {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding: 0.9rem 1rem 0.8rem;
+}
+
+.rows li + li,
+.waiting li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rows li > :first-child {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.rows strong {
+  font-weight: 650;
+}
+
+.rows small {
+  display: block;
+  color: var(--soft);
+  font-size: var(--t-14);
+}
+
+.rows select {
+  justify-self: start;
+  min-width: 8.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 2.25rem 0.2rem 0.75rem;
+  border: 1px solid var(--soft);
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236b7a73' stroke-width='1.75'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 0.75rem center;
+  appearance: none;
+}
+
+.small,
+.yes {
+  justify-self: end;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem 0.2rem;
+  border: 0;
+  border-radius: var(--r);
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.small:hover:not(:disabled) {
+  background: var(--ground);
+  text-decoration-color: currentColor;
+}
+
+.yes {
+  color: light-dark(#fff, #13211b);
+  background: var(--bad);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.yes:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 86%, var(--ink));
+}
+
+.team button:disabled,
+.team select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* On a phone, its own line under the role */
+.sure {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.error {
+  margin-top: 0.75rem;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.invite {
+  padding: 1.1rem 1rem 1rem;
+}
+
+.invite h2 {
+  font-size: var(--t-22);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.invite form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.invite fieldset {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.invite legend {
+  padding: 0;
+  color: var(--soft);
+}
+
+.invite form label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+
+.invite input[type='radio'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.05rem 0 0;
+}
+
+.invite strong {
+  font-weight: 650;
+}
+
+/* Pale green: about the whole business, not one kind of lead. */
+.link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 4px;
+  background: var(--whole);
+}
+
+.link label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.link input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.6rem 0.2rem;
+  border: 1px solid var(--soft);
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.link p {
+  grid-column: 1 / -1;
+  font-size: var(--t-14);
+}
+
+.invite h3 {
+  margin-top: 1.5rem;
+  font-size: var(--t-16);
+  font-weight: 650;
+}
+
+.waiting li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.4rem;
+}
+
+/* So the words end where the text above ends, not the button's edge. */
+.rows li > .small,
+.waiting button {
+  margin-right: -0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .rows li {
+    grid-template-columns: minmax(0, 1fr) 8.5rem minmax(6rem, auto);
+  }
+
+  .rows li > :first-child,
+  .sure {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 53.8rem) {
+  .team {
+    padding: 1.5rem 1.5rem 3rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .team:has(.invite) {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .rows li {
+    padding-inline: 1.25rem;
+  }
+
+  .invite {
+    align-self: start;
+    padding: 1.25rem;
+  }
+}
+
+/* Wide enough for the email to have its own column */
+@media (min-width: 75rem) {
+  .rows li > :first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    gap: 1.5rem;
+  }
+}

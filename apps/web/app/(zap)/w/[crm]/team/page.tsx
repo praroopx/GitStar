@@ -1,9 +1,12 @@
-import Link from 'next/link'
+import type { Metadata } from 'next'
 import type { Role } from '../../../../../../api/src/blueprint'
+import { BRAND } from '../../../../brand'
 import { NoAccess } from '../../../no-access'
 import { get, getCrms, getPerson } from '../../../server'
 import { type Invite, Team, type TeamMember } from '../../../team'
 import { Top } from '../../../top'
+
+export const metadata: Metadata = { title: `Team, ${BRAND}` }
 
 export default async function TeamPage({ params }: PageProps<'/w/[crm]/team'>) {
   const { crm: id } = await params
@@ -14,11 +17,9 @@ export default async function TeamPage({ params }: PageProps<'/w/[crm]/team'>) {
   ])
   if (!team) return <NoAccess />
   return (
-    <div className="narrow wide">
+    <>
       <Top person={person.name} crms={crms} current={id} />
-      <Link href={`/w/${id}`}>← Back to records</Link>
-      <h1>Team</h1>
-      <Team id={id} me={person.id} {...team} />
-    </div>
+      <Team id={id} me={person.id} crm={crms.find((crm) => crm.id === id)?.name ?? 'this CRM'} {...team} />
+    </>
   )
 }
