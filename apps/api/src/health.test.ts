@@ -7,7 +7,8 @@ test('health is ok while the database answers', async () => {
 
 test('health reports a database that does not answer', async () => {
   const api = Bun.spawn(['bun', 'src/index.ts'], {
-    env: { ...process.env, DATABASE_URL: 'postgres://crm:crm@127.0.0.1:1/crm', PORT: '0' },
+    // PORT belongs to the web app. Tools that start both apps set it for both, so the API must ignore it.
+    env: { ...process.env, DATABASE_URL: 'postgres://crm:crm@127.0.0.1:1/crm', PORT: '1', API_PORT: '0' },
     stdout: 'pipe',
     stderr: 'ignore',
   })
