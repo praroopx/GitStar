@@ -8,6 +8,7 @@ export type CrmObject = { id: string; name: string; plural: string; fields: Fiel
 export type Blueprint = { objects: CrmObject[] }
 export type Value = string | number | boolean
 export type Data = Record<string, Value> // keyed by field id
+export type CrmRecord = { id: string; stageId: string | null; data: Data }
 
 // Postgres can't store these characters inside JSON.
 const storable = (text: string) => text.isWellFormed() && !text.includes('\0')

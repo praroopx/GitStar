@@ -34,7 +34,7 @@ test('sign up, sign in, who am I, sign out', async () => {
 })
 
 test('the password is not stored as typed', async () => {
-  const { rows } = await pool.query('select password from account')
+  const { rows } = await pool.query('select password from account a join "user" u on u.id = a."userId" where u.email = $1', [riya.email])
   assert.equal(rows.length, 1)
   assert.ok(!rows[0].password.includes(riya.password))
 })
