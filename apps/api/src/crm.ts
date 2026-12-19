@@ -1,43 +1,41 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { AiError, draftCrm } from './ai.ts'
-import { auth } from './auth.ts'
-import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, toBlueprint } from './blueprint.ts'
+import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, type Teammate, toBlueprint } from './blueprint.ts'
 import { pool, transaction } from './db.ts'
+import { inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
 
 const DRAFTS_PER_DAY = 10
 const columns = 'id, stage_id as "stageId", data'
-const isId = (text: string) => z.uuid().safeParse(text).success
 
-export const crm = new Hono<{ Variables: { userId: string } }>()
+export const crm = new Hono<SignedIn>()
 
-crm.use(async (c, next) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers })
-  if (!session) return c.json({ message: 'Please sign in again.' }, 401)
-  c.set('userId', session.user.id)
-  await next()
-})
+crm.use(signedIn)
 crm.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) }))
 
-// Every query on CRM data starts here: the workspace comes from the signed-in person, never from the request.
-async function workspaceOf(userId: string) {
-  const { rows } = await pool.query<{ id: string; name: string; blueprint: Blueprint }>(
-    `select w.id, w.name, b.definition as blueprint
+async function details(db: PoolClient, id: string) {
+  const crm = await db.query<{ name: string; blueprint: Blueprint }>(
+    `select w.name, b.definition as blueprint
      from workspaces w join blueprints b on b.workspace_id = w.id
-     where w.owner_id = $1
-     order by b.version desc limit 1`,
-    [userId],
+     where w.id = $1 order by b.version desc limit 1`,
+    [id],
   )
-  return rows[0]
+  const people = await db.query<Teammate>('select u.id, u.name from members m join "user" u on u.id = m.user_id where m.workspace_id = $1 order by u.name', [id])
+  return { ...crm.rows[0]!, people: people.rows }
 }
 
 const hasStage = (object: CrmObject, stageId: unknown) =>
   object.stages.length ? object.stages.some((s) => s.id === stageId) : stageId === null
 
+// Newest first, so a CRM you just made or joined is the one that opens.
 crm.get('/', async (c) => {
-  const workspace = await workspaceOf(c.get('userId'))
-  return c.json(workspace ? { name: workspace.name, blueprint: workspace.blueprint } : null)
+  const { rows } = await pool.query(
+    'select w.id, w.name, m.role from members m join workspaces w on w.id = m.workspace_id where m.user_id = $1 order by m.created_at desc, w.id',
+    [c.get('userId')],
+  )
+  return c.json(rows)
 })
 
 crm.post('/draft', async (c) => {
@@ -59,7 +57,8 @@ crm.post('/draft', async (c) => {
   if (!request) return c.json({ message: `You have used your ${DRAFTS_PER_DAY} designs for today. Please try again tomorrow.` }, 429)
 
   try {
-    return c.json(await draftCrm(body.data.description))
+    // The id makes saving this design twice, such as with a double click, one CRM.
+    return c.json({ id: crypto.randomUUID(), draft: await draftCrm(body.data.description) })
   } catch (error) {
     if (!(error instanceof AiError)) throw error
     if (error.reason === 'unclear') return c.json({ message: 'I could not design a CRM from that. Try adding who your customers are and what happens with them.' }, 422)
@@ -69,83 +68,104 @@ crm.post('/draft', async (c) => {
 })
 
 crm.post('/', async (c) => {
-  const body = z.object({ draft: Draft }).safeParse(await c.req.json().catch(() => null))
+  const body = z.object({ id: z.uuid(), draft: Draft }).safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ message: 'This design cannot be saved. Please design it again.' }, 400)
 
+  const { id } = body.data
+  const userId = c.get('userId')
   const { name, blueprint, records } = toBlueprint(body.data.draft)
-  const saved = await transaction(async (db) => {
-    const { rows } = await db.query<{ id: string }>(
-      'insert into workspaces (owner_id, name) values ($1, $2) on conflict (owner_id) do nothing returning id',
-      [c.get('userId'), name],
-    )
-    const workspace = rows[0]
-    if (!workspace) return false
-    await db.query('insert into blueprints (workspace_id, version, definition) values ($1, 1, $2)', [workspace.id, blueprint])
+  const isNew = await transaction(async (db) => {
+    const { rowCount } = await db.query('insert into workspaces (id, name) values ($1, $2) on conflict (id) do nothing', [id, name])
+    if (!rowCount) {
+      const mine = await db.query('select 1 from members where workspace_id = $1 and user_id = $2', [id, userId])
+      if (!mine.rowCount) throw new Refused(409, 'This design cannot be saved. Please design it again.')
+      return false
+    }
+    await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
+    await db.query('insert into blueprints (workspace_id, version, definition) values ($1, 1, $2)', [id, blueprint])
     await db.query(
       `insert into records (workspace_id, object_id, stage_id, data)
        select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
-      [workspace.id, JSON.stringify(records)],
+      [id, JSON.stringify(records)],
     )
     return true
   })
-  return saved ? c.json({ name, blueprint }, 201) : c.json({ message: 'You already have a CRM.' }, 409)
+  return c.json({ id }, isNew ? 201 : 200)
 })
 
-crm.get('/records', async (c) => {
-  const workspace = await workspaceOf(c.get('userId'))
-  const object = workspace?.blueprint.objects.find((o) => o.id === c.req.query('object'))
-  if (!workspace || !object) return c.json({ message: 'Not found.' }, 404)
-  // shortcut: the newest 500 only, add paging when someone has more
-  const { rows } = await pool.query<CrmRecord>(
-    `select ${columns} from records where workspace_id = $1 and object_id = $2 order by created_at desc, id limit 500`,
-    [workspace.id, object.id],
-  )
+crm.get('/:crm', async (c) => {
+  const id = c.req.param('crm')
+  return c.json(await inWorkspace(c.get('userId'), id, 'viewer', async (db, role) => ({ ...(await details(db, id)), role })))
+})
+
+crm.get('/:crm/records', async (c) => {
+  const id = c.req.param('crm')
+  const rows = await inWorkspace(c.get('userId'), id, 'viewer', async (db) => {
+    const { blueprint } = await details(db, id)
+    const object = blueprint.objects.find((o) => o.id === c.req.query('object'))
+    if (!object) throw new Refused(404, 'Not found.')
+    // shortcut: the newest 500 only, add paging when someone has more
+    const { rows } = await db.query<CrmRecord>(
+      `select ${columns} from records where workspace_id = $1 and object_id = $2 order by created_at desc, id limit 500`,
+      [id, object.id],
+    )
+    return rows
+  })
   return c.json(rows)
 })
 
 const NewRecord = z.object({ objectId: z.string(), stageId: z.string().nullable(), data: z.unknown() })
 
-crm.post('/records', async (c) => {
+crm.post('/:crm/records', async (c) => {
+  const id = c.req.param('crm')
   const body = NewRecord.safeParse(await c.req.json().catch(() => null)).data
-  const workspace = await workspaceOf(c.get('userId'))
-  const object = workspace?.blueprint.objects.find((o) => o.id === body?.objectId)
-  if (!body || !workspace || !object || !hasStage(object, body.stageId)) return c.json({ message: 'This record does not fit your CRM. Please reload the page.' }, 400)
-  const checked = checkData(object, body.data)
-  if ('errors' in checked) return c.json({ message: 'Please check the marked fields.', fields: checked.errors }, 400)
-  const { rows } = await pool.query<CrmRecord>(
-    `insert into records (workspace_id, object_id, stage_id, data) values ($1, $2, $3, $4) returning ${columns}`,
-    [workspace.id, object.id, body.stageId, checked.data],
-  )
-  return c.json(rows[0]!, 201)
+  return inWorkspace(c.get('userId'), id, 'member', async (db) => {
+    const { blueprint, people } = await details(db, id)
+    const object = blueprint.objects.find((o) => o.id === body?.objectId)
+    if (!body || !object || !hasStage(object, body.stageId)) return c.json({ message: 'This record does not fit your CRM. Please reload the page.' }, 400)
+    const checked = checkData(object, body.data, people.map((p) => p.id))
+    if ('errors' in checked) return c.json({ message: 'Please check the marked fields.', fields: checked.errors }, 400)
+    const { rows } = await db.query<CrmRecord>(
+      `insert into records (workspace_id, object_id, stage_id, data) values ($1, $2, $3, $4) returning ${columns}`,
+      [id, object.id, body.stageId, checked.data],
+    )
+    return c.json(rows[0]!, 201)
+  })
 })
 
 const Change = z.object({ stageId: z.string().nullable().optional(), data: z.unknown().optional() })
 
-crm.patch('/records/:id', async (c) => {
-  const id = c.req.param('id')
-  const workspace = await workspaceOf(c.get('userId'))
-  if (!workspace || !isId(id)) return c.json({ message: 'Not found.' }, 404)
-  const found = await pool.query<{ object_id: string }>('select object_id from records where id = $1 and workspace_id = $2', [id, workspace.id])
-  const object = workspace.blueprint.objects.find((o) => o.id === found.rows[0]?.object_id)
-  if (!object) return c.json({ message: 'This record was deleted.' }, 404)
-
+crm.patch('/:crm/records/:record', async (c) => {
+  const { crm: id, record } = c.req.param()
   const body = Change.safeParse(await c.req.json().catch(() => null)).data
-  if (!body || (body.stageId !== undefined && !hasStage(object, body.stageId))) return c.json({ message: 'This change does not fit your CRM. Please reload the page.' }, 400)
-  const checked = checkData(object, body.data ?? {}, true)
-  if ('errors' in checked) return c.json({ message: 'Please check the marked fields.', fields: checked.errors }, 400)
+  return inWorkspace(c.get('userId'), id, 'member', async (db) => {
+    const gone = new Refused(404, 'This record was deleted.')
+    if (!isId(record)) throw gone
+    const { blueprint, people } = await details(db, id)
+    const found = await db.query<{ object_id: string }>('select object_id from records where id = $1 and workspace_id = $2', [record, id])
+    const object = blueprint.objects.find((o) => o.id === found.rows[0]?.object_id)
+    if (!object) throw gone
 
-  // Merging in the database keeps other people's changes to other fields.
-  const { rows } = await pool.query<CrmRecord>(
-    `update records set data = jsonb_strip_nulls(data || $3::jsonb), stage_id = coalesce($4, stage_id), updated_at = now()
-     where id = $1 and workspace_id = $2 returning ${columns}`,
-    [id, workspace.id, checked.data, body.stageId ?? null],
-  )
-  return rows[0] ? c.json(rows[0]) : c.json({ message: 'This record was deleted.' }, 404)
+    if (!body || (body.stageId !== undefined && !hasStage(object, body.stageId))) return c.json({ message: 'This change does not fit your CRM. Please reload the page.' }, 400)
+    const checked = checkData(object, body.data ?? {}, people.map((p) => p.id), true)
+    if ('errors' in checked) return c.json({ message: 'Please check the marked fields.', fields: checked.errors }, 400)
+
+    // Merging in the database keeps other people's changes to other fields.
+    const { rows } = await db.query<CrmRecord>(
+      `update records set data = jsonb_strip_nulls(data || $3::jsonb), stage_id = coalesce($4, stage_id), updated_at = now()
+       where id = $1 and workspace_id = $2 returning ${columns}`,
+      [record, id, checked.data, body.stageId ?? null],
+    )
+    if (!rows[0]) throw gone
+    return c.json(rows[0])
+  })
 })
 
-crm.delete('/records/:id', async (c) => {
-  const id = c.req.param('id')
-  const workspace = await workspaceOf(c.get('userId'))
-  const deleted = workspace && isId(id) && (await pool.query('delete from records where id = $1 and workspace_id = $2', [id, workspace.id])).rowCount
-  return deleted ? c.body(null, 204) : c.json({ message: 'This record was already deleted.' }, 404)
+crm.delete('/:crm/records/:record', async (c) => {
+  const { crm: id, record } = c.req.param()
+  await inWorkspace(c.get('userId'), id, 'member', async (db) => {
+    const deleted = isId(record) && (await db.query('delete from records where id = $1 and workspace_id = $2', [record, id])).rowCount
+    if (!deleted) throw new Refused(404, 'This record was already deleted.')
+  })
+  return c.body(null, 204)
 })

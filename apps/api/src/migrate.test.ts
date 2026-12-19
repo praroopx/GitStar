@@ -6,7 +6,7 @@ test('running migrations again changes nothing', async () => {
   expect(await migrate()).toEqual([])
   const { rows } = await pool.query(
     `select table_name from information_schema.tables
-     where table_name in ('workspaces', 'blueprints', 'records', 'ai_requests')`,
+     where table_name in ('workspaces', 'blueprints', 'records', 'ai_requests', 'members', 'invites')`,
   )
-  expect(rows).toHaveLength(4)
+  expect(rows).toHaveLength(6)
 })

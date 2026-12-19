@@ -81,22 +81,22 @@ test('record values are checked per field', () => {
   const object = toBlueprint(Draft.parse(draft())).blueprint.objects[0]!
   const [name, phone, fee, date, choice, paid, email] = object.fields.map((f) => f.id) as [string, string, string, string, string, string, string]
 
-  expect(checkData(object, { [name]: ' Riya ', [fee]: 2500, [paid]: true, [phone]: '' })).toEqual({ data: { [name]: 'Riya', [fee]: 2500, [paid]: true } })
+  expect(checkData(object, { [name]: ' Riya ', [fee]: 2500, [paid]: true, [phone]: '' }, [])).toEqual({ data: { [name]: 'Riya', [fee]: 2500, [paid]: true } })
 
-  const bad = checkData(object, { [name]: '  ', [fee]: '2500', [date]: '2026-02-30', [choice]: 'Class 11', [paid]: 'yes', [email]: 'riya', [phone]: '9'.repeat(41), nope: 1 })
+  const bad = checkData(object, { [name]: '  ', [fee]: '2500', [date]: '2026-02-30', [choice]: 'Class 11', [paid]: 'yes', [email]: 'riya', [phone]: '9'.repeat(41), nope: 1 }, [])
   expect('errors' in bad && Object.keys(bad.errors).sort()).toEqual([name, fee, date, choice, paid, email, phone, 'nope'].sort())
 
-  expect(checkData(object, {})).toHaveProperty(['errors', name])
-  expect(checkData(object, [])).toHaveProperty('errors')
-  expect(checkData(object, { [name]: 'x'.repeat(2001) })).toHaveProperty(['errors', name])
-  expect(checkData(object, { [name]: 'a\0b' })).toEqual({ data: { [name]: 'ab' } })
+  expect(checkData(object, {}, [])).toHaveProperty(['errors', name])
+  expect(checkData(object, [], [])).toHaveProperty('errors')
+  expect(checkData(object, { [name]: 'x'.repeat(2001) }, [])).toHaveProperty(['errors', name])
+  expect(checkData(object, { [name]: 'a\0b' }, [])).toEqual({ data: { [name]: 'ab' } })
 })
 
 test('a partial change checks only what was sent, and null clears', () => {
   const object = toBlueprint(Draft.parse(draft())).blueprint.objects[0]!
   const [name, , fee] = object.fields.map((f) => f.id) as [string, string, string]
-  expect(checkData(object, { [fee]: null }, true)).toEqual({ data: { [fee]: null } })
-  expect(checkData(object, { [name]: null }, true)).toHaveProperty(['errors', name])
+  expect(checkData(object, { [fee]: null }, [], true)).toEqual({ data: { [fee]: null } })
+  expect(checkData(object, { [name]: null }, [], true)).toHaveProperty(['errors', name])
 })
 
 test('the format sent to the AI has no size limits', () => {

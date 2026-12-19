@@ -1,0 +1,147 @@
+import { expect, test } from 'bun:test'
+import { invite, person, personWithCrm, teammate } from '../test/people.ts'
+import { pool } from './db.ts'
+import { inWorkspace } from './workspace.ts'
+
+test('an invite link says who, what and as what, then lets one person in', async () => {
+  const owner = await personWithCrm()
+  const token = await invite(owner, 'member')
+  const asha = await person()
+  expect((await asha.call('GET', `crm/${owner.crm}`)).status).toBe(404)
+  expect(await asha.call('GET', `join/${token}`)).toEqual({ status: 200, body: { name: 'Coaching CRM', invitedBy: owner.personName, role: 'member' } })
+
+  expect(await asha.call('POST', `join/${token}`)).toEqual({ status: 200, body: { id: owner.crm } })
+  expect((await asha.call('GET', 'crm')).body).toEqual([{ id: owner.crm, name: 'Coaching CRM', role: 'member' }])
+  expect((await (await person()).call('POST', `join/${token}`)).status).toBe(404)
+  expect((await asha.call('GET', `join/${token}`)).status).toBe(404)
+})
+
+test('two people using one link at the same moment: one gets in', async () => {
+  const owner = await personWithCrm()
+  const token = await invite(owner, 'viewer')
+  const people = await Promise.all([person(), person()])
+  const joined = await Promise.all(people.map((p) => p.call('POST', `join/${token}`)))
+  expect(joined.map((r) => r.status).sort()).toEqual([200, 404])
+})
+
+test('someone already in does not use up the link or change role', async () => {
+  const owner = await personWithCrm()
+  const token = await invite(owner, 'viewer')
+  expect((await owner.call('POST', `join/${token}`)).body).toEqual({ id: owner.crm })
+  expect((await owner.call('GET', 'crm')).body[0].role).toBe('owner')
+  expect((await (await person()).call('POST', `join/${token}`)).status).toBe(200)
+})
+
+test('old and cancelled links do not work, and the link itself is not stored', async () => {
+  const owner = await personWithCrm()
+  const asha = await person()
+  const old = await invite(owner, 'member')
+  const { rows } = await pool.query('select * from invites where workspace_id = $1', [owner.crm])
+  expect(JSON.stringify(rows)).not.toContain(old)
+  await pool.query(`update invites set expires_at = now() - interval '1 minute' where workspace_id = $1`, [owner.crm])
+  expect((await asha.call('POST', `join/${old}`)).status).toBe(404)
+  expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites).toEqual([])
+
+  const cancelled = await invite(owner, 'member')
+  const [pending] = (await owner.call('GET', `crm/${owner.crm}/team`)).body.invites
+  expect(pending).toEqual({ id: expect.any(String), role: 'member', expiresAt: expect.any(String) })
+  expect((await owner.call('DELETE', `crm/${owner.crm}/invites/${pending.id}`)).status).toBe(204)
+  expect((await asha.call('POST', `join/${cancelled}`)).status).toBe(404)
+})
+
+test('what each role may do', async () => {
+  const owner = await personWithCrm()
+  const { crm, students, name } = owner
+  const member = await teammate(owner, 'member')
+  const viewer = await teammate(owner, 'viewer')
+  const [record] = await owner.list()
+  const add = { objectId: students.id, stageId: students.stages[0]!.id, data: { [name]: 'Sara' } }
+  const can = async (who: typeof member) => ({
+    read: (await who.call('GET', `crm/${crm}/records?object=${students.id}`)).status,
+    team: (await who.call('GET', `crm/${crm}/team`)).status,
+    add: (await who.call('POST', `crm/${crm}/records`, add)).status,
+    change: (await who.call('PATCH', `crm/${crm}/records/${record.id}`, { data: { [name]: 'Changed' } })).status,
+    invite: (await who.call('POST', `crm/${crm}/invites`, { role: 'member' })).status,
+    promote: (await who.call('PATCH', `crm/${crm}/members/${viewer.id}`, { role: 'owner' })).status,
+    remove: (await who.call('DELETE', `crm/${crm}/members/${owner.id}`)).status,
+  })
+  expect(await can(viewer)).toEqual({ read: 200, team: 200, add: 403, change: 403, invite: 403, promote: 403, remove: 403 })
+  expect(await can(member)).toEqual({ read: 200, team: 200, add: 201, change: 200, invite: 403, promote: 403, remove: 403 })
+  expect((await viewer.call('DELETE', `crm/${crm}/records/${record.id}`)).status).toBe(403)
+  expect((await member.call('DELETE', `crm/${crm}/records/${record.id}`)).status).toBe(204)
+
+  await invite(owner, 'viewer')
+  expect((await owner.call('GET', `crm/${crm}/team`)).body.invites).toHaveLength(1)
+  expect((await member.call('GET', `crm/${crm}/team`)).body.invites).toEqual([])
+  const { members } = (await member.call('GET', `crm/${crm}/team`)).body
+  expect(members).toHaveLength(3)
+  expect(members).toContainEqual({ id: viewer.id, name: viewer.name, email: viewer.email, role: 'viewer' })
+  for (const role of ['owner', 'boss', undefined]) expect((await owner.call('POST', `crm/${crm}/invites`, { role })).status).toBe(400)
+})
+
+test('changing a role or removing someone works on their next click', async () => {
+  const owner = await personWithCrm()
+  const { crm, students } = owner
+  const asha = await teammate(owner, 'viewer')
+  const read = `crm/${crm}/records?object=${students.id}`
+  expect((await owner.call('PATCH', `crm/${crm}/members/${asha.id}`, { role: 'owner' })).status).toBe(204)
+
+  // As an owner Asha makes a link, then is removed. The link must not let her back in.
+  const token = await invite({ call: asha.call, crm }, 'member')
+  expect((await owner.call('DELETE', `crm/${crm}/members/${asha.id}`)).status).toBe(204)
+  expect((await asha.call('GET', read)).status).toBe(404)
+  expect((await asha.call('POST', `join/${token}`)).status).toBe(404)
+  expect((await owner.call('PATCH', `crm/${crm}/members/${asha.id}`, { role: 'member' })).status).toBe(404)
+})
+
+test('an owner being removed cannot leave a working link behind', async () => {
+  const owner = await personWithCrm()
+  for (let i = 0; i < 5; i++) {
+    const asha = await teammate(owner, 'member')
+    await owner.call('PATCH', `crm/${owner.crm}/members/${asha.id}`, { role: 'owner' })
+    await Promise.all([asha.call('POST', `crm/${owner.crm}/invites`, { role: 'member' }), owner.call('DELETE', `crm/${owner.crm}/members/${asha.id}`)])
+    expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites).toEqual([])
+  }
+})
+
+test('a CRM always keeps an owner', async () => {
+  const owner = await personWithCrm()
+  const { crm } = owner
+  expect((await owner.call('DELETE', `crm/${crm}/members/${owner.id}`)).status).toBe(409)
+  expect((await owner.call('PATCH', `crm/${crm}/members/${owner.id}`, { role: 'viewer' })).status).toBe(409)
+
+  const second = await teammate(owner, 'member')
+  await owner.call('PATCH', `crm/${crm}/members/${second.id}`, { role: 'owner' })
+  const both = await Promise.all([owner.call('DELETE', `crm/${crm}/members/${second.id}`), second.call('DELETE', `crm/${crm}/members/${owner.id}`)])
+  expect(both.filter((r) => r.status === 204)).toHaveLength(1)
+  const { rows } = await pool.query(`select role from members where workspace_id = $1`, [crm])
+  expect(rows).toEqual([{ role: 'owner' }])
+})
+
+// These skip our own filters on purpose: the database alone must keep CRMs apart.
+test('the database itself hides other CRMs, even from a query with no filter', async () => {
+  const a = await personWithCrm()
+  const b = await personWithCrm()
+  await invite(a, 'member')
+  await inWorkspace(b.id, b.crm, 'viewer', async (db) => {
+    for (const [table, column] of [['workspaces', 'id'], ['blueprints', 'workspace_id'], ['records', 'workspace_id'], ['members', 'workspace_id']]) {
+      const { rows } = await db.query(`select distinct ${column} as crm from ${table}`)
+      expect([table, rows]).toEqual([table, [{ crm: b.crm }]])
+    }
+    expect((await db.query('select id from invites')).rows).toEqual([])
+    expect((await db.query('select id from "user"')).rows).toEqual([{ id: b.id }])
+    expect((await db.query(`update records set data = '{}' where workspace_id = $1`, [a.crm])).rowCount).toBe(0)
+    expect((await db.query('delete from records where workspace_id = $1', [a.crm])).rowCount).toBe(0)
+  })
+  const refused = (sql: string) =>
+    expect(inWorkspace(b.id, b.crm, 'owner', (db) => db.query(sql, [a.crm]))).rejects.toThrow(/row-level security|permission denied/)
+  await refused(`insert into records (workspace_id, object_id, data) values ($1, gen_random_uuid(), '{}')`)
+  await refused(`update records set workspace_id = $1`)
+  await refused(`insert into members (workspace_id, user_id, role) values ($1, 'x', 'owner')`)
+  await expect(inWorkspace(b.id, b.crm, 'owner', (db) => db.query('select token from session'))).rejects.toThrow(/permission denied/)
+  expect(await a.list()).toHaveLength(2)
+
+  // Nothing is left switched on for the next request that gets this connection.
+  const { rows } = await pool.query(`select current_user <> 'crm_app' as own_role, coalesce(current_setting('app.workspace_id', true), '') as crm`)
+  expect(rows).toEqual([{ own_role: true, crm: '' }])
+})

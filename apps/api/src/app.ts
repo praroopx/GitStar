@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { auth } from './auth.ts'
 import { crm } from './crm.ts'
 import { pool } from './db.ts'
+import { join, team } from './team.ts'
+import { Refused } from './workspace.ts'
 
 export const app = new Hono()
 
@@ -19,8 +21,11 @@ app.get('/health', async (c) => {
 app.all('/api/auth/*', (c) => auth.handler(c.req.raw))
 
 app.route('/api/crm', crm)
+app.route('/api/crm', team)
+app.route('/api/join', join)
 
 app.onError((error, c) => {
+  if (error instanceof Refused) return c.json({ message: error.message }, error.status)
   console.error(error)
   return c.json({ message: 'Something went wrong. Please try again.' }, 500)
 })

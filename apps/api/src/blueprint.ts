@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const fieldTypes = ['text', 'number', 'money', 'date', 'choice', 'phone', 'email', 'checkbox'] as const
+const fieldTypes = ['text', 'number', 'money', 'date', 'choice', 'phone', 'email', 'checkbox', 'person'] as const
 
 export type FieldType = (typeof fieldTypes)[number]
 export type Field = { id: string; name: string; type: FieldType; options: string[] }
@@ -9,6 +9,8 @@ export type Blueprint = { objects: CrmObject[] }
 export type Value = string | number | boolean
 export type Data = Record<string, Value> // keyed by field id
 export type CrmRecord = { id: string; stageId: string | null; data: Data }
+export type Role = 'owner' | 'member' | 'viewer'
+export type Teammate = { id: string; name: string }
 
 // Postgres can't store these characters inside JSON.
 const storable = (text: string) => text.isWellFormed() && !text.includes('\0')
@@ -76,7 +78,7 @@ export function toBlueprint(draft: Draft): { name: string; blueprint: Blueprint;
       const data: Data = {}
       for (const field of object.fields) {
         const typed = sample.values.find((v) => v.field === field.name)?.value
-        const { value } = typed === undefined ? {} : checkValue(field, fromText(field.type, typed))
+        const { value } = typed === undefined ? {} : checkValue(field, fromText(field.type, typed), [])
         if (value !== undefined) data[field.id] = value
       }
       if (!(object.fields[0]!.id in data)) continue
@@ -96,8 +98,8 @@ function fromText(type: FieldType, text: string): unknown {
   return digits === '' ? undefined : Number(digits)
 }
 
-// {} means empty.
-function checkValue(field: Field, input: unknown): { value?: Value; error?: string } {
+// {} means empty. A person field holds the id of one of `people`.
+function checkValue(field: Field, input: unknown, people: string[]): { value?: Value; error?: string } {
   if (input === undefined || input === null) return {}
   if (field.type === 'checkbox') return typeof input === 'boolean' ? { value: input } : { error: 'Choose yes or no' }
   if (field.type === 'number' || field.type === 'money') {
@@ -108,6 +110,7 @@ function checkValue(field: Field, input: unknown): { value?: Value; error?: stri
   const value = input.toWellFormed().replaceAll('\0', '').trim()
   if (value === '') return {}
   if (field.type === 'choice' && !field.options.includes(value)) return { error: 'Choose one of the options' }
+  if (field.type === 'person' && !people.includes(value)) return { error: 'Choose someone on the team' }
   if (field.type === 'date' && !isDate(value)) return { error: 'Enter a real date' }
   if (field.type === 'email' && (value.length > 254 || !/^\S+@\S+$/.test(value))) return { error: 'Enter an email address' }
   if (field.type === 'phone' && value.length > 40) return { error: 'Use 40 characters or fewer' }
@@ -123,16 +126,16 @@ function isDate(text: string) {
 type Checked<T> = { data: T } | { errors: Record<string, string> }
 
 // With `partial`, only the fields sent are checked, and null means "clear this field".
-export function checkData(object: CrmObject, input: unknown, partial: true): Checked<Record<string, Value | null>>
-export function checkData(object: CrmObject, input: unknown): Checked<Data>
-export function checkData(object: CrmObject, input: unknown, partial = false): Checked<Record<string, Value | null>> {
+export function checkData(object: CrmObject, input: unknown, people: string[], partial: true): Checked<Record<string, Value | null>>
+export function checkData(object: CrmObject, input: unknown, people: string[]): Checked<Data>
+export function checkData(object: CrmObject, input: unknown, people: string[], partial = false): Checked<Record<string, Value | null>> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return { errors: { '': 'Expected a list of values' } }
   const sent = new Map(Object.entries(input))
   const data: Record<string, Value | null> = {}
   const errors: Record<string, string> = {}
   object.fields.forEach((field, index) => {
     if (partial && !sent.has(field.id)) return
-    const { value, error } = checkValue(field, sent.get(field.id))
+    const { value, error } = checkValue(field, sent.get(field.id), people)
     if (error) errors[field.id] = error
     else if (value !== undefined) data[field.id] = value
     else if (index === 0) errors[field.id] = `${field.name} is required`

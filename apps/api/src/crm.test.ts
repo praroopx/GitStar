@@ -1,28 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { draft, person, personWithCrm, teammate } from '../test/people.ts'
 import { app } from './app.ts'
-import type { Blueprint } from './blueprint.ts'
 import { pool } from './db.ts'
-
-const draft = {
-  name: 'Coaching CRM',
-  objects: [
-    {
-      name: 'Student',
-      plural: 'Students',
-      fields: [
-        { name: 'Student name', type: 'text', options: [] },
-        { name: 'Monthly fee', type: 'money', options: [] },
-        { name: 'Phone', type: 'phone', options: [] },
-      ],
-      stages: ['Enquiry', 'Demo', 'Joined'],
-      samples: [
-        { stage: 'Enquiry', values: [{ field: 'Student name', value: 'Riya' }] },
-        { stage: 'Demo', values: [{ field: 'Student name', value: 'Kabir' }, { field: 'Monthly fee', value: '2500' }] },
-      ],
-    },
-    { name: 'Class', plural: 'Classes', fields: [{ name: 'Class name', type: 'text', options: [] }], stages: [], samples: [] },
-  ],
-}
 
 let asked = 0
 let aiStatus = 200
@@ -40,76 +19,60 @@ beforeAll(() => {
 beforeEach(() => void (aiStatus = 200))
 afterAll(() => ai.stop(true))
 
-let people = 0
-async function person() {
-  const n = ++people
-  const account = { name: `Person ${n}`, email: `crm-${n}@example.com`, password: 'correct horse battery' }
-  const headers = { 'content-type': 'application/json', origin: process.env.BETTER_AUTH_URL!, 'x-forwarded-for': `192.0.2.${n}` }
-  await app.request('/api/auth/sign-up/email', { method: 'POST', headers, body: JSON.stringify(account) })
-  const signIn = await app.request('/api/auth/sign-in/email', { method: 'POST', headers, body: JSON.stringify(account) })
-  const cookie = signIn.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-  return async (method: string, path = '', body?: unknown) => {
-    const response = await app.request(`/api/crm${path}`, {
-      method,
-      headers: { cookie, 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-    const text = await response.text()
-    return { status: response.status, body: text ? JSON.parse(text) : undefined }
-  }
-}
-
-async function personWithCrm() {
-  const call = await person()
-  expect((await call('POST', '', { draft })).status).toBe(201)
-  const { objects } = (await call('GET')).body.blueprint as Blueprint
-  const [students, classes] = objects as [Blueprint['objects'][0], Blueprint['objects'][0]]
-  const [name, fee, phone] = students.fields.map((f) => f.id) as [string, string, string]
-  const list = async () => (await call('GET', `/records?object=${students.id}`)).body as any[]
-  return { call, students, classes, name, fee, phone, list }
-}
-
 test('describe, save, list', async () => {
-  const call = await person()
-  expect(await call('GET')).toEqual({ status: 200, body: null })
-  const designed = await call('POST', '/draft', { description: 'I run a coaching class' })
-  expect(designed).toEqual({ status: 200, body: draft })
-  expect((await call('GET')).body).toBeNull()
+  const { call } = await person()
+  expect(await call('GET', 'crm')).toEqual({ status: 200, body: [] })
+  const designed = await call('POST', 'crm/draft', { description: 'I run a coaching class' })
+  expect(designed).toEqual({ status: 200, body: { id: expect.any(String), draft } })
+  expect((await call('GET', 'crm')).body).toEqual([])
 
-  expect((await call('POST', '', { draft: designed.body })).status).toBe(201)
-  const { name, blueprint } = (await call('GET')).body
-  expect(name).toBe('Coaching CRM')
+  const { id } = designed.body
+  expect(await call('POST', 'crm', designed.body)).toEqual({ status: 201, body: { id } })
+  expect((await call('GET', 'crm')).body).toEqual([{ id, name: 'Coaching CRM', role: 'owner' }])
+  const { name, role, blueprint } = (await call('GET', `crm/${id}`)).body
+  expect([name, role]).toEqual(['Coaching CRM', 'owner'])
   const [students, classes] = blueprint.objects
-  const records = (await call('GET', `/records?object=${students.id}`)).body
+  const records = (await call('GET', `crm/${id}/records?object=${students.id}`)).body
   const inStages = records.map((r: any) => [r.data[students.fields[0].id], students.stages.find((s: any) => s.id === r.stageId).name])
   expect(inStages.sort()).toEqual([['Kabir', 'Demo'], ['Riya', 'Enquiry']])
-  expect((await call('GET', `/records?object=${classes.id}`)).body).toEqual([])
+  expect((await call('GET', `crm/${id}/records?object=${classes.id}`)).body).toEqual([])
 })
 
-test('saving twice at the same moment makes one CRM', async () => {
-  const call = await person()
-  const both = await Promise.all([call('POST', '', { draft }), call('POST', '', { draft })])
-  expect(both.map((r) => r.status).sort()).toEqual([201, 409])
-  const { blueprint } = (await call('GET')).body
-  expect((await call('GET', `/records?object=${blueprint.objects[0].id}`)).body).toHaveLength(2)
+test('saving one design twice at the same moment makes one CRM, and two designs make two', async () => {
+  const { call } = await person()
+  const id = crypto.randomUUID()
+  const both = await Promise.all([call('POST', 'crm', { id, draft }), call('POST', 'crm', { id, draft })])
+  expect(both.map((r) => r.status).sort()).toEqual([200, 201])
+  expect(both.map((r) => r.body.id)).toEqual([id, id])
+  const { blueprint } = (await call('GET', `crm/${id}`)).body
+  expect((await call('GET', `crm/${id}/records?object=${blueprint.objects[0].id}`)).body).toHaveLength(2)
+
+  expect((await call('POST', 'crm', { id: crypto.randomUUID(), draft })).status).toBe(201)
+  expect((await call('GET', 'crm')).body).toHaveLength(2)
+
+  const stranger = await person()
+  expect((await stranger.call('POST', 'crm', { id, draft })).status).toBe(409)
+  expect((await stranger.call('GET', 'crm')).body).toEqual([])
 })
 
 test('a broken draft is refused and nothing is saved', async () => {
-  const call = await person()
-  expect((await call('POST', '', { draft: { ...draft, objects: [] } })).status).toBe(400)
-  expect((await call('POST', '', {})).status).toBe(400)
-  expect((await call('GET')).body).toBeNull()
+  const { call } = await person()
+  const id = crypto.randomUUID()
+  expect((await call('POST', 'crm', { id, draft: { ...draft, objects: [] } })).status).toBe(400)
+  expect((await call('POST', 'crm', { id: 'nope', draft })).status).toBe(400)
+  expect((await call('POST', 'crm', {})).status).toBe(400)
+  expect((await call('GET', 'crm')).body).toEqual([])
 })
 
 test('add, change and delete a record', async () => {
-  const { call, students, name, fee, phone, list } = await personWithCrm()
+  const { call, crm, students, name, fee, phone, list } = await personWithCrm()
   const [enquiry, , joined] = students.stages.map((s) => s.id)
-  const added = await call('POST', '/records', { objectId: students.id, stageId: enquiry, data: { [name]: 'Sara', [fee]: 2500 } })
+  const added = await call('POST', `crm/${crm}/records`, { objectId: students.id, stageId: enquiry, data: { [name]: 'Sara', [fee]: 2500 } })
   expect(added.status).toBe(201)
   expect(added.body).toMatchObject({ stageId: enquiry, data: { [name]: 'Sara', [fee]: 2500 } })
   expect((await list())[0].id).toBe(added.body.id)
 
-  const path = `/records/${added.body.id}`
+  const path = `crm/${crm}/records/${added.body.id}`
   expect((await call('PATCH', path, { stageId: joined })).body).toMatchObject({ stageId: joined, data: { [name]: 'Sara', [fee]: 2500 } })
   expect((await call('PATCH', path, { data: { [fee]: null, [phone]: '98765' } })).body.data).toEqual({ [name]: 'Sara', [phone]: '98765' })
 
@@ -119,57 +82,83 @@ test('add, change and delete a record', async () => {
 })
 
 test('two changes to different fields at the same moment both survive', async () => {
-  const { call, name, fee, phone, list } = await personWithCrm()
+  const { call, crm, name, fee, phone, list } = await personWithCrm()
   const { id } = (await list())[0]
-  await Promise.all([call('PATCH', `/records/${id}`, { data: { [fee]: 900 } }), call('PATCH', `/records/${id}`, { data: { [phone]: '12345' } })])
+  await Promise.all([call('PATCH', `crm/${crm}/records/${id}`, { data: { [fee]: 900 } }), call('PATCH', `crm/${crm}/records/${id}`, { data: { [phone]: '12345' } })])
   const { data } = (await list()).find((r) => r.id === id)
   expect(data).toMatchObject({ [fee]: 900, [phone]: '12345' })
   expect(data[name]).toBeString()
 })
 
 test('values that do not fit the blueprint are refused and nothing is saved', async () => {
-  const { call, students, classes, name, fee, list } = await personWithCrm()
+  const { call, crm, students, classes, name, fee, list } = await personWithCrm()
   const stageId = students.stages[0]!.id
   const before = await list()
-  const wrong = await call('POST', '/records', { objectId: students.id, stageId, data: { [name]: '', [fee]: 'lots' } })
+  const wrong = await call('POST', `crm/${crm}/records`, { objectId: students.id, stageId, data: { [name]: '', [fee]: 'lots' } })
   expect(wrong.status).toBe(400)
   expect(wrong.body.fields).toEqual({ [name]: 'Student name is required', [fee]: 'Enter a number' })
 
   const id = before[0].id
   for (const [method, path, body] of [
-    ['POST', '/records', { objectId: crypto.randomUUID(), stageId, data: { [name]: 'x' } }],
-    ['POST', '/records', { objectId: students.id, stageId: crypto.randomUUID(), data: { [name]: 'x' } }],
-    ['POST', '/records', { objectId: students.id, stageId: null, data: { [name]: 'x' } }],
-    ['POST', '/records', { objectId: students.id, stageId, data: { [name]: 'x', nope: 1 } }],
-    ['POST', '/records', { objectId: classes.id, stageId, data: { [classes.fields[0]!.id]: 'x' } }],
-    ['PATCH', `/records/${id}`, { stageId: crypto.randomUUID() }],
-    ['PATCH', `/records/${id}`, { stageId: null }],
-    ['PATCH', `/records/${id}`, { data: { [name]: null } }],
-    ['PATCH', `/records/${id}`, 'nonsense'],
+    ['POST', `crm/${crm}/records`, { objectId: crypto.randomUUID(), stageId, data: { [name]: 'x' } }],
+    ['POST', `crm/${crm}/records`, { objectId: students.id, stageId: crypto.randomUUID(), data: { [name]: 'x' } }],
+    ['POST', `crm/${crm}/records`, { objectId: students.id, stageId: null, data: { [name]: 'x' } }],
+    ['POST', `crm/${crm}/records`, { objectId: students.id, stageId, data: { [name]: 'x', nope: 1 } }],
+    ['POST', `crm/${crm}/records`, { objectId: classes.id, stageId, data: { [classes.fields[0]!.id]: 'x' } }],
+    ['PATCH', `crm/${crm}/records/${id}`, { stageId: crypto.randomUUID() }],
+    ['PATCH', `crm/${crm}/records/${id}`, { stageId: null }],
+    ['PATCH', `crm/${crm}/records/${id}`, { data: { [name]: null } }],
+    ['PATCH', `crm/${crm}/records/${id}`, 'nonsense'],
   ] as const) {
     expect([path, (await call(method, path, body)).status]).toEqual([path, 400])
   }
   expect(await list()).toEqual(before)
 })
 
-test('one person can never see or touch what another person has', async () => {
+test('a person field holds a teammate, and nobody else', async () => {
+  const owner = await personWithCrm()
+  const { call, crm, teacher, name, fee, list } = owner
+  const asha = await teammate(owner, 'member')
+  const stranger = await person()
+  const [record] = await list()
+  const path = `crm/${crm}/records/${record.id}`
+  expect((await list()).every((r) => !(teacher in r.data))).toBe(true)
+
+  expect((await call('PATCH', path, { data: { [teacher]: stranger.id } })).body.fields).toEqual({ [teacher]: 'Choose someone on the team' })
+  expect((await call('PATCH', path, { data: { [teacher]: asha.id } })).body.data[teacher]).toBe(asha.id)
+  expect((await call('GET', `crm/${crm}`)).body.people).toContainEqual({ id: asha.id, name: asha.name })
+
+  // Leaving keeps the record as it was, and other fields can still change.
+  expect((await asha.call('DELETE', `crm/${crm}/members/${asha.id}`)).status).toBe(204)
+  expect((await call('PATCH', path, { data: { [fee]: 10 } })).body.data).toMatchObject({ [teacher]: asha.id, [fee]: 10 })
+  expect((await call('PATCH', path, { data: { [name]: 'New', [teacher]: asha.id } })).status).toBe(400)
+})
+
+test('one CRM can never see or touch another', async () => {
   const a = await personWithCrm()
   const b = await personWithCrm()
   const before = await a.list()
-  const path = `/records/${before[0].id}`
+  const id = before[0].id
+  const stage = a.students.stages[2]!.id
 
-  expect((await b.call('GET', `/records?object=${a.students.id}`)).status).toBe(404)
-  expect((await b.call('PATCH', path, { stageId: a.students.stages[2]!.id })).status).toBe(404)
-  expect((await b.call('PATCH', path, { data: { [a.name]: 'Stolen' } })).status).toBe(404)
-  expect((await b.call('DELETE', path)).status).toBe(404)
-  expect((await b.call('POST', '/records', { objectId: a.students.id, stageId: a.students.stages[0]!.id, data: { [a.name]: 'x' } })).status).toBe(400)
+  // Through A's own address, and by slipping A's ids into B's address.
+  for (const crm of [a.crm, b.crm]) {
+    const at = `crm/${crm}/records`
+    expect((await b.call('GET', `${at}?object=${a.students.id}`)).status).toBe(404)
+    expect((await b.call('PATCH', `${at}/${id}`, { stageId: stage })).status).toBe(404)
+    expect((await b.call('PATCH', `${at}/${id}`, { data: { [a.name]: 'Stolen' } })).status).toBe(404)
+    expect((await b.call('DELETE', `${at}/${id}`)).status).toBe(404)
+    expect((await b.call('POST', at, { objectId: a.students.id, stageId: stage, data: { [a.name]: 'x' } })).status).toBeOneOf([400, 404])
+  }
+  expect((await b.call('GET', `crm/${a.crm}`)).status).toBe(404)
+  expect((await b.call('GET', `crm/${crypto.randomUUID()}`)).body).toEqual((await b.call('GET', `crm/${a.crm}`)).body)
   expect(await a.list()).toEqual(before)
-  expect((await b.list()).map((r) => r.id)).not.toContain(before[0].id)
+  expect((await b.list()).map((r) => r.id)).not.toContain(id)
 })
 
 test('ten designs a day, and a busy AI does not use one up', async () => {
-  const call = await person()
-  const design = () => call('POST', '/draft', { description: 'gym' })
+  const { call } = await person()
+  const design = () => call('POST', 'crm/draft', { description: 'gym' })
   aiStatus = 503
   expect((await design()).status).toBe(503)
   aiStatus = 200
@@ -184,19 +173,28 @@ test('ten designs a day, and a busy AI does not use one up', async () => {
 })
 
 test('descriptions must have 1 to 2,000 characters', async () => {
-  const call = await person()
-  for (const description of ['  ', 'x'.repeat(2001), 5, undefined]) expect((await call('POST', '/draft', { description })).status).toBe(400)
+  const { call } = await person()
+  for (const description of ['  ', 'x'.repeat(2001), 5, undefined]) expect((await call('POST', 'crm/draft', { description })).status).toBe(400)
 })
 
 test('signed out people get nothing', async () => {
-  for (const [method, path] of [['GET', ''], ['POST', ''], ['POST', '/draft'], ['GET', '/records'], ['POST', '/records'], ['PATCH', '/records/x'], ['DELETE', '/records/x']] as const) {
-    expect((await app.request(`/api/crm${path}`, { method })).status).toBe(401)
+  const id = crypto.randomUUID()
+  for (const [method, path] of [
+    ['GET', 'crm'], ['POST', 'crm'], ['POST', 'crm/draft'], ['GET', `crm/${id}`],
+    ['GET', `crm/${id}/records`], ['POST', `crm/${id}/records`], ['PATCH', `crm/${id}/records/x`], ['DELETE', `crm/${id}/records/x`],
+    ['GET', `crm/${id}/team`], ['POST', `crm/${id}/invites`], ['DELETE', `crm/${id}/invites/x`], ['PATCH', `crm/${id}/members/x`], ['DELETE', `crm/${id}/members/x`],
+    ['GET', 'join/x'], ['POST', 'join/x'],
+  ] as const) {
+    expect([path, (await app.request(`/api/${path}`, { method })).status]).toEqual([path, 401])
   }
 })
 
 test('ids that make no sense are not found, not a crash', async () => {
-  const { call } = await personWithCrm()
-  expect((await call('GET', '/records?object=nope')).status).toBe(404)
-  expect((await call('PATCH', '/records/nope', { data: {} })).status).toBe(404)
-  expect((await call('DELETE', '/records/nope')).status).toBe(404)
+  const { call, crm } = await personWithCrm()
+  for (const [method, path] of [
+    ['GET', 'crm/nope'], ['GET', 'crm/nope/team'], ['GET', `crm/${crm}/records?object=nope`], ['PATCH', `crm/${crm}/records/nope`],
+    ['DELETE', `crm/${crm}/records/nope`], ['DELETE', `crm/${crm}/invites/nope`], ['DELETE', `crm/${crm}/members/nope`], ['GET', 'join/nope'],
+  ] as const) {
+    expect([path, (await call(method, path, method === 'PATCH' ? { data: {} } : undefined)).status]).toEqual([path, 404])
+  }
 })
