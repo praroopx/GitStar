@@ -1,0 +1,631 @@
+/* One flat field of colour: the open tab, the stage names and the pale lanes under them.
+   The lane under a lifted card turns into the full colour, from its name to the bottom. */
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  margin: 0 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.board > section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--lane);
+  transition: background-color 0.16s;
+}
+
+.board > section + section {
+  border-left: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
+}
+
+.board h2 {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  color: var(--on-kind);
+  background: var(--k);
+  font-size: var(--t-16);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.board h2 button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 3.625rem;
+  padding: 0.75rem 0.6rem 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.board h2 button:focus-visible {
+  outline-color: var(--on-kind);
+  outline-offset: -4px;
+}
+
+.board h2 span {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.board h2 small {
+  font-size: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.board h2 svg {
+  flex: none;
+  margin-top: 0.05rem;
+  opacity: 0.55;
+}
+
+.board h2 button:hover svg,
+.board h2 button:focus-visible svg {
+  opacity: 1;
+}
+
+/* Cards stand side by side when a stage is wide, so they never stretch. */
+.board ul {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  align-content: start;
+  gap: 6px;
+  padding: 6px 6px 2rem;
+}
+
+.none {
+  grid-column: 1 / -1;
+  padding: 0.6rem 0.4rem;
+  color: var(--ink);
+  font-size: var(--t-14);
+}
+
+.first {
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+/* A folded stage: a strip that still takes a card and opens again. */
+.board > [data-folded] {
+  background: none;
+}
+
+.board > [data-folded] h2 {
+  color: var(--ink);
+  background: none;
+  border-top: 0.75rem solid var(--k);
+  font-weight: 600;
+}
+
+.board > [data-folded] h2 button {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 8rem;
+  max-height: 24rem;
+  padding: 0.75rem 0;
+  writing-mode: vertical-rl;
+}
+
+.board > [data-folded] h2 button:hover {
+  background: var(--k-pale);
+}
+
+.board > [data-folded] h2 button:focus-visible {
+  outline-color: var(--focus);
+}
+
+.board > [data-folded] h2 span {
+  flex: 0 1 auto;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Cards */
+.card {
+  position: relative;
+  min-width: 0;
+  padding: 0.6rem 0.65rem 0.5rem;
+  /* In the dark, the card and the field behind it are too close without a line. */
+  border: 1px solid light-dark(transparent, var(--line));
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet);
+  font-size: var(--t-14);
+  line-height: 1.35;
+  user-select: none;
+}
+
+.card:hover,
+.card:has(.open:focus-visible) {
+  border-color: var(--ink);
+}
+
+.card:has(.open:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.card p > span,
+.about {
+  color: var(--soft);
+}
+
+.open {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: var(--t-16);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+/* The whole card opens the lead. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+}
+
+.card .open:focus-visible {
+  outline: 0;
+}
+
+.card .contact {
+  display: block;
+  overflow: visible;
+}
+
+.contact a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100% + 0.8rem);
+  margin: 0.1rem -0.4rem -0.25rem;
+  padding: 0.3rem 0.4rem 0.2rem;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.contact a:hover {
+  background: var(--k-pale);
+  text-decoration: underline;
+}
+
+.contact svg {
+  flex: none;
+  width: 0.875rem;
+  color: var(--soft);
+}
+
+.contact span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+/* A phone number is never cut, because people read it out. */
+.contact [href^='mailto'] span {
+  white-space: nowrap;
+}
+
+.move {
+  position: absolute;
+  z-index: 1;
+  /* On the corner, so it covers no text. */
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--r);
+  color: var(--on-primary);
+  background: var(--primary);
+  visibility: hidden;
+}
+
+.move span {
+  display: none;
+}
+
+.card:hover .move,
+.card:focus-within .move {
+  visibility: visible;
+}
+
+.move:hover {
+  color: var(--on-kind);
+  background: var(--k);
+}
+
+@media (hover: none) {
+  .move {
+    visibility: visible;
+    top: 0;
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: inherit;
+    background: none;
+  }
+  .open {
+    padding-right: 2.25rem;
+  }
+}
+
+/* Dragging */
+@media (hover: hover) {
+  .card:has(.move) {
+    cursor: grab;
+  }
+}
+
+.card[aria-busy] {
+  cursor: progress;
+}
+
+.card[data-lifted] {
+  border: 1.5px dashed var(--soft);
+  background: none;
+  outline: 0;
+}
+
+.card[data-lifted] > * {
+  visibility: hidden;
+}
+
+.board[data-dragging] * {
+  pointer-events: auto;
+  cursor: grabbing;
+}
+
+.board[data-dragging] .card:not([data-lifted]):hover {
+  border-color: light-dark(transparent, var(--line));
+}
+
+.board[data-dragging] .move {
+  visibility: hidden;
+}
+
+.board > section[data-over] {
+  background: var(--k);
+}
+
+.board > [data-over][data-folded] h2 {
+  color: var(--on-kind);
+}
+
+.layer > * {
+  position: fixed;
+  z-index: 20;
+  margin: 0;
+  list-style: none;
+  pointer-events: none;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgb(8 32 25 / 0.2), 0 14px 30px -6px rgb(8 32 25 / 0.45);
+  rotate: 2deg;
+  animation: lift 0.16s var(--ease);
+}
+
+.layer .move {
+  display: none;
+}
+
+@keyframes lift {
+  from {
+    rotate: 0deg;
+    box-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+
+/* Choosing a stage without dragging */
+.menu {
+  position: fixed;
+  inset: var(--y, 0) auto auto var(--x, 0);
+  width: 17rem;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  overflow: auto;
+  color: var(--ink);
+  background: var(--sheet);
+  box-shadow: 0 12px 32px rgb(8 32 25 / 0.4);
+}
+
+.menu::backdrop {
+  background: transparent;
+}
+
+.menu h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.8rem 1rem 0.5rem;
+  color: var(--on-kind);
+  background: var(--k);
+  font-size: var(--t-16);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.menu h2 span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.menu ul {
+  padding: 6px;
+}
+
+.menu li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem 0.3rem;
+  border-radius: 4px;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.menu li button:hover:not(:disabled),
+.menu li button:focus-visible {
+  background: var(--k-pale);
+}
+
+.menu button:focus-visible {
+  outline-offset: -3px;
+}
+
+.menu li button:disabled {
+  cursor: default;
+  opacity: 1;
+  color: var(--soft);
+}
+
+.menu small {
+  flex: none;
+  font-size: var(--t-14);
+}
+
+.cancel,
+.picker {
+  display: none;
+}
+
+/* A phone shows one stage at a time, and the row of stage names chooses it. */
+@media (max-width: 860px) {
+  .picker {
+    position: sticky;
+    z-index: 6;
+    top: 0;
+    display: flex;
+    gap: 4px;
+    margin: 0 1rem;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--k);
+    color: var(--on-kind);
+    scroll-padding: 3rem;
+  }
+
+  .picker button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 15rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.8rem 0.15rem;
+    border-radius: 4px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .picker button:focus-visible {
+    outline-color: var(--on-kind);
+    outline-offset: -3px;
+  }
+
+  .picker button[aria-pressed='true'] {
+    color: #fff;
+    background: var(--on-kind);
+  }
+
+  .picker button[aria-pressed='true']:focus-visible {
+    outline-color: #fff;
+  }
+
+  .picker span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picker small {
+    font-size: inherit;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board {
+    display: block;
+    flex: 1;
+    margin: 0 1rem;
+    overflow: visible;
+    background: var(--lane);
+  }
+
+  .board > section,
+  .board > section + section {
+    display: none;
+    border: 0;
+  }
+
+  .board > section[data-shown] {
+    display: block;
+  }
+
+  .board h2 {
+    display: none;
+  }
+
+  .board ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    padding-bottom: 6rem;
+  }
+
+  .none {
+    padding: 1rem 0.6rem;
+    font-size: var(--t-16);
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    padding: 0.7rem 0.75rem 0;
+    font-size: 0.9375rem;
+  }
+
+  .card > * {
+    grid-column: 1 / -1;
+  }
+
+  .open {
+    padding: 0;
+    font-size: 1.0625rem;
+  }
+
+  /* Calling and moving are what a phone is for, so both get a full-size place at the bottom of the card. */
+  .card .contact {
+    grid-column: 1;
+    align-self: center;
+  }
+
+  .contact a {
+    min-height: 2.75rem;
+    margin: 0 0 0 -0.4rem;
+    font-size: var(--t-16);
+  }
+
+  .contact svg {
+    width: 1rem;
+  }
+
+  .move {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    visibility: visible;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: auto;
+    height: 2.75rem;
+    margin-right: -0.4rem;
+    padding: 0.1rem 0.5rem 0 0.6rem;
+    color: inherit;
+    background: none;
+    font-weight: 600;
+  }
+
+  .move span {
+    display: inline;
+  }
+
+  .move svg {
+    order: 1;
+    margin-top: -0.05rem;
+  }
+
+  .menu {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 10px 10px 0 0;
+    animation: up 0.24s var(--ease);
+  }
+
+  .menu::backdrop {
+    background: rgb(10 42 32 / 0.6);
+  }
+
+  .menu h2 {
+    padding: 1rem 1.1rem 0.75rem;
+    font-size: var(--t-18);
+  }
+
+  .menu li button {
+    min-height: 3rem;
+    font-size: var(--t-18);
+  }
+
+  .cancel {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    width: 100%;
+    min-height: 3.25rem;
+    border-top: 1px solid var(--line);
+    background: var(--sheet);
+    font-weight: 650;
+  }
+}
+
+/* Without scripts nobody can choose a stage, so a phone shows them all. */
+@media (max-width: 860px) and (scripting: none) {
+  .picker {
+    display: none;
+  }
+
+  .board > section,
+  .board h2 {
+    display: block;
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
