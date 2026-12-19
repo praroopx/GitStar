@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import coaching from '../test/coaching.json'
+import coaching from '../test/coaching.json' with { type: 'json' }
 import { Draft, toBlueprint } from './blueprint.ts'
 import { DraftSite, siteFormat, toSite } from './site.ts'
 
