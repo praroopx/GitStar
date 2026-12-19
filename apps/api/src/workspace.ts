@@ -39,10 +39,23 @@ export function inWorkspace<T>(userId: string, id: string, needs: Role, work: (d
     const role = rows[0]?.role
     if (!role) throw new Refused(404, 'This CRM was not found, or you no longer have access to it.')
     if (power[role] < power[needs]) throw new Refused(403, needs === 'owner' ? 'Only an owner can do this.' : 'You can look at this CRM, but not change it.')
-    await db.query(`select set_config('app.workspace_id', $1, true)`, [id])
-    await db.query('set local role crm_app')
+    await limitTo(db, id, 'crm_app')
     return work(db, role)
   })
+}
+
+// For visitors to a published website, who have no account. The database role can add a record to this one CRM.
+// It can't read, change or delete anything, so don't use "returning" (see 003_sites.sql).
+export const asVisitor = <T>(id: string, work: (db: PoolClient) => Promise<T>): Promise<T> =>
+  transaction(async (db) => {
+    await limitTo(db, id, 'crm_visitor')
+    return work(db)
+  })
+
+// Both end with the transaction, so nothing stays switched on for the next request on this connection.
+async function limitTo(db: PoolClient, id: string, role: 'crm_app' | 'crm_visitor') {
+  await db.query(`select set_config('app.workspace_id', $1, true)`, [id])
+  await db.query(`set local role ${role}`)
 }
 
 // For changing who is on the team. One change at a time, and the role is read only after the one before has finished.

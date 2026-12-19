@@ -9,12 +9,15 @@ create table builds (
   created_at timestamptz not null default now()
 );
 create unique index one_build_at_a_time on builds (user_id) where status = 'working';
+create index on builds (user_id, created_at desc);
 
 create table sites (
   workspace_id uuid primary key references workspaces(id) on delete cascade,
   slug text not null unique,
   definition jsonb not null,
   published boolean not null default false,
+  sent int not null default 0, -- forms from visitors in the day that began at sent_since
+  sent_since timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 

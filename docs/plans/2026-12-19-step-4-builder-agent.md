@@ -16,8 +16,9 @@
 | Question | Decision | Why |
 |---|---|---|
 | Does the AI write website code? | No. It returns sections (hero, cards, prices, form...) and our pages draw them | Same as the CRM: safe, quick to check, possible to change later. No stranger's script can run on our site |
-| Who decides it is finished? | Code checks. The AI reviews once | The trial |
-| Which AI complaints count? | Only those that quote a sentence really in the description. Code checks the quote | Stops it inventing new wishes |
+| Who decides it is finished? | Code checks for exact things, and Google's decision model (`gemini-decision-2`) for meaning. It answers yes or no with a number and never writes text | An AI asked for its opinion never said "done" |
+| What is it asked? | The AI lists what the owner asked for as yes/no questions. Each must quote the description, and code checks the quote. Every website sentence is also asked: does it claim something the owner never mentioned? | On 49 hand-judged sentences it caught all 21 invented ones with no false alarm |
+| What if it is down? | The build finishes on the code checks, and the owner is told to read the website closely | Honest, and nothing is lost |
 | It takes minutes. How? | A build is a row in the database. The page asks for news every 2 seconds | No Redis needed yet |
 | What if the API restarts during a build? | The build is marked failed, with "Try again" | Honest, and small |
 | When is the website public? | Only after the owner presses Publish | Nothing goes online by surprise |
@@ -25,8 +26,8 @@
 ## The loop
 
 ```
-description -> CRM -> website -> code checks -> fix (up to 3 rounds)
-                                   -> one AI review, quotes checked -> fix -> code checks again
+description -> CRM -> website -> list of yes/no questions
+            -> code checks + decision model -> fix what is clearly wrong (up to 3 rounds)
 ```
 Anything still wrong at the end is shown to the owner in plain words. It is never hidden.
 

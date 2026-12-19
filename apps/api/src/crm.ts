@@ -5,15 +5,34 @@ import { z } from 'zod'
 import { AiError, draftCrm } from './ai.ts'
 import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, type Teammate, toBlueprint } from './blueprint.ts'
 import { pool, transaction } from './db.ts'
+import { DraftSite, type Site, toSite } from './site.ts'
+import { saveSite } from './sites.ts'
 import { inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
 
-const DRAFTS_PER_DAY = 10
+const DESIGNS_PER_DAY = 10
 const columns = 'id, stage_id as "stageId", data'
 
 export const crm = new Hono<SignedIn>()
 
 crm.use(signedIn)
 crm.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) }))
+
+export const noDesignsLeft = `You have used your ${DESIGNS_PER_DAY} designs for today. Please try again tomorrow.`
+
+// Uses up one of today's designs, if there is one left.
+export async function takeDesign(db: PoolClient, userId: string): Promise<string | undefined> {
+  // Locks this person's row, so ten requests at once can't all slip under the limit.
+  await db.query('select 1 from "user" where id = $1 for update', [userId])
+  const { rows } = await db.query<{ id: string }>(
+    `insert into ai_requests (user_id)
+     select $1 where (select count(*) from ai_requests where user_id = $1 and created_at > now() - interval '24 hours') < $2
+     returning id`,
+    [userId, DESIGNS_PER_DAY],
+  )
+  return rows[0]?.id
+}
+
+export const giveDesignBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])
 
 async function details(db: PoolClient, id: string) {
   const crm = await db.query<{ name: string; blueprint: Blueprint }>(
@@ -43,18 +62,8 @@ crm.post('/draft', async (c) => {
   if (!body.success) return c.json({ message: 'Describe your business in 1 to 2,000 characters.' }, 400)
 
   const userId = c.get('userId')
-  const request = await transaction(async (db) => {
-    // Locks this person's row, so ten requests at once can't all slip under the limit.
-    await db.query('select 1 from "user" where id = $1 for update', [userId])
-    const { rows } = await db.query<{ id: string }>(
-      `insert into ai_requests (user_id)
-       select $1 where (select count(*) from ai_requests where user_id = $1 and created_at > now() - interval '24 hours') < $2
-       returning id`,
-      [userId, DRAFTS_PER_DAY],
-    )
-    return rows[0]
-  })
-  if (!request) return c.json({ message: `You have used your ${DRAFTS_PER_DAY} designs for today. Please try again tomorrow.` }, 429)
+  const design = await transaction((db) => takeDesign(db, userId))
+  if (!design) return c.json({ message: noDesignsLeft }, 429)
 
   try {
     // The id makes saving this design twice, such as with a double click, one CRM.
@@ -62,18 +71,24 @@ crm.post('/draft', async (c) => {
   } catch (error) {
     if (!(error instanceof AiError)) throw error
     if (error.reason === 'unclear') return c.json({ message: 'I could not design a CRM from that. Try adding who your customers are and what happens with them.' }, 422)
-    await pool.query('delete from ai_requests where id = $1', [request.id])
+    await giveDesignBack(design)
     return c.json({ message: 'The AI is busy right now. Please try again in a minute.' }, 503)
   }
 })
 
 crm.post('/', async (c) => {
-  const body = z.object({ id: z.uuid(), draft: Draft }).safeParse(await c.req.json().catch(() => null))
+  const body = z.object({ id: z.uuid(), draft: Draft, site: DraftSite.optional() }).safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ message: 'This design cannot be saved. Please design it again.' }, 400)
 
   const { id } = body.data
   const userId = c.get('userId')
   const { name, blueprint, records } = toBlueprint(body.data.draft)
+  let site: Site | undefined
+  try {
+    site = body.data.site && toSite(body.data.site, blueprint)
+  } catch (error) {
+    return c.json({ message: `${(error as Error).message}, so this website cannot be saved. Please build it again.` }, 400)
+  }
   const isNew = await transaction(async (db) => {
     const { rowCount } = await db.query('insert into workspaces (id, name) values ($1, $2) on conflict (id) do nothing', [id, name])
     if (!rowCount) {
@@ -88,6 +103,7 @@ crm.post('/', async (c) => {
        select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
       [id, JSON.stringify(records)],
     )
+    if (site) await saveSite(db, id, site)
     return true
   })
   return c.json({ id }, isNew ? 201 : 200)
