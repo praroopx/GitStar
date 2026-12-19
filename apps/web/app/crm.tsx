@@ -52,6 +52,11 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
     setProblem(`Could not move ${nameOf(record)}. ${result.message}`)
   }
 
+  function endDrag() {
+    setDragging(undefined)
+    setOver(undefined)
+  }
+
   return (
     <div className="crm">
       <header className="top">
@@ -101,6 +106,8 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                 onDrop={(event) => {
                   event.preventDefault()
                   if (dragging) move(dragging, stage.id)
+                  // The card is redrawn in its new column, so its own dragend never comes.
+                  endDrag()
                 }}
               >
                 <h2>
@@ -119,10 +126,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                       event.dataTransfer.setData('text/plain', nameOf(record))
                       setDragging(record)
                     }}
-                    onDragEnd={() => {
-                      setDragging(undefined)
-                      setOver(undefined)
-                    }}
+                    onDragEnd={endDrag}
                     onClick={() => setOpen(record)}
                     onKeyDown={(event) => {
                       if (event.key !== 'Enter' && event.key !== ' ') return
