@@ -1,7 +1,7 @@
-# GitStar
+# crm-maker
 
-> A live radar for GitHub repos that are about to blow up.
+> Type what your business does and get your own CRM.
 
-GitHub activity and Hacker News stream in. When a repo suddenly gains stars, AI explains in two lines why it's trending, and everyone watching sees it at the same moment.
+**Status:** just started. See the [design](docs/design.md).
 
-**Status:** just started. Nothing is built yet. See the [design](docs/design.md).
+This repo began as GitStar, an earlier idea. Its notes are in [docs/old-gitstar](docs/old-gitstar/design.md).

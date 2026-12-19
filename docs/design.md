@@ -1,169 +1,173 @@
-# GitStar design
+# CRM maker design
 
-Status: **waiting for approval.** No product code exists yet. Facts below were checked on 2026-12-19.
+Status: **approved to start.** Facts checked on 2026-12-19. `crm-maker` is a working name.
 
-Diagram: [hld.excalidraw](hld.excalidraw) (open it at excalidraw.com, menu, Open).
+Decided by the owner: TypeScript only, one monorepo, start with Postgres, a basic frontend and a basic backend, auth first, then add one service at a time.
 
-## Verdict
+## What it is
 
-The original idea, streaming every GitHub star event, does not hold up. A changed version does: ask GitHub for the star counts of a few thousand chosen repos, every 1 to 10 minutes.
+A general CRM maker, modelled on GoHighLevel. Anyone types what their business does and gets a working CRM. An agency can make one for each client, from its own templates.
 
-[Trendshift](https://trendshift.io/weekly) already covers most of the product idea. GitStar is worth building as a real-time systems project with a narrower promise, not as a Trendshift replacement.
+> "I run a coaching class. Parents enquire, take a demo class, then pay monthly."
 
-## What it does
+```
+ Enquiry        Demo booked     Joined          Left
+ ┌──────────┐   ┌──────────┐    ┌──────────┐    ┌──────────┐
+ │ Riya     │   │ Kabir    │    │ Sara     │    │ Dev      │
+ │ Class 9  │   │ Sat 5pm  │    │ ₹2,500/m │    │ Too far  │
+ └──────────┘   └──────────┘    └──────────┘    └──────────┘
+ Type a change: [ add a field for school name            ]
+```
 
-A repo starts gaining stars unusually fast. Within minutes it appears on a board that everyone has open, at the same moment. Soon after, two lines explain why. A slider shows the board as it was at an earlier minute.
+## GoHighLevel, checked
 
-It is a portfolio project. It should show working WebSocket, pub/sub, Kafka and AWS, each with an honest reason to be there.
+- **Plans:** $97 a month (3 client accounts), $297 (unlimited), $497 (resell it under your own brand). Calls, texts, email and AI cost extra.
+- **Its core idea:** one agency, many client accounts, and "snapshots" that copy a finished setup from one account to another.
+- **It already has** custom objects, pipelines, automations, an AI assistant you type requests to, and an AI helper for automations.
+- **Most common complaint in reviews:** it is hard to learn. Reviewers describe 2 to 4 weeks before it makes sense.
 
-## Data sources, checked
+So "AI builds it when you type" is not our difference by itself. **Version 1 competes on being simple:** useful in 5 minutes, with no training. The stronger USP is decided later, after real people use it.
 
-| Source | What we found | Use |
-|---|---|---|
-| GitHub Events API | Not usable as the main source. The docs say it is "not built to serve real-time use cases", with delays from 30 seconds to 6 hours. It shows at most 300 events and asks clients to poll once every 60 seconds. | No |
-| GH Archive | Broken. 246 to 262 stars an hour, where OpenDigger has 19,555 to 22,017 for the same three hours (about 1%). Others report the same in [issue 326](https://github.com/igrigorik/gharchive.org/issues/326). | No |
-| OpenDigger archive | Healthy copy of the same idea, in the same file format. Files arrive 1 to 2 hours late. It had a gap of several days in November, since repaired. | Later, for test data |
-| List of who starred a repo | Closed to everyone except repo admins and collaborators since July 2026 ([changelog](https://github.blog/changelog/2026-06-30-upcoming-access-restrictions-to-public-api-endpoints-and-ui-views/)). | No |
-| Star history endpoint | Works for any public repo, but only gives totals per day. | Baseline for "is this unusual?" |
-| **Star counts through GraphQL** | Works. 100 repos per request, 1 point each, 5,000 points an hour. Counts changed every minute. | **Main source** |
-| GitHub search | 30 requests a minute, 1,000 results per query. | Finding new repos |
-| Hacker News | The official API says there is no rate limit. Algolia's HN search found a GitHub link posted 5 minutes earlier. | Finding repos, and the "why" |
-| GitHub Event Streams | New in November 2026, but pull requests only, with a waitlist. | No |
+## Version 1
 
-What we measured on the Events API: 13 polls over 12 minutes gave 3,809 events, of which 220 were stars. GitHub produces roughly 690,000 events an hour, so that is about 3% of them. Typical delay was 5 minutes. Catching everything would need a poll every second or two, which breaks GitHub's 60-second rule.
+1. Type your business, get a CRM: record types, fields, stages and sample data
+2. Add and edit records in a table, or drag them on a stage board
+3. Change the CRM by typing, with a preview and undo
+4. Teammates see every change live
+5. A public form that turns a visitor into a lead
+6. Simple automations (below)
+7. Agencies: many client workspaces, save any CRM as a template, own name and logo
 
-What we measured on star counts: 500 young repos, every minute for 10 minutes. Between 30 and 45 repos changed each minute. The busiest gained 108 stars in 10 minutes, which matches its 585 to 653 an hour in OpenDigger.
+**Not in version 1:** website or funnel builder, calling, texts, WhatsApp, email marketing, calendar booking, payments, courses, ads, reviews, mobile app. GoHighLevel has all of these. Copying them is how this project would never finish.
 
-**The real limit is response time, not points.** GitHub allows about 60 seconds of GraphQL work per minute, and 100 repos took 2 to 3 seconds. So the plan is:
-
-- **Hot list:** 500 repos, every minute.
-- **Warm list:** 5,000 repos, every 10 minutes.
-
-Together that uses about 25 of the 60 seconds and 600 of the 5,000 points.
-
-**What this misses:** an old repo that suddenly spikes, is not on either list and is not on Hacker News. Accepted for v1.
-
-## Similar sites
-
-| | Trendshift | GitNova | GitStar |
-|---|---|---|---|
-| Star trends | By day, week, month, year | Every 30 minutes | Every 1 to 10 minutes |
-| Hacker News, X, Reddit mentions | Yes, every 10 minutes | Not stated | Hacker News only |
-| Says why a repo is rising | Shows the mentions; writes posts about the numbers | No | Two lines per spike |
-| Page updates by itself | Not seen | Not stated | Yes |
-| Look back | By day | By day | By minute |
-
-OSS Insight, another well-known one, shut down on 4 December 2026. GitHub Trending only has day, week and month views.
-
-Trendshift says it tracks 300,000+ repos. GitStar will not compete on coverage, rankings, topics or search.
-
-**How we use Trendshift:** as a reference for what a useful list row shows (name, stars gained, language, where it was mentioned). Not as a data source: its API is $9 a month, forbids sharing the raw data, and `robots.txt` blocks `/api/`. We also don't copy its design.
-
-## Scope of v1
-
-1. One public page with the top 20 repos by stars gained in the last hour.
-2. New spikes and explanations appear without a refresh.
-3. Two lines on why, for each spike.
-4. A slider to see the board at any earlier minute.
-5. A language filter.
-
-**Not in v1:** accounts, alerts, email, X or Reddit, mobile app, weekly or monthly rankings, search, covering all of GitHub.
-
-**It has failed if** it invents reasons, or promotes malware. Both are handled below.
+**It has failed if** one business can ever see another's data, or if a typed change loses someone's data.
 
 ## Approaches considered
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A** | **Poll star counts for a watchlist (recommended)** | Accurate and within the rules. Misses repos not on the list. |
-| B | Read the Events API | Sees all of GitHub in theory, about 3% in practice. |
-| C | Read OpenDigger's hourly files | Nearly complete, but 1 to 2 hours late, so nothing is live. |
+| **A** | **AI writes a blueprint, one app draws every CRM from it (recommended)** | Safe, cheap, easy to undo. Can only do what our blocks allow. |
+| B | AI writes real code for each customer | Can do anything. Every customer becomes a separate app to fix, host and secure. |
+| C | Start from an existing open-source CRM such as Twenty | Fastest to a full CRM. You learn and own less, and its licence must be checked. |
 
-## Architecture
+## How it works
 
-1. **Collector** (Python). Polls the two lists and sends each *changed* count to Kafka. Every 10 minutes it searches for new repos. Every minute it checks Hacker News for GitHub links and adds those repos to the hot list.
-2. **Kafka** (Redpanda on a laptop). Topics: `star-counts` and `spikes`, keyed by repo, kept for 7 days.
-3. **Spike detector** (Python). Keeps the last hour of counts per repo in a Redis sorted set. Each minute it saves the top 20 to Postgres and publishes it. On a spike it writes to the `spikes` topic and publishes right away.
-4. **AI explainer** (Python). Reads `spikes`, fetches the README and Hacker News comments, writes two lines, saves and publishes them. One call takes 20 to 30 seconds, so the spike is shown first and the reason is added later.
-5. **Redis pub/sub.** One channel, `live`.
-6. **WebSocket servers** (FastAPI, two copies). Each passes `live` messages to its own visitors. On connect, a visitor first gets the current board, so a dropped connection repairs itself.
-7. **Web page** (Next.js). Live board and slider. The slider reads `GET /boards?at=<time>` from Postgres.
+### The blueprint
 
-### Spike rule, first version
+A JSON description of one CRM, checked by Zod before it is saved:
 
-A repo spikes when both are true:
+- **Objects:** for example Student, Class. Up to 10.
+- **Fields:** text, number, money, date, choice, phone, email, checkbox, person, link to another object. Up to 50 per object.
+- **Stages:** one board per object.
+- **Automations** and **form** settings.
 
-- It gained at least 30 stars in the last hour.
-- That is at least 5 times its usual hourly rate over the past week, from the star history endpoint.
+Every object and field has a permanent ID. Renaming one never touches the data.
 
-A repo can spike once every 6 hours. A warm repo that gains 10 stars in an hour moves to the hot list. These numbers are guesses. Milestone 1 exists to tune them.
+How one is made: ask the model for JSON, check it, send any errors back once, then save a version.
 
-### Does each tool earn its place?
+### Changing it by typing
 
-- **Kafka:** not needed for volume, which is about one message a second. Its real use here is rewinding: change the spike rule, replay the last 7 days, compare. A Postgres table could also do that. Kafka stays because learning it is a goal.
+The AI returns a short list of changes, such as "add field School to Student". It does not rewrite the whole blueprint. The user sees the list and approves it. Each approval saves a new version, so undo means going back one.
+
+Removing a field only hides it. The data stays until someone deletes it on purpose.
+
+### The system
+
+This is where version 1 ends up, not where it starts. Milestone 1 has only the website, the API and Postgres. Each other service is added in the milestone that needs it.
+
+```
+Browser (Next.js) ──> API (TypeScript) ──> Postgres
+   ▲                                       │ saved changes
+   │ WebSocket                             ▼
+WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
+                                           ├─> live updates
+                                           ├─> automations
+                                           └─> activity history
+```
+
+1. The API saves the record and an event row in one database transaction.
+2. A small relay sends event rows to Kafka. Nothing is lost if Kafka is down for a while.
+3. Three separate readers handle live updates, automations and history.
+
+**Does each tool earn its place?**
+
+- **WebSocket:** teammates on the same board see cards move. Real need.
 - **Redis pub/sub:** needed as soon as there are two WebSocket servers.
-- **WebSocket:** the page sends its language filter and receives updates on one connection. Server-sent events would also work. WebSocket stays because learning it is a goal.
-- **Celery:** not used. The Kafka consumers already are the workers.
+- **Kafka:** three readers of the same events, and a slow automation never slows the others. At this size a Postgres table would also do. It stays because learning it is a goal.
+- **AWS:** one EC2 machine with Docker Compose to start, plus a billing alarm on day 1.
 
-### Safety
+### Automations
 
-- **Fake stars.** The fast-growing repos in our sample included names like `adobe-substance-3d-sampler-2026` and `phase-one-capture-one-for-nikon`, which look like bait for cracked software. We did not open them. The AI step also returns `suspicious`, and suspicious repos are hidden. A repo is labelled "checking" until that answer arrives.
-- **Hostile READMEs.** README and comment text is untrusted. The model gets no tools, must return fixed JSON, and its answer is shown as plain text with a length limit.
-- **Invented reasons.** If the sources give no cause, it must say "No clear reason found" and only describe the repo.
-- **AI cost.** A daily cap on calls. Over the cap, spikes show without a reason.
+| When | Then |
+|---|---|
+| A record is created | Assign it to a person |
+| A record changes stage | Email a teammate |
+| Nothing happened for N days | Call a web address |
 
 ## Data model
 
-Postgres:
-
-| Table | Columns |
+| Table | Holds |
 |---|---|
-| `repos` | `id` (GitHub's), `node_id`, `full_name`, `description`, `language`, `created_at`, `tier` (hot or warm), `hn_story_id`, `added_at` |
-| `spikes` | `id`, `repo_id`, `detected_at`, `stars_total`, `stars_last_hour`, `why`, `suspicious`, `explained_at` |
-| `boards` | `minute` (key), `entries` (JSON, top 20) |
+| `accounts` | An agency or a single business: name, logo |
+| `workspaces` | One CRM. Belongs to an account |
+| `users`, `members` | Who can open which workspace, as owner, member or viewer |
+| `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
+| `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
+| `events` | Every change: who, what, before and after. Feeds Kafka and history |
+| `templates` | A saved blueprint, without any customer records |
 
-Saving one board per minute is what makes the slider simple: it reads one row. That is 1,440 rows a day.
+All customers' records share one table, with an index on `data`. Two people editing different fields of one record both keep their change. On the same field, the last one wins, and history shows both.
 
-Redis: `window:<repo_id>` (sorted set, last hour), `cooldown:<repo_id>` (expires after 6 hours), channel `live`.
+## Safety
 
-Kafka: `star-counts` is `{repo_id, stars, at}`. `spikes` is `{spike_id, repo_id, stars_last_hour, at}`.
+- **Keeping businesses apart:** Postgres row-level security on every table with a `workspace_id`, plus tests where workspace A tries to read workspace B. These tests come before any live updates.
+- **WebSocket:** the server checks membership before joining a workspace's channel.
+- **Text typed by users and leads is untrusted.** The AI can only return allowed changes, and a person approves them.
+- **Public form:** rate limit and a hidden spam-trap field.
+- **Automations:** email goes only to teammates, so it can't send spam. The web address action blocks internal AWS addresses.
+- **Personal data:** owners can export and delete everything in their workspace.
+- **AI cost:** a daily limit per account.
 
 ## Milestones
 
 Evenings are rough guesses at about 2 hours each.
 
-| # | Result you can see | Evenings |
-|---|---|---|
-| 1 | Collector, Kafka and detector print real spikes in the terminal. Run it for 48 hours. | 6 |
-| 2 | A live board in two browser windows, served by two different WebSocket servers | 6 |
-| 3 | Two-line reasons, and suspicious repos hidden | 4 |
-| 4 | Replay slider | 3 |
-| 5 | Running on AWS with a public link | 5 |
+| # | Result you can see | New service | Evenings |
+|---|---|---|---|
+| 1 | Sign up, sign in, sign out, and a private page that shows your name | Postgres, web, API | 4 |
+| 2 | Type a business, get a CRM, add records and drag them on the board | none | 8 |
+| 3 | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
+| 4 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
+| 5 | Public form and the automations | automation worker | 6 |
+| 6 | Change by typing, undo, templates, own name and logo | none | 5 |
+| 7 | Running on AWS with a public link | none | 5 |
 
-About 24 evenings, or 5 weeks at 5 evenings a week.
+About 38 evenings, or 8 weeks at 5 evenings a week.
 
-**Stop and rethink after milestone 1** if 48 hours gives fewer than 5 believable spikes a day, or if most are fake-star repos.
+**Stop and check after milestone 2.** Ask 3 small business owners to make their own CRM without help. If fewer than 2 get something they would use within 5 minutes, fix that before building anything else.
 
 ## If time runs short, cut in this order
 
-1. Language filter
-2. Hacker News comments (keep the title and link)
-3. Slider, replaced by "1 hour ago" and "yesterday" buttons
-4. Warm list (hot list only)
+1. Own name and logo
+2. "Nothing happened for N days" automation
+3. Public form
+4. Links between objects
 
-Keep live updates, the second WebSocket server and the suspicious check.
+Keep the keep-apart tests, undo, live updates and the AWS deploy.
 
 ## Calls made without asking
 
-- Layout follows Quest-AI: `api/`, `web/`, Docker Compose, pytest, GitHub Actions.
-- AI uses the same `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` settings.
-- GitHub token with no extra permissions, in `.env`.
-- AWS v1 is one EC2 machine running Docker Compose. Amazon's managed Kafka is left out to keep the bill small.
-- Postgres on host port 5452, since 5432, 5433 and 5442 are taken.
+- Nothing is copied from Quest-AI. It is a separate project and stays as it is.
+- Layout: `apps/web` (Next.js) and `apps/api`, with pnpm workspaces. Shared packages are added only when two apps need the same code.
+- Sign-in is email and password first. Google comes later, because it needs keys from the owner.
+- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`.
+- Postgres uses host port 5452, because 5432, 5433 and 5442 are taken on this Mac.
+- Payments are left out. The first users are free.
 
 ## Not checked yet
 
 - AWS prices
-- Gemini's free daily limit against the real number of spikes (known after milestone 1)
-- GitHub's terms on showing this data publicly
-- Algolia's limit for Hacker News search
+- Whether Gemini's free tier makes good blueprints, and how long one takes
+- Twenty's licence
+- GoHighLevel's limits on custom objects
+- Privacy law for storing other businesses' customer data
