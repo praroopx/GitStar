@@ -1,15 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { post } from './auth'
+import { send } from './api'
 
 export function SignOut() {
   const [error, setError] = useState<string>()
 
   async function signOut() {
-    const problem = await post('sign-out')
-    if (problem) setError(problem)
-    else window.location.assign('/sign-in')
+    const result = await send('POST', 'auth/sign-out', {})
+    if ('data' in result) window.location.assign('/sign-in')
+    else setError(result.message)
   }
 
   return (

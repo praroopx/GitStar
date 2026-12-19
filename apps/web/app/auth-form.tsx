@@ -1,7 +1,7 @@
 'use client'
 
 import { type SubmitEvent, useState } from 'react'
-import { post } from './auth'
+import { send } from './api'
 
 type Props = { action: 'sign-in' | 'sign-up'; button: string; next: string }
 
@@ -13,10 +13,10 @@ export function AuthForm({ action, button, next }: Props) {
     event.preventDefault()
     setBusy(true)
     setError(undefined)
-    const problem = await post(`${action}/email`, Object.fromEntries(new FormData(event.currentTarget)))
+    const result = await send('POST', `auth/${action}/email`, Object.fromEntries(new FormData(event.currentTarget)))
     // A full page load, so nothing cached from before signing in is shown.
-    if (!problem) return window.location.assign(next)
-    setError(problem)
+    if ('data' in result) return window.location.assign(next)
+    setError(result.message)
     setBusy(false)
   }
 
@@ -46,7 +46,7 @@ export function AuthForm({ action, button, next }: Props) {
         />
       </label>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>{button}</button>
+      <button className="primary" disabled={busy}>{button}</button>
     </form>
   )
 }
