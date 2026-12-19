@@ -1,0 +1,177 @@
+/* The frame and the few controls that the CRM and the website page share. Colours and type are in look.css. */
+body:has(.page) {
+  margin: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  font: 400 var(--t-16) / 1.5 Anek, system-ui, sans-serif;
+  font-synthesis: none;
+  color: var(--ink);
+  background: var(--ground);
+  accent-color: var(--mat);
+  caret-color: currentColor;
+  scrollbar-color: var(--soft) transparent;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The page is as tall as the screen and the board scrolls inside it, so the stage names stay in view. */
+@media (min-width: 861px) {
+  .fixed {
+    height: max(100dvh, 32rem);
+  }
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.main *,
+.main ::before,
+.main ::after {
+  box-sizing: border-box;
+}
+
+:where(.main) :is(h1, h2, h3, p, ul, ol, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+:where(.main) :is(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  min-height: 0;
+}
+
+:where(.main) button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:where(.main) a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+:where(.main) :is(form, label) {
+  display: block;
+}
+
+.main :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.main ::selection {
+  color: var(--on-kind);
+  background: var(--k, var(--whole));
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  /* Anek sits a little high in its line. */
+  padding: 0.3rem 1.15rem 0.2rem;
+  border-radius: var(--r);
+  color: var(--on-primary);
+  background: var(--primary);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.16s, transform 0.16s var(--ease);
+}
+
+.btn svg {
+  flex: none;
+  margin-top: -0.1rem;
+}
+
+.btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.quiet {
+  color: inherit;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.quiet:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.seg {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--r);
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.seg > * {
+  display: flex;
+  align-items: center;
+  min-height: 2.375rem;
+  padding: 0.25rem 0.9rem 0.12rem;
+  border-radius: 4px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.seg > :hover {
+  background: var(--ground);
+}
+
+.seg > :is([aria-current], [aria-pressed='true']) {
+  color: var(--ground);
+  background: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .seg > * {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

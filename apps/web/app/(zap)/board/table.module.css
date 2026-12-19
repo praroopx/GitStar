@@ -1,0 +1,92 @@
+.table {
+  flex: 1;
+  min-height: 0;
+  margin: 0 1.5rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--sheet);
+  border-radius: 0 0 var(--r) var(--r);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(th, td) {
+  min-width: 0;
+  max-width: 18rem;
+  padding: 0.1rem 0.9rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.85rem 0.9rem 0.6rem;
+  border: 0;
+  color: var(--on-kind);
+  background: var(--k);
+  font-size: inherit;
+  font-weight: 700;
+}
+
+/* The name stays while the other columns scroll. */
+.table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sheet);
+}
+
+.table thead th:first-child {
+  z-index: 3;
+  background: var(--k);
+}
+
+.table tbody tr:hover > * {
+  background: var(--k-pale);
+}
+
+.table .number {
+  text-align: right;
+}
+
+.table button {
+  display: block;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.2rem 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.table :is(button, a):focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 860px) {
+  .table {
+    flex: none;
+    max-height: calc(100dvh - 2rem);
+    margin: 0 1rem 1rem;
+  }
+
+  .table :is(th, td):first-child {
+    max-width: 45vw;
+  }
+}
