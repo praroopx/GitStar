@@ -2,6 +2,7 @@
 
 import { type SubmitEvent, useState } from 'react'
 import { send } from '../api'
+import css from './auth.module.css'
 
 type Props = { action: 'sign-in' | 'sign-up'; button: string; next: string }
 
@@ -23,7 +24,7 @@ export function AuthForm({ action, button, next }: Props) {
   const isNew = action === 'sign-up'
   return (
     // method="post" keeps the password out of the address bar if the form is sent before the page's script loads
-    <form method="post" onSubmit={submit}>
+    <form method="post" onSubmit={submit} className={css.form}>
       {isNew && (
         <label>
           Name
@@ -46,7 +47,9 @@ export function AuthForm({ action, button, next }: Props) {
         />
       </label>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{button}</button>
+      <button className="button" disabled={busy}>
+        {button}
+      </button>
     </form>
   )
 }

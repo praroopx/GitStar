@@ -19,11 +19,9 @@ export function Join({ token, person }: { token: string; person: string }) {
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button className="primary" onClick={join} disabled={busy}>
-          Join as {person}
-        </button>
-      </div>
+      <button className="button" onClick={join} disabled={busy}>
+        Join as {person}
+      </button>
     </>
   )
 }

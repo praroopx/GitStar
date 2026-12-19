@@ -1,14 +1,13 @@
-import Link from 'next/link'
+import { Notice } from './frame'
 
 // Said plainly, instead of quietly opening another CRM where someone might add records by mistake.
 export function NoAccess() {
   return (
-    <div className="narrow">
-      <h1>You can&apos;t open this CRM</h1>
+    <Notice title="You can’t open this CRM">
       <p>It was not found, or you no longer have access to it.</p>
-      <p>
-        <Link href="/">Go to your CRMs</Link>
-      </p>
-    </div>
+      <a className="button" href="/">
+        Go to your CRMs
+      </a>
+    </Notice>
   )
 }
