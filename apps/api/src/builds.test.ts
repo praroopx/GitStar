@@ -32,9 +32,9 @@ const before = { ...process.env }
 const logs = [spyOn(console, 'error').mockImplementation(() => {}), spyOn(console, 'warn').mockImplementation(() => {})]
 beforeEach(() => {
   resetKeyPool()
-  delete process.env.LLM_API_KEYS
+  // The real .env can hold these, and a test must never ask a real AI.
+  for (const key of ['LLM_API_KEYS', 'LLM_BACKUP_API_KEY', 'LLM_BACKUP_API_KEYS', 'DECIDER_API_KEY']) delete process.env[key]
   Object.assign(process.env, { LLM_BASE_URL: `http://127.0.0.1:${ai.port}/`, LLM_API_KEY: 'test', LLM_MODEL: 'test' })
-  delete process.env.LLM_BACKUP_API_KEY
   aiStatus = 200
   nonsense = false
   gate = Promise.resolve()
@@ -43,8 +43,8 @@ beforeEach(() => {
 afterAll(() => {
   ai.stop(true)
   for (const log of logs) log.mockRestore()
-  for (const key of Object.keys(process.env)) if (key.startsWith('LLM_')) delete process.env[key]
-  for (const [key, value] of Object.entries(before)) if (key.startsWith('LLM_')) process.env[key] = value
+  for (const key of Object.keys(process.env)) if (/^(LLM|DECIDER)_/.test(key)) delete process.env[key]
+  for (const [key, value] of Object.entries(before)) if (/^(LLM|DECIDER)_/.test(key)) process.env[key] = value
 })
 
 const start = (who: Person) => who.call('POST', 'builds', { description })
