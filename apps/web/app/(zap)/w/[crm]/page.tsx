@@ -5,9 +5,9 @@ import { BRAND } from '../../../brand'
 import { foldsCookie, readFolds } from '../../board/folds'
 import shell from '../../board/shell.module.css'
 import { Crm } from '../../crm'
+import { Desk } from '../../desk'
 import { NoAccess } from '../../no-access'
 import { get, getCrms, getPerson } from '../../server'
-import { Top } from '../../top'
 
 export const metadata: Metadata = { title: `Leads, ${BRAND}` }
 
@@ -25,8 +25,7 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
   const object = objects.find((o) => o.id === wanted) ?? objects[0]!
   const loaded = (await get<CrmRecord[]>(`crm/${id}/records?object=${object.id}`)) ?? []
   return (
-    <div className={`${shell.page} ${shell.fixed}`}>
-      <Top person={person.name} crms={crms} current={id} />
+    <Desk person={person.name} crms={crms} current={id} fixed>
       <div className={shell.main}>
         <Crm
           key={object.id}
@@ -41,6 +40,6 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
           loaded={loaded}
         />
       </div>
-    </div>
+    </Desk>
   )
 }

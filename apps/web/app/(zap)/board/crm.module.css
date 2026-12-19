@@ -1,90 +1,124 @@
-/* The kinds of leads, the tools beside them, and the messages at the bottom. */
+/* The side panel with the kinds of leads, the sheet with the leads, and the messages at the bottom. */
 .crm {
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  /* The field under the cards. In the dark, the pale colour alone is muddy over so much space. */
-  --lane: light-dark(var(--k-pale), color-mix(in srgb, var(--k-pale) 50%, var(--ground)));
+  display: grid;
+  grid-template-columns: 18.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
 }
 
-/* wrap-reverse: when the tabs don't fit beside the tools, the tools go above, so a tab always touches its board. */
-.bar {
-  display: flex;
-  flex-wrap: wrap-reverse;
-  align-items: flex-end;
-  gap: 0.75rem 1.5rem;
-  padding: 1rem 1.5rem 0;
+.side,
+.sheet {
+  min-width: 0;
+  min-height: 0;
+  border-radius: 22px;
+  background: linear-gradient(160deg, light-dark(rgb(196 212 223 / 0.55), rgb(255 255 255 / 0.055)), light-dark(rgb(226 235 242 / 0.35), rgb(255 255 255 / 0.02)) 45%);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.07));
 }
 
-.tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: 100%;
-  overflow-x: auto;
+.side {
+  padding: 1.1rem 0.75rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
-.tabs a {
-  flex: none;
+.title {
+  padding-left: 0.5rem;
+  font-size: var(--t-22);
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.kinds {
+  display: grid;
+  gap: 2px;
+  margin: 0.75rem 0 1rem;
+}
+
+.kinds a {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  max-width: 17rem;
-  min-height: 3.125rem;
-  padding: 0.45rem 1.1rem 0.3rem;
-  border-radius: var(--r) var(--r) 0 0;
-  color: var(--ink);
-  background: var(--sheet);
-  font-size: var(--t-18);
-  font-weight: 600;
+  gap: 0.65rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.7rem 0.4rem 0.5rem;
+  border-radius: 14px;
+  color: var(--soft);
+  font-weight: 550;
   line-height: 1.2;
   text-decoration: none;
+  transition: background-color 0.16s;
 }
 
-.tabs a:hover {
-  background: var(--k-pale);
+.kinds a:hover {
+  color: var(--ink);
+  background: var(--frost);
 }
 
-.tabs a[aria-current] {
-  min-height: 3.5rem;
-  color: var(--on-kind);
-  background: var(--k);
+.kinds a[aria-current] {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 
-/* Inside the tab, because the scrolling would cut it off outside. */
-.tabs a:focus-visible {
-  outline-offset: -4px;
+.kinds a:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
 }
 
-.tabs a[aria-current]:focus-visible {
-  outline-color: var(--on-kind);
-}
-
-.tabs span {
+.kinds span {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-top: 0.1rem;
 }
 
-.tabs small {
-  font-size: var(--t-16);
-  font-weight: 400;
-  line-height: 1.35;
+/* Every count sits in the same small tile. */
+.kinds small {
+  flex: none;
+  min-width: 1.6rem;
+  padding: 0.28rem 0.4rem 0.14rem;
+  border-radius: 7px;
+  background: var(--k);
+  color: var(--ink);
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.swatch {
+.kinds svg {
   flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: -0.15rem;
-  border-radius: 3px;
-  background: var(--k);
+  width: 0.8rem;
+  margin-left: -0.2rem;
 }
 
-.swatch[data-loading] {
+.letters {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding-top: 0.1rem;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: var(--t-13);
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.kinds [aria-current] .letters {
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.letters[data-loading] {
   animation: blink 0.9s 0.15s infinite alternate;
 }
 
@@ -94,8 +128,46 @@
   }
 }
 
-[aria-current] > .swatch {
-  display: none;
+.sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.85rem 0.9rem 0.75rem 1.1rem;
+}
+
+.bar h1 {
+  min-width: 0;
+  padding-top: 0.15rem;
+  font-size: var(--t-22);
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.1rem 0.7rem 0 0.8rem;
+  border-radius: var(--r);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.day svg {
+  width: 0.75rem;
+}
+
+.bar .day {
+  padding: 0.1rem 0.7rem 0 0.8rem;
 }
 
 .tools {
@@ -103,8 +175,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.75rem;
-  padding-bottom: 0.6rem;
+  gap: 0.6rem;
 }
 
 .tools button {
@@ -128,16 +199,11 @@
   padding-top: 0.65rem;
 }
 
-.limit {
-  margin-right: auto;
-}
-
 .empty {
-  flex: 1;
-  margin: 0 1.5rem 1.5rem;
+  margin: 0 0.9rem 0.9rem;
   padding: 1.5rem 1.25rem;
-  border-top: 0.75rem solid var(--k);
-  background: var(--lane);
+  border-radius: 16px;
+  background: var(--hatched), var(--frost);
   font-size: var(--t-18);
 }
 
@@ -157,10 +223,10 @@
   gap: 0.5rem;
   max-width: min(32rem, 100%);
   padding: 0.35rem 0.35rem 0.35rem 1.1rem;
-  border-radius: var(--r);
+  border-radius: 14px;
   color: var(--on-primary);
   background: var(--primary);
-  box-shadow: 0 12px 32px rgb(8 32 25 / 0.35);
+  box-shadow: 0 12px 32px rgb(16 24 40 / 0.45);
   pointer-events: auto;
   animation: rise 0.22s var(--ease);
 }
@@ -200,25 +266,82 @@
 }
 
 .note[data-bad] {
-  color: light-dark(#fff, #13211b);
+  color: light-dark(#fff, #12151f);
   background: var(--bad);
 }
 
+@media (max-width: 1100px) {
+  .crm {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 860px) {
-  .bar {
-    gap: 0.75rem;
-    padding: 0.75rem 1rem 0;
+  .crm {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.4rem 0 0;
   }
 
-  .empty {
-    margin-inline: 1rem;
+  .side {
+    padding: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+
+  .side > :not(.kinds) {
+    display: none;
+  }
+
+  .kinds {
+    display: flex;
+    gap: 6px;
+    margin-top: 0;
+    padding: 4px 1rem 22px;
+    margin-bottom: -14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .kinds a {
+    flex: none;
+    max-width: 15rem;
+    padding-right: 0.5rem;
+    background: var(--frost);
+  }
+
+  .kinds svg {
+    display: none;
+  }
+
+  /* A row of kinds says which one is open, so the name is not repeated. */
+  .bar {
+    padding: 0.75rem 1rem 0.6rem;
+  }
+
+  .bar h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .day {
+    display: none;
+  }
+
+  .sheet {
+    flex: 1;
+    /* Down to the edge of the screen, behind the glass bar. */
+    margin-bottom: calc(-4.5rem - env(safe-area-inset-bottom));
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    overflow: visible;
+    border-radius: 22px 22px 0 0;
   }
 
   .tools {
-    flex: 1 0 100%;
-    flex-wrap: wrap;
     justify-content: space-between;
-    padding: 0;
+    flex-wrap: wrap;
   }
 
   .limit {
@@ -230,38 +353,7 @@
     display: none;
   }
 
-  .tabs {
-    width: 100%;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .tabs a {
-    flex: 1 0 6.75rem;
-    max-width: 11rem;
-    min-height: 3.25rem;
-    justify-content: space-between;
-    gap: 0.3rem;
-    padding: 0.5rem 0.6rem 0.35rem;
-    background: var(--k-pale);
-    font-size: var(--t-16);
-    line-height: 1.15;
-  }
-
-  .tabs a:only-child {
-    max-width: none;
-  }
-
-  .tabs span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    white-space: normal;
-    overflow-wrap: break-word;
-    hyphens: auto;
-  }
-
-  .tabs .swatch:not([data-loading]) {
-    display: none;
+  .notes {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
 }

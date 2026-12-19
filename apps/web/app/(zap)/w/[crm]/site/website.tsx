@@ -124,7 +124,7 @@ export function Website({ id, title, owner, published, address, forms, without }
           {problem && <p role="alert">{problem}</p>}
         </section>
 
-        {/* Pale while the website waits, in full colour once its forms can bring leads in. */}
+        {/* Hatched while the website waits, solid cards once its forms can bring leads in. */}
         <section className={css.forms} aria-labelledby="forms" data-live={isPublic || undefined}>
           <h2 id="forms">{forms.length === 1 ? 'Where its form goes' : 'Where its forms go'}</h2>
           {forms.length > 0 ? (

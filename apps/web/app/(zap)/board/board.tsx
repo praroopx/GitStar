@@ -94,7 +94,7 @@ export function Board({ crm, object, records, people, canEdit, empty, moving, fo
         className={css.board}
         ref={board}
         data-dragging={lifted ? '' : undefined}
-        style={{ gridTemplateColumns: columns.map((c) => (c.folded ? '2.875rem' : 'minmax(9.5rem, 1fr)')).join(' ') }}
+        style={{ gridTemplateColumns: columns.map((c) => (c.folded ? '2.875rem' : 'minmax(10.75rem, 1fr)')).join(' ') }}
         onClick={click}
         onKeyDown={keys}
         onPointerDown={(event) => {

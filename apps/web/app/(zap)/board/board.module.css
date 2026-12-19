@@ -1,10 +1,10 @@
-/* One flat field of colour: the open tab, the stage names and the pale lanes under them.
-   The lane under a lifted card turns into the full colour, from its name to the bottom. */
+/* Frosted lanes with lifted cards. Fine diagonal lines mark a place that waits for a card. */
 .board {
   flex: 1;
   min-height: 0;
   display: grid;
-  margin: 0 1.5rem;
+  gap: 8px;
+  padding: 0 0.9rem 0.9rem;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -14,22 +14,20 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--lane);
+  border-radius: 16px;
+  background: var(--frost);
   transition: background-color 0.16s;
-}
-
-.board > section + section {
-  border-left: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
 }
 
 .board h2 {
   position: sticky;
   top: 0;
   z-index: 5;
-  color: var(--on-kind);
-  background: var(--k);
+  border-radius: 16px 16px 10px 10px;
+  background: light-dark(rgb(233 241 246 / 0.8), rgb(34 39 48 / 0.8));
+  backdrop-filter: blur(14px);
   font-size: var(--t-16);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -38,8 +36,8 @@
   align-items: center;
   gap: 0.35rem;
   width: 100%;
-  min-height: 3.625rem;
-  padding: 0.75rem 0.6rem 0.5rem 0.75rem;
+  min-height: 3.375rem;
+  padding: 0.6rem 0.6rem 0.4rem 0.85rem;
   text-align: left;
 }
 
@@ -57,15 +55,22 @@
 }
 
 .board h2 small {
-  font-size: inherit;
-  font-weight: 500;
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0.24rem 0.35rem 0.1rem;
+  border-radius: 7px;
+  background: var(--k);
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .board h2 svg {
   flex: none;
   margin-top: 0.05rem;
-  opacity: 0.55;
+  opacity: 0.4;
 }
 
 .board h2 button:hover svg,
@@ -79,14 +84,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
   align-content: start;
-  gap: 6px;
-  padding: 6px 6px 2rem;
+  gap: 8px;
+  padding: 4px 8px 2rem;
 }
 
 .none {
   grid-column: 1 / -1;
-  padding: 0.6rem 0.4rem;
-  color: var(--ink);
+  padding: 0.4rem 0.4rem;
+  color: var(--soft);
   font-size: var(--t-14);
 }
 
@@ -96,15 +101,9 @@
 }
 
 /* A folded stage: a strip that still takes a card and opens again. */
-.board > [data-folded] {
-  background: none;
-}
-
 .board > [data-folded] h2 {
-  color: var(--ink);
   background: none;
-  border-top: 0.75rem solid var(--k);
-  font-weight: 600;
+  backdrop-filter: none;
 }
 
 .board > [data-folded] h2 button {
@@ -114,7 +113,8 @@
   width: 100%;
   min-height: 8rem;
   max-height: 24rem;
-  padding: 0.75rem 0;
+  padding: 0.85rem 0;
+  border-radius: 16px;
   writing-mode: vertical-rl;
 }
 
@@ -137,12 +137,12 @@
 .card {
   position: relative;
   min-width: 0;
-  padding: 0.6rem 0.65rem 0.5rem;
-  /* In the dark, the card and the field behind it are too close without a line. */
-  border: 1px solid light-dark(transparent, var(--line));
-  border-radius: var(--r);
+  padding: 0.7rem 0.75rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
   color: var(--ink);
-  background: var(--sheet);
+  background: var(--card) border-box;
+  box-shadow: var(--lift);
   font-size: var(--t-14);
   line-height: 1.35;
   user-select: none;
@@ -189,7 +189,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--r);
+  border-radius: 12px;
 }
 
 .card .open:focus-visible {
@@ -244,9 +244,9 @@
   right: -5px;
   display: grid;
   place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
-  border-radius: var(--r);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9px;
   color: var(--on-primary);
   background: var(--primary);
   visibility: hidden;
@@ -262,8 +262,7 @@
 }
 
 .move:hover {
-  color: var(--on-kind);
-  background: var(--k);
+  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
 }
 
 @media (hover: none) {
@@ -293,8 +292,9 @@
 }
 
 .card[data-lifted] {
-  border: 1.5px dashed var(--soft);
-  background: none;
+  border: 1px solid var(--line);
+  background: var(--hatched);
+  box-shadow: none;
   outline: 0;
 }
 
@@ -308,7 +308,7 @@
 }
 
 .board[data-dragging] .card:not([data-lifted]):hover {
-  border-color: light-dark(transparent, var(--line));
+  border-color: transparent;
 }
 
 .board[data-dragging] .move {
@@ -316,11 +316,12 @@
 }
 
 .board > section[data-over] {
-  background: var(--k);
+  background: var(--hatched), var(--k);
 }
 
-.board > [data-over][data-folded] h2 {
-  color: var(--on-kind);
+.board > section[data-over] h2 {
+  background: none;
+  backdrop-filter: none;
 }
 
 .layer > * {
@@ -330,7 +331,7 @@
   list-style: none;
   pointer-events: none;
   border-color: transparent;
-  box-shadow: 0 1px 2px rgb(8 32 25 / 0.2), 0 14px 30px -6px rgb(8 32 25 / 0.45);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 2px 4px rgb(16 24 40 / 0.14), 0 24px 40px -10px rgb(16 24 40 / 0.5);
   rotate: 2deg;
   animation: lift 0.16s var(--ease);
 }
@@ -356,11 +357,12 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--r);
+  border-radius: 18px;
   overflow: auto;
   color: var(--ink);
-  background: var(--sheet);
-  box-shadow: 0 12px 32px rgb(8 32 25 / 0.4);
+  background: light-dark(rgb(247 250 253 / 0.86), rgb(34 39 48 / 0.86));
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: var(--lift), 0 24px 60px -12px rgb(16 24 40 / 0.45);
 }
 
 .menu::backdrop {
@@ -371,11 +373,10 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0.8rem 1rem 0.5rem;
-  color: var(--on-kind);
-  background: var(--k);
+  padding: 0.95rem 1rem 0.4rem;
+  background: light-dark(rgb(247 250 253 / 0.9), rgb(34 39 48 / 0.9));
   font-size: var(--t-16);
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.25;
 }
 
@@ -398,7 +399,7 @@
   width: 100%;
   min-height: 2.5rem;
   padding: 0.45rem 0.65rem 0.3rem;
-  border-radius: 4px;
+  border-radius: 10px;
   text-align: left;
   line-height: 1.25;
 }
@@ -436,12 +437,11 @@
     top: 0;
     display: flex;
     gap: 4px;
-    margin: 0 1rem;
-    padding: 6px;
+    padding: 6px 1rem;
     overflow-x: auto;
     scrollbar-width: none;
-    background: var(--k);
-    color: var(--on-kind);
+    background: light-dark(rgb(219 230 237 / 0.7), rgb(30 34 41 / 0.7));
+    backdrop-filter: blur(16px);
     scroll-padding: 3rem;
   }
 
@@ -453,23 +453,23 @@
     max-width: 15rem;
     min-height: 2.75rem;
     padding: 0.3rem 0.8rem 0.15rem;
-    border-radius: 4px;
+    border-radius: 10px;
     font-weight: 600;
     line-height: 1.2;
   }
 
   .picker button:focus-visible {
-    outline-color: var(--on-kind);
     outline-offset: -3px;
+    border-radius: 10px;
   }
 
   .picker button[aria-pressed='true'] {
-    color: #fff;
-    background: var(--on-kind);
+    color: var(--on-primary);
+    background: var(--primary);
   }
 
   .picker button[aria-pressed='true']:focus-visible {
-    outline-color: #fff;
+    outline-color: var(--on-primary);
   }
 
   .picker span {
@@ -487,15 +487,13 @@
   .board {
     display: block;
     flex: 1;
-    margin: 0 1rem;
+    padding: 0 0.5rem;
     overflow: visible;
-    background: var(--lane);
   }
 
-  .board > section,
-  .board > section + section {
+  .board > section {
     display: none;
-    border: 0;
+    background: none;
   }
 
   .board > section[data-shown] {
@@ -581,12 +579,12 @@
     max-width: 100%;
     max-height: 85dvh;
     padding-bottom: env(safe-area-inset-bottom);
-    border-radius: 10px 10px 0 0;
+    border-radius: 24px 24px 0 0;
     animation: up 0.24s var(--ease);
   }
 
   .menu::backdrop {
-    background: rgb(10 42 32 / 0.6);
+    background: rgb(16 24 40 / 0.45);
   }
 
   .menu h2 {
@@ -606,7 +604,7 @@
     width: 100%;
     min-height: 3.25rem;
     border-top: 1px solid var(--line);
-    background: var(--sheet);
+    background: light-dark(#f7fafd, #222730);
     font-weight: 650;
   }
 }

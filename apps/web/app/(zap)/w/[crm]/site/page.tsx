@@ -5,9 +5,9 @@ import type { Site } from '../../../../../../api/src/site'
 import { BRAND } from '../../../../brand'
 import type { FormField } from '../../../../s/types'
 import shell from '../../../board/shell.module.css'
+import { Desk } from '../../../desk'
 import { NoAccess } from '../../../no-access'
 import { get, getCrms, getPerson } from '../../../server'
-import { Top } from '../../../top'
 import { NoWebsite, Website } from './website'
 
 export const metadata: Metadata = { title: `Website, ${BRAND}` }
@@ -33,8 +33,7 @@ export default async function SitePage({ params }: PageProps<'/w/[crm]/site'>) {
     return [{ id: form.id, heading, kind, makes: object.plural, objectId: object.id, stage: object.stages[0]?.name, asks }]
   })
   return (
-    <div className={shell.page}>
-      <Top person={person.name} crms={crms} current={id} />
+    <Desk person={person.name} crms={crms} current={id}>
       <div className={shell.main}>
         {website ? (
           <Website
@@ -50,6 +49,6 @@ export default async function SitePage({ params }: PageProps<'/w/[crm]/site'>) {
           <NoWebsite id={id} />
         )}
       </div>
-    </div>
+    </Desk>
   )
 }

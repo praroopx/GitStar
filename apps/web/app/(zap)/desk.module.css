@@ -1,0 +1,227 @@
+/* The Frost look, for every page inside a CRM: ice, white and black ink. Rules are in DESIGN.md.
+   Double class names, so these win over the Workshop colours in any order. */
+.desk.desk {
+  --ink: light-dark(#12151f, #eef2f6);
+  --soft: light-dark(#505a69, #a6b0bc);
+  --line: light-dark(rgb(24 40 66 / 0.14), rgb(255 255 255 / 0.13));
+  --sheet: light-dark(#ffffff, #1c2129);
+  --ground: light-dark(#e6edf3, #262c36);
+  --whole: light-dark(#dde6ee, #2a313c);
+  --primary: light-dark(#12151f, #eef2f6);
+  --on-primary: light-dark(#ffffff, #12151f);
+  --mat: light-dark(#566073, #a9b3c0);
+  --mat-deep: transparent;
+  --on-mat: var(--ink);
+  --focus: light-dark(#12151f, #eef2f6);
+  --bad: light-dark(#a3241a, #ff9d8f);
+  --hover: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1));
+  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.06));
+  --hatch: light-dark(rgb(40 62 92 / 0.2), rgb(255 255 255 / 0.15));
+  /* 5.657 along the slope is 8 pixels across, so the lines stay even. */
+  --hatched: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5.657px);
+  --card: linear-gradient(light-dark(#ffffff, #282e38), light-dark(#f3f6fb, #20262f));
+  --edge: light-dark(#ffffff, rgb(255 255 255 / 0.12));
+  --lift: inset 0 0 0 1px var(--edge), 0 1px 2px light-dark(rgb(36 54 84 / 0.1), rgb(0 0 0 / 0.3)), 0 16px 28px -16px light-dark(rgb(36 54 84 / 0.38), rgb(0 0 0 / 0.7));
+  --r: 10px;
+  position: relative;
+  isolation: isolate;
+  padding: 1rem;
+  background: none;
+  accent-color: var(--primary);
+}
+
+/* Kinds of leads have no colour here. Their letters and names tell them apart. */
+.desk.desk :global([class*='kind-']) {
+  --k: light-dark(#d6e1ea, #333b47);
+  --k-pale: light-dark(#e9f0f6, #282e38);
+  --on-kind: var(--ink);
+}
+
+/* Cold morning light behind the glass. It stays while the page scrolls. */
+.desk::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(52rem 36rem at -4% 18%, light-dark(#ffffff, rgb(160 185 215 / 0.2)), transparent 68%),
+    radial-gradient(46rem 34rem at 104% 96%, light-dark(#e9f0f5, rgb(160 185 215 / 0.13)), transparent 70%),
+    linear-gradient(155deg, light-dark(#c9d6df, #171b21), light-dark(#9fb3c1, #0a0c10));
+}
+
+.skip {
+  position: absolute;
+  z-index: 30;
+  top: 0.4rem;
+  left: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--r);
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.window {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 5.25rem minmax(0, 1fr);
+  border-radius: 28px;
+  background: linear-gradient(150deg, light-dark(rgb(244 249 252 / 0.82), rgb(255 255 255 / 0.07)), light-dark(rgb(226 235 241 / 0.72), rgb(255 255 255 / 0.03)));
+  box-shadow: inset 0 0 0 1.5px light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.1)), 0 30px 60px -30px light-dark(rgb(36 54 84 / 0.45), rgb(0 0 0 / 0.8));
+}
+
+/* Icons with their names: nobody trained the people who use this. */
+.rail {
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0.75rem 0.75rem;
+  padding: 0.35rem;
+  border-radius: 20px;
+  background: light-dark(rgb(246 251 255 / 0.85), rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.rail a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.3rem 0.1rem 0.15rem;
+  border-radius: 14px;
+  color: var(--soft);
+  font-size: var(--t-13);
+  font-weight: 550;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.16s, color 0.16s;
+}
+
+.rail svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail a:hover {
+  color: var(--ink);
+  background: var(--k-pale, light-dark(#e9f0f6, #282e38));
+}
+
+.rail a[aria-current] {
+  color: var(--ink);
+  background: light-dark(#dde6ee, #333b47);
+}
+
+.rail .mark {
+  min-height: 3.75rem;
+  margin-bottom: 0.5rem;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.rail .mark svg {
+  width: 1.75rem;
+  stroke-width: 2.75;
+}
+
+.rail .mark:hover {
+  background: color-mix(in srgb, var(--primary) 84%, var(--mat));
+}
+
+.rail .new {
+  margin-top: auto;
+}
+
+.top.top {
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.75rem 0.85rem 0.35rem 0.75rem;
+  color: var(--ink);
+  background: none;
+}
+
+.body {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  outline: 0;
+}
+
+.top [popover] {
+  border-radius: 18px;
+  background: light-dark(rgb(247 250 253 / 0.86), rgb(34 39 48 / 0.86));
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: var(--lift), 0 24px 60px -12px rgb(16 24 40 / 0.45);
+}
+
+.top [popover] :is(a, button) {
+  border-radius: 12px;
+}
+
+@media (max-width: 860px) {
+  .desk.desk {
+    padding: 0;
+  }
+
+  .window {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Within reach of a thumb. The leads scroll under the glass. */
+  .rail {
+    position: fixed;
+    z-index: 9;
+    inset: auto 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    flex-direction: row;
+    margin: 0;
+    padding: 0.3rem;
+    background: light-dark(rgb(246 251 255 / 0.84), rgb(28 33 41 / 0.92));
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: var(--lift);
+  }
+
+  .rail a {
+    min-height: 3.25rem;
+  }
+
+  .rail .mark {
+    display: none;
+  }
+
+  .rail .new {
+    margin: 0;
+  }
+
+  .top.top {
+    flex-wrap: nowrap;
+    padding: 0.6rem 1rem 0.1rem 0.2rem;
+  }
+
+  .top > :first-child {
+    justify-content: flex-start;
+  }
+}

@@ -9,10 +9,12 @@ import { send } from '../api'
 import shell from './board/shell.module.css'
 import { Board } from './board/board'
 import css from './board/crm.module.css'
-import { text } from './board/facts'
+import { initials, leadsOn } from './board/dates'
+import { short, text } from './board/facts'
 import type { Folds } from './board/folds'
 import { type Carried, glide } from './board/glide'
 import { Icon } from './board/icons'
+import { Planner } from './board/planner'
 import { Table } from './board/table'
 import { kindClass } from './kinds'
 import { RecordForm } from './record-form'
@@ -40,11 +42,15 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
   const [moving, setMoving] = useState<string[]>([])
   const [note, setNote] = useState<Note>()
   const [shown, setShown] = useState(() => (object.stages.find((s) => loaded.some((r) => r.stageId === s.id)) ?? object.stages[0])?.id ?? '')
+  const [day, setDay] = useState<string>()
   const tabs = useRef<HTMLElement>(null)
 
   const kind = objects.indexOf(object)
   const title = object.fields[0]!
   const nameOf = (record: CrmRecord) => text(title, record.data[title.id], people)
+  // The calendar can narrow the page to the leads of one day. Without any, that day is over and all come back.
+  const ofDay = day ? leadsOn(object, records, day) : []
+  const visible = ofDay.length ? ofDay : records
   const address = (to: CrmObject, asBoard: boolean) => `/w/${id}?object=${to.id}${asBoard ? '' : '&view=table'}`
 
   useEffect(() => {
@@ -108,9 +114,9 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
   const empty = `No ${object.plural.toLowerCase()} yet.${canEdit ? ' Add the first one.' : ''}`
   return (
     <div className={`${css.crm} ${kindClass(kind)}`}>
-      <h1 className={shell.hidden}>{object.plural}</h1>
-      <div className={css.bar}>
-        <nav aria-label="Kinds of leads" className={css.tabs} ref={tabs}>
+      <div className={css.side}>
+        <p className={css.title}>Leads</p>
+        <nav aria-label="Kinds of leads" className={css.kinds} ref={tabs}>
           {objects.map((o, i) => (
             <Link
               key={o.id}
@@ -120,56 +126,71 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
               title={o.plural}
               draggable={false}
             >
-              <Swatch />
+              <Letters of={o.plural} />
               <span>{o.plural}</span> <small>{o === object ? total(records.length) : total(counts[i]!)}</small>
+              {o === object && <Icon name="right" />}
             </Link>
           ))}
         </nav>
-        <div className={css.tools}>
-          {records.length >= LIMIT && <p className={css.limit}>Showing the newest {LIMIT}.</p>}
-          {object.stages.length > 0 && (
-            <nav aria-label="Show as" className={shell.seg}>
-              <Link href={address(object, true)} aria-current={board ? 'page' : undefined}>
-                Board
-              </Link>
-              <Link href={address(object, false)} aria-current={board ? undefined : 'page'}>
-                Table
-              </Link>
-            </nav>
-          )}
-          {canEdit ? (
-            <button id="add" type="button" className={shell.btn} onClick={() => setOpen('new')}>
-              <Icon name="plus" />
-              <span>
-                Add <span className={css.what}>{object.name.toLowerCase()}</span>
-              </span>
-            </button>
-          ) : (
-            <p className={css.look}>View only</p>
-          )}
-        </div>
+        <Planner object={object} records={records} day={ofDay.length ? day : undefined} onDay={setDay} />
       </div>
 
-      {board ? (
-        <Board
-          crm={id}
-          object={object}
-          records={records}
-          people={people}
-          canEdit={canEdit}
-          empty={empty}
-          moving={moving}
-          folds={folds}
-          shown={shown}
-          onShow={setShown}
-          onOpen={setOpen}
-          onMove={move}
-        />
-      ) : records.length > 0 ? (
-        <Table object={object} records={records} people={people} onOpen={setOpen} />
-      ) : (
-        <p className={css.empty}>{empty}</p>
-      )}
+      <div className={css.sheet}>
+        <div className={css.bar}>
+          <h1>{object.plural}</h1>
+          {day && ofDay.length > 0 && (
+            <button type="button" className={css.day} onClick={() => setDay(undefined)}>
+              Only {short({ ...title, type: 'date' }, day, people)}
+              <Icon name="close" />
+              <span className={shell.hidden}>Show all days</span>
+            </button>
+          )}
+          <div className={css.tools}>
+            {records.length >= LIMIT && <p className={css.limit}>Showing the newest {LIMIT}.</p>}
+            {object.stages.length > 0 && (
+              <nav aria-label="Show as" className={shell.seg}>
+                <Link href={address(object, true)} aria-current={board ? 'page' : undefined}>
+                  Board
+                </Link>
+                <Link href={address(object, false)} aria-current={board ? undefined : 'page'}>
+                  Table
+                </Link>
+              </nav>
+            )}
+            {canEdit ? (
+              <button id="add" type="button" className={shell.btn} onClick={() => setOpen('new')}>
+                <Icon name="plus" />
+                <span>
+                  Add <span className={css.what}>{object.name.toLowerCase()}</span>
+                </span>
+              </button>
+            ) : (
+              <p className={css.look}>View only</p>
+            )}
+          </div>
+        </div>
+
+        {board ? (
+          <Board
+            crm={id}
+            object={object}
+            records={visible}
+            people={people}
+            canEdit={canEdit}
+            empty={empty}
+            moving={moving}
+            folds={folds}
+            shown={shown}
+            onShow={setShown}
+            onOpen={setOpen}
+            onMove={move}
+          />
+        ) : records.length > 0 ? (
+          <Table object={object} records={visible} people={people} onOpen={setOpen} />
+        ) : (
+          <p className={css.empty}>{empty}</p>
+        )}
+      </div>
 
       {/* Always in the page, so screen readers hear what appears in it. */}
       <div className={css.notes}>
@@ -217,7 +238,11 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
 
 const total = (count: number) => (count >= LIMIT ? `${LIMIT}+` : count)
 
-// The kind's colour. It blinks while that kind is loading, for slow connections.
-function Swatch() {
-  return <i className={css.swatch} data-loading={useLinkStatus().pending || undefined} />
+// The first letters of a kind of lead. They blink while that kind is loading, for slow connections.
+function Letters({ of }: { of: string }) {
+  return (
+    <i className={css.letters} data-loading={useLinkStatus().pending || undefined} aria-hidden="true">
+      {initials(of)}
+    </i>
+  )
 }

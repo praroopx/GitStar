@@ -1,0 +1,165 @@
+/* The clock and the calendar in the side panel. Only on a laptop: a phone has both already. */
+.planner {
+  display: grid;
+  gap: 1.1rem;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.clock,
+.days,
+.later {
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+
+.later {
+  min-height: 19rem;
+  opacity: 0.5;
+}
+
+.clock {
+  display: grid;
+  grid-template-columns: 7.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem 0.75rem 0.75rem;
+  color: var(--soft);
+  font-size: var(--t-14);
+  line-height: 1.35;
+}
+
+.clock svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 0.8;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.clock svg[data-ready] {
+  opacity: 1;
+}
+
+.clock [data-hour] {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.clock .hand {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.clock .second {
+  stroke: var(--soft);
+}
+
+.clock circle {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.clock .time {
+  min-height: 1.2em;
+  color: var(--ink);
+  font-size: var(--t-22);
+  font-weight: 550;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock .due {
+  margin-top: 0.35rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calendar header {
+  display: flex;
+  align-items: center;
+  padding: 0 0.1rem 0.35rem 0.5rem;
+}
+
+.calendar h2 {
+  flex: 1;
+  color: var(--soft);
+  font-size: var(--t-16);
+  font-weight: 550;
+}
+
+.calendar header button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+}
+
+.calendar header button:hover {
+  background: var(--frost);
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 2px 0;
+  padding: 0.8rem 0.55rem 0.65rem;
+  font-size: var(--t-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.days > * {
+  display: grid;
+  place-items: center;
+  width: min(2rem, 100% - 3px);
+  height: 2rem;
+  padding-top: 0.1rem;
+  border-radius: 9px;
+  color: var(--soft);
+  line-height: 1;
+}
+
+.days b {
+  font-size: var(--t-13);
+  font-weight: 500;
+}
+
+.days [data-out] {
+  opacity: 0.5;
+}
+
+/* A pale tile is a day with leads. Black is today. */
+.days button {
+  opacity: 1;
+  color: var(--ink);
+  background: var(--k);
+  font-weight: 600;
+}
+
+.days button:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.days [aria-current] {
+  color: var(--on-primary);
+  background: var(--primary);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.days [aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3.5px var(--ink);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock .second {
+    display: none;
+  }
+}

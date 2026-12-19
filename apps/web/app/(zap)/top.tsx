@@ -1,19 +1,13 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { BRAND } from '../brand'
 import type { CrmName } from './server'
 import { SignOut } from './sign-out'
 import css from './top.module.css'
 
-const pages = { '': 'Leads', '/site': 'Website', '/team': 'Team' }
-
-// The bar on every page: switch CRM, go to its pages, see who you are, sign out.
-export function Top({ person, crms, current }: { person: string; crms: CrmName[]; current?: string }) {
-  const path = usePathname()
-  const name = crms.find((crm) => crm.id === current)?.name ?? 'Your CRMs'
+// The bar on the pages outside a CRM: go to one, see who you are, sign out. Inside a CRM, see desk.tsx.
+export function Top({ person, crms }: { person: string; crms: CrmName[] }) {
   return (
     <header className={css.bar}>
       <a href="#after-bar" className={css.skip}>
@@ -23,41 +17,35 @@ export function Top({ person, crms, current }: { person: string; crms: CrmName[]
         <a href="/" className={css.wordmark}>
           {BRAND}
         </a>
-        {crms.length > 0 && <Crms crms={crms} current={current} name={name} />}
-        {current && (
-          <nav className={css.pages} aria-label={name}>
-            {Object.entries(pages).map(([page, label]) => {
-              const href = `/w/${current}${page}`
-              return (
-                <Link key={page} href={href} aria-current={path === href ? 'page' : undefined}>
-                  {label}
-                </Link>
-              )
-            })}
-          </nav>
-        )}
-        <div className={css.account}>
-          <button popoverTarget="account" aria-label={`${person}, your account`}>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M10 10.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5ZM3 17.5c.8-2.7 3.5-4.25 7-4.25s6.2 1.55 7 4.25" />
-            </svg>
-            <span>{person}</span>
-            <Arrow />
-          </button>
-          <div id="account" popover="auto" className={css.menu}>
-            <p>
-              Signed in as <strong>{person}</strong>
-            </p>
-            <SignOut />
-          </div>
-        </div>
+        {crms.length > 0 && <Crms crms={crms} name="Your CRMs" />}
+        <Account person={person} />
       </div>
       <span id="after-bar" tabIndex={-1} />
     </header>
   )
 }
 
-function Crms({ crms, current, name }: { crms: CrmName[]; current?: string; name: string }) {
+export function Account({ person }: { person: string }) {
+  return (
+    <div className={css.account}>
+      <button popoverTarget="account" aria-label={`${person}, your account`}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 10.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5ZM3 17.5c.8-2.7 3.5-4.25 7-4.25s6.2 1.55 7 4.25" />
+        </svg>
+        <span>{person}</span>
+        <Arrow />
+      </button>
+      <div id="account" popover="auto" className={css.menu}>
+        <p>
+          Signed in as <strong>{person}</strong>
+        </p>
+        <SignOut />
+      </div>
+    </div>
+  )
+}
+
+export function Crms({ crms, current, name }: { crms: CrmName[]; current?: string; name: string }) {
   const [find, setFind] = useState('')
   const found = crms.filter((crm) => crm.name.toLowerCase().includes(find.trim().toLowerCase()))
   return (

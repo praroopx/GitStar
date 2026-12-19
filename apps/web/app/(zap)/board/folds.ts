@@ -9,6 +9,6 @@ export const readFolds = (text = ''): Folds => Object.fromEntries([...text.match
 export const writeFolds = (folds: Folds) => Object.entries(folds).map(([id, folded]) => `${id}${folded ? 1 : 0}`).join('.')
 export const withFold = (folds: Folds, stageId: string, folded: boolean): Folds => ({ ...folds, [key(stageId)]: folded })
 
-// Without a choice, an empty stage folds when there are many. The first one stays open, because new leads start there.
+// Without a choice, an empty stage folds when there are many, because four fit beside the calendar. The first one stays open, because new leads start there.
 export const isFolded = (folds: Folds, stages: { id: string }[], index: number, empty: boolean) =>
-  folds[key(stages[index]!.id)] ?? (empty && index > 0 && stages.length > 6)
+  folds[key(stages[index]!.id)] ?? (empty && index > 0 && stages.length > 4)

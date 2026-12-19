@@ -34,7 +34,7 @@ test('short dates, and options that need their question', () => {
 
 test('stages fold when empty and many, unless the person chose', () => {
   const stages = Array.from({ length: 8 }, (_, i) => ({ id: `0000000${i}-aaaa` }))
-  assert.deepEqual([isFolded({}, stages, 0, true), isFolded({}, stages, 1, true), isFolded({}, stages, 1, false), isFolded({}, stages.slice(0, 6), 1, true)], [false, true, false, false])
+  assert.deepEqual([isFolded({}, stages, 0, true), isFolded({}, stages, 1, true), isFolded({}, stages, 1, false), isFolded({}, stages.slice(0, 4), 1, true)], [false, true, false, false])
   const folds = readFolds(writeFolds(withFold(withFold({}, stages[1]!.id, false), stages[2]!.id, true)))
   assert.deepEqual([isFolded(folds, stages, 1, true), isFolded(folds, stages, 2, false)], [false, true])
   assert.deepEqual(readFolds('<script>'), {})

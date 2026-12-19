@@ -73,7 +73,7 @@ body:has(.page) {
 .main :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: 8px;
 }
 
 .main ::selection {
@@ -98,7 +98,7 @@ body:has(.page) {
   min-height: 2.75rem;
   /* Anek sits a little high in its line. */
   padding: 0.3rem 1.15rem 0.2rem;
-  border-radius: var(--r);
+  border-radius: 12px;
   color: var(--on-primary);
   background: var(--primary);
   font-weight: 650;
@@ -138,9 +138,9 @@ body:has(.page) {
 .seg {
   display: flex;
   padding: 3px;
-  border-radius: var(--r);
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 13px;
+  background: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 .seg > * {
@@ -148,19 +148,21 @@ body:has(.page) {
   align-items: center;
   min-height: 2.375rem;
   padding: 0.25rem 0.9rem 0.12rem;
-  border-radius: 4px;
+  border-radius: 10px;
+  color: var(--soft);
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
 }
 
 .seg > :hover {
-  background: var(--ground);
+  color: var(--ink);
 }
 
 .seg > :is([aria-current], [aria-pressed='true']) {
-  color: var(--ground);
-  background: var(--ink);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--lift);
 }
 
 @media (pointer: coarse) {
