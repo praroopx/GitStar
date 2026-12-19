@@ -12,11 +12,21 @@ const server = Bun.serve({
   async fetch(request) {
     const who = new URL(request.url).pathname.split('/')[1]!
     const body = await request.text()
+    if (who === 'decider') {
+      const { input, questions } = JSON.parse(body)
+      judged.push({ input, questions: Object.values<any>(questions).map((q) => q.instructions), key: request.headers.get('x-goog-api-key') })
+      if (deciderStatus !== 200) return Response.json({ error: 'secret-decider' }, { status: deciderStatus })
+      return Response.json({ answers: Object.fromEntries(Object.entries<any>(questions).map(([k, q]) => [k, { noul: score(q.instructions, input) }])) })
+    }
     seen.push({ who, asked: JSON.parse(body).response_format.json_schema.name, body })
     const next = queue[who]!.shift()
     return next ? Response.json(next.body, next) : new Response('no answer queued', { status: 500 })
   },
 })
+const judged: { input: string; questions: string[]; key: string | null }[] = []
+let deciderStatus = 200
+const honest = (question: string) => (question.startsWith('A website for this business says') ? 0.05 : 0.9)
+let score: (question: string, about: string) => unknown = honest
 const before = { ...process.env }
 const logs = [spyOn(console, 'error').mockImplementation(() => {}), spyOn(console, 'warn').mockImplementation(() => {}), spyOn(console, 'log').mockImplementation(() => {})]
 
@@ -47,7 +57,6 @@ const siteAsking = (...fields: string[]): DraftSite => ({
 })
 const crm = crmWith('Name', 'Phone')
 const site = siteAsking('Name', 'Phone')
-const noProblems = { problems: [] }
 
 // Stands in for check.ts: the CRM needs a name and a phone, and a form may only ask for what the CRM has.
 const check = (_: string, crm: unknown, site: unknown) => {
@@ -68,6 +77,10 @@ beforeEach(() => {
   steps = []
   seen.length = queue.main!.length = queue.backup!.length = 0
   for (const log of logs) log.mockClear()
+  judged.length = 0
+  deciderStatus = 200
+  score = honest
+  delete process.env.DECIDER_API_KEY
   for (const [prefix, who] of [['LLM_', 'main'], ['LLM_BACKUP_', 'backup']] as const) {
     process.env[`${prefix}BASE_URL`] = `http://127.0.0.1:${server.port}/${who}`
     process.env[`${prefix}API_KEY`] = `secret-${who}`
@@ -78,46 +91,45 @@ beforeEach(() => {
 afterAll(() => {
   server.stop(true)
   for (const log of logs) log.mockRestore()
-  for (const key of Object.keys(process.env)) if (key.startsWith('LLM_')) delete process.env[key]
-  for (const [key, value] of Object.entries(before)) if (key.startsWith('LLM_')) process.env[key] = value
+  for (const key of Object.keys(process.env)) if (/^(LLM|DECIDER)_/.test(key)) delete process.env[key]
+  for (const [key, value] of Object.entries(before)) if (/^(LLM|DECIDER)_/.test(key)) process.env[key] = value
 })
 
-test('makes a CRM, then a website for it, then has both reviewed', async () => {
-  queue.main!.push(say(crm), say(site), say(noProblems))
+test('makes a CRM, then a website for it', async () => {
+  queue.main!.push(say(crm), say(site))
   expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
-  expect(asked()).toEqual(['crm', 'website', 'review'])
+  expect(asked()).toEqual(['crm', 'website'])
   for (const { body } of seen) expect(body).toContain('We run a gym in Pune')
   expect(seen[1]!.body).toContain('Said no')
   expect(seen[1]!.body).not.toContain('Sample Sunita')
-  expect(seen[2]!.body).not.toContain('Sample Sunita')
   expect(told('doing')).toContain('Made 1 record type: Members')
   expect(told('doing')).toContain('Made a website with 2 sections and 1 form: Free trial')
   expect(steps.every((s) => !Number.isNaN(Date.parse(s.at)))).toBe(true)
 })
 
 test('only the part with a problem is made again', async () => {
-  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), say(site), say(noProblems))
+  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), say(site))
   expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
-  expect(asked()).toEqual(['crm', 'website', 'website', 'review'])
+  expect(asked()).toEqual(['crm', 'website', 'website'])
   const problem = 'The form asks for Age, which the CRM does not have'
   expect(seen[2]!.body).toContain(problem)
   expect(told('found')).toEqual([problem])
   expect(told('fixed')).toEqual([`Fixed: ${problem}`])
 
   seen.length = 0
-  queue.main!.push(say(crmWith('Name')), say(siteAsking('Name')), say(crm), say(noProblems))
+  queue.main!.push(say(crmWith('Name')), say(siteAsking('Name')), say(crm))
   expect((await run()).draft).toEqual(crm)
-  expect(asked()).toEqual(['crm', 'website', 'crm', 'review'])
+  expect(asked()).toEqual(['crm', 'website', 'crm'])
 })
 
 test('a form that a CRM fix breaks is repaired in the same round', async () => {
-  queue.main!.push(say(crmWith('Name', 'Mobile')), say(siteAsking('Name', 'Mobile')), say(crm), say(site), say(noProblems))
+  queue.main!.push(say(crmWith('Name', 'Mobile')), say(siteAsking('Name', 'Mobile')), say(crm), say(site))
   expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
-  expect(asked()).toEqual(['crm', 'website', 'crm', 'website', 'review'])
+  expect(asked()).toEqual(['crm', 'website', 'crm', 'website'])
 })
 
 test('a fix that makes things worse is thrown away', async () => {
-  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), say(siteAsking('Age', 'City')), say(site), say(noProblems))
+  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), say(siteAsking('Age', 'City')), say(site))
   expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
   // The second try starts from the first website, not from the worse one.
   expect(seen[3]!.body).toContain('asks for Age')
@@ -125,7 +137,7 @@ test('a fix that makes things worse is thrown away', async () => {
 })
 
 test('a worse CRM is thrown away even when the website gets better in the same round', async () => {
-  queue.main!.push(say(crmWith('Name')), say(siteAsking('Name', 'Age', 'City')), say(crmWith('Nickname')), say(siteAsking('Name')), say(crm), say(noProblems))
+  queue.main!.push(say(crmWith('Name')), say(siteAsking('Name', 'Age', 'City')), say(crmWith('Nickname')), say(siteAsking('Name')), say(crm))
   expect(await run()).toEqual({ draft: crm, site: siteAsking('Name'), leftOver: [] })
   expect(seen[3]!.body).not.toContain('Nickname')
 })
@@ -135,83 +147,36 @@ test('a CRM fix that breaks more than it repairs is thrown away', async () => {
   const form = siteAsking('Name', 'Age', 'City')
   // The website can't be repaired either, so each round ends worse than it began.
   const round = [say(crm), say(form)]
-  queue.main!.push(say(first), say(form), ...round, ...round, ...round, say(noProblems), ...round)
+  queue.main!.push(say(first), say(form), ...round, ...round, ...round)
   expect(await run()).toEqual({ draft: first, site: form, leftOver: ['Members have no phone'] })
   expect(told('fixed')).toEqual([])
 })
 
-test('what cannot be fixed is left over for the owner, after a fixed number of tries', async () => {
+test('what cannot be fixed is left over for the owner, without asking for the same thing again and again', async () => {
   const broken = siteAsking('Name', 'Age')
-  queue.main!.push(say(crm), say(broken), say(broken), say(broken), say(broken), say(noProblems), say(broken))
+  queue.main!.push(say(crm), say(broken), say({ ...broken, title: 'Still broken' }))
   expect((await run()).leftOver).toEqual(['The form asks for Age, which the CRM does not have'])
-  expect(asked()).toEqual(['crm', 'website', 'website', 'website', 'website', 'review', 'website'])
-})
-
-test('the review counts only when it quotes the description', async () => {
-  const about = (quote: string, problem: string) => ({ where: 'website', problem, fix: 'Change it', quote })
-  const better = { ...site, title: 'Gym in Pune' }
-  queue.main!.push(
-    say(crm),
-    say(site),
-    say({
-      problems: [
-        about('Show our five star reviews', 'There are no reviews'),
-        about('free trial class', 'Too short to prove anything'),
-        about('ask for a "free trial class", THEN join!', 'The free trial is hard to find'),
-      ],
-    }),
-    say(better),
-  )
-  expect((await run()).site).toEqual(better)
-  expect(told('found')).toEqual(['The free trial is hard to find'])
-  expect(told('fixed')).toEqual(['Changed after the review: The free trial is hard to find'])
-  expect(seen[3]!.asked).toBe('website')
-  expect(seen[3]!.body).not.toContain('There are no reviews')
-})
-
-test('a review with only invented quotes changes nothing', async () => {
-  queue.main!.push(say(crm), say(site), say({ problems: [{ where: 'crm', problem: 'x', fix: 'y', quote: 'We also sell protein shakes' }] }))
-  expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
-  expect(seen).toHaveLength(3)
-})
-
-test('at most 5 review problems are used', async () => {
-  const problems = [1, 2, 3, 4, 5, 6].map((n) => ({ where: 'website', problem: `Problem ${n}`, fix: 'Change it', quote: 'We run a gym in Pune' }))
-  queue.main!.push(say(crm), say(site), say({ problems }), say(site))
-  await run()
-  expect(told('found')).toHaveLength(5)
-})
-
-test('a change after the review that breaks a form is repaired, or thrown away', async () => {
-  const review = say({ problems: [{ where: 'website', problem: 'No phone', fix: 'Ask for it', quote: 'I want phone numbers on the website' }] })
-  queue.main!.push(say(crm), say(siteAsking('Name')), review, say(siteAsking('Name', 'Mobile')))
-  expect(await run()).toEqual({ draft: crm, site: siteAsking('Name'), leftOver: [] })
-})
-
-test('a review or a fix that cannot be read does not lose the work', async () => {
-  const junk = [1, 2, 3, 4].map(() => say('junk'))
-  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), ...junk, say(site), ...junk)
-  expect(await run()).toEqual({ draft: crm, site, leftOver: [] })
+  expect(asked()).toEqual(['crm', 'website', 'website'])
 })
 
 test('when the AI says to wait, the owner is told and the same AI is asked again', async () => {
-  queue.main!.push(say(crm), tooMany('0.02'), tooMany('0.02'), say(site), say(noProblems))
+  queue.main!.push(say(crm), tooMany('0.02'), tooMany('0.02'), say(site))
   expect((await run()).leftOver).toEqual([])
   expect(told('waiting')).toEqual(['The AI is busy. Trying again in 1 second', 'The AI is busy. Trying again in 1 second'])
-  expect(seen.map((s) => s.who)).toEqual(['main', 'main', 'main', 'main', 'main'])
+  expect(seen.map((s) => s.who)).toEqual(['main', 'main', 'main', 'main'])
 })
 
 test('the backup takes over when the main AI still refuses after several waits', async () => {
   queue.main!.push(...[1, 2, 3, 4, 5].map(() => tooMany('0')))
-  queue.backup!.push(say(crm), say(site), say(noProblems))
+  queue.backup!.push(say(crm), say(site))
   expect((await run()).draft).toEqual(crm)
   expect(told('waiting')).toHaveLength(4)
-  expect(seen.map((s) => s.who).join()).toBe('main,main,main,main,main,backup,backup,backup')
+  expect(seen.map((s) => s.who).join()).toBe('main,main,main,main,main,backup,backup')
 })
 
 test('the backup takes over at once when the main AI is down', async () => {
   queue.main!.push({ status: 503, body: {} })
-  queue.backup!.push(say(crm), say(site), say(noProblems))
+  queue.backup!.push(say(crm), say(site))
   expect((await run()).draft).toEqual(crm)
   expect(told('waiting')).toEqual([])
 })
@@ -243,4 +208,89 @@ test('no key and no description ever reach a log, an error or a step', async () 
   expect(printed).not.toContain('secret-')
   expect(printed).not.toContain('gym')
   expect(logs.some((l) => l.mock.calls.length > 0)).toBe(true)
+})
+
+// The review: the AI lists what the owner asked for, and Google's decision model says yes or no.
+const reviewed = () => Object.assign(process.env, { DECIDER_API_KEY: 'secret-decider', DECIDER_URL: `http://127.0.0.1:${server.port}/decider` })
+const wish = (question: string, quote = 'ask for a FREE trial class', where = 'website') => ({ where, question, missing: `Missing: ${question}`, quote })
+const wishes = (...list: object[]) => say({ wishes: list })
+
+test('what the owner asked for is checked, and a clear no is fixed and checked again', async () => {
+  reviewed()
+  const better = { ...site, title: 'Free trial gym' }
+  queue.main!.push(say(crm), say(site), wishes(wish('Is the free trial easy to find?'), wish('Is there a phone field?', 'I want phone numbers on', 'crm')), say(better))
+  score = (question, about) => (question.includes('easy to find') && !about.includes('Free trial gym') ? 0.03 : honest(question))
+  expect(await run()).toEqual({ draft: crm, site: better, leftOver: [] })
+  expect(asked()).toEqual(['crm', 'website', 'wishes', 'website'])
+  expect(told('found')).toEqual(['Missing: Is the free trial easy to find?.'])
+  expect(told('fixed')).toEqual(['Fixed: Missing: Is the free trial easy to find?.'])
+  expect(seen[3]!.body).toContain('ask for a FREE trial class')
+  expect(judged[0]!.input).not.toContain('Sample Sunita')
+  expect(judged[0]!.key).toBe('secret-decider')
+})
+
+test('a sentence the description does not support is taken off the website', async () => {
+  reviewed()
+  const invented = structuredClone(site)
+  invented.sections[0]!.text = 'A gym with a steam bath. People can have a free trial class.'
+  queue.main!.push(say(crm), say(invented), wishes(), say(site))
+  score = (question) => (question.includes('steam bath') ? 0.97 : honest(question))
+  expect((await run()).site).toEqual(site)
+  expect(told('found')).toEqual(['The website says "A gym with a steam bath.". The description does not say this.'])
+  const sentences = judged.flatMap((j) => j.questions)
+  expect(sentences.some((q) => q.includes('People can have a free trial class.'))).toBe(true)
+  // Facts are compared with the description alone, so the website can't prove itself.
+  expect(judged.find((j) => j.questions.some((q) => q.includes('steam bath')))!.input).not.toContain('WEBSITE')
+})
+
+test('a wish with an invented or very short quote is never asked', async () => {
+  reviewed()
+  queue.main!.push(say(crm), say(site), wishes(wish('Are there reviews?', 'Show our five star reviews'), wish('Too short?', 'free trial class'), wish('Does it show the company rate?', 'People ask for a FREE trial'), wish('Real?', 'ask for a "free trial class", THEN join!')))
+  await run()
+  const questions = judged.flatMap((j) => j.questions)
+  expect(questions).toContain('Real?')
+  expect(questions).not.toContain('Does it show the company rate?')
+  expect(questions).not.toContain('Are there reviews?')
+  expect(questions).not.toContain('Too short?')
+})
+
+test('an unsure answer is not a problem', async () => {
+  reviewed()
+  queue.main!.push(say(crm), say(site), wishes(wish('Is it friendly?')))
+  score = (question) => (question === 'Is it friendly?' ? 0.24 : 0.73)
+  expect((await run()).leftOver).toEqual([])
+  expect(seen).toHaveLength(3)
+})
+
+test('a fix that makes another answer worse is thrown away', async () => {
+  reviewed()
+  const worse = { ...site, title: 'Worse' }
+  queue.main!.push(say(crm), say(site), wishes(wish('One?'), wish('Two?')), say(worse), say(worse), say(worse))
+  score = (question, about) => (question === 'One?' || (question === 'Two?' && about.includes('Worse')) ? 0.01 : honest(question))
+  const result = await run()
+  expect(result.site).toEqual(site)
+  expect(result.leftOver).toHaveLength(1)
+})
+
+test('without the decision model the build still finishes, and the owner is told', async () => {
+  for (const broken of [() => (deciderStatus = 503), () => (score = () => 'yes'), () => (process.env.DECIDER_URL = 'http://127.0.0.1:1/')]) {
+    reviewed()
+    deciderStatus = 200
+    broken()
+    queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), wishes(wish('One?')), say(site))
+    const result = await run()
+    expect(result.site).toEqual(site)
+    expect(result.leftOver).toEqual([expect.stringContaining('could not be compared')])
+    score = honest
+  }
+  expect(JSON.stringify([steps, logs.map((l) => l.mock.calls)])).not.toContain('secret-')
+})
+
+test('a list or a fix that cannot be read does not lose the work', async () => {
+  reviewed()
+  const junk = [1, 2, 3, 4].map(() => say('junk'))
+  queue.main!.push(say(crm), say(siteAsking('Name', 'Age')), ...junk, ...junk, say(site))
+  const result = await run()
+  expect(result.site).toEqual(site)
+  expect(result.leftOver).toEqual([expect.stringContaining('could not be compared')])
 })
