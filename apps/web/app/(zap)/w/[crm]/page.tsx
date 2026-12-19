@@ -16,15 +16,14 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
   const [person, crms, crm] = await Promise.all([
     getPerson(),
     getCrms(),
-    get<{ role: Role; blueprint: Blueprint; people: Teammate[] }>(`crm/${encodeURIComponent(id)}`),
+    get<{ role: Role; blueprint: Blueprint; people: Teammate[]; counts: Record<string, number> }>(`crm/${encodeURIComponent(id)}`),
   ])
   if (!crm) return <NoAccess />
 
   const { object: wanted, view } = await searchParams
   const { objects } = crm.blueprint
   const object = objects.find((o) => o.id === wanted) ?? objects[0]!
-  // shortcut: loads every kind of lead to show how many there are, ask the API for the counts when it can give them
-  const all = await Promise.all(objects.map((o) => get<CrmRecord[]>(`crm/${id}/records?object=${o.id}`)))
+  const loaded = (await get<CrmRecord[]>(`crm/${id}/records?object=${object.id}`)) ?? []
   return (
     <div className={`${shell.page} ${shell.fixed}`}>
       <Top person={person.name} crms={crms} current={id} />
@@ -36,10 +35,10 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
           people={crm.people}
           objects={objects}
           object={object}
-          counts={all.map((records) => records?.length ?? 0)}
+          counts={objects.map((o) => crm.counts[o.id] ?? 0)}
           board={object.stages.length > 0 && view !== 'table'}
           folds={readFolds((await cookies()).get(foldsCookie)?.value)}
-          loaded={all[objects.indexOf(object)] ?? []}
+          loaded={loaded}
         />
       </div>
     </div>

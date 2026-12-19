@@ -111,7 +111,12 @@ crm.post('/', async (c) => {
 
 crm.get('/:crm', async (c) => {
   const id = c.req.param('crm')
-  return c.json(await inWorkspace(c.get('userId'), id, 'viewer', async (db, role) => ({ ...(await details(db, id)), role })))
+  return c.json(
+    await inWorkspace(c.get('userId'), id, 'viewer', async (db, role) => {
+      const { rows } = await db.query<{ id: string; leads: number }>('select object_id as id, count(*)::int as leads from records where workspace_id = $1 group by 1', [id])
+      return { ...(await details(db, id)), role, counts: Object.fromEntries(rows.map(({ id, leads }) => [id, leads])) }
+    }),
+  )
 })
 
 crm.get('/:crm/records', async (c) => {

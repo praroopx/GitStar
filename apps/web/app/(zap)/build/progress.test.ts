@@ -28,17 +28,27 @@ test('a kind of lead is joined to what the owner wrote about it', () => {
 
 // Copied from a real run of the API.
 const wrong = 'The form "Book a Free Demo Class" asks for "Preferred Batch", which is not a field of Monthly Student.'
-const run: [Step['kind'], string][] = [
+const run: [Step['kind'], string, Partial<Step>?][] = [
   ['doing', 'Reading your description and planning the CRM'],
-  ['doing', 'Made 3 record types: Monthly Students, Crash Course Students, School Workshop Leads'],
+  ['doing', 'Made 3 record types: Monthly Students, Crash Course Students, School Workshop Leads', { kinds: ['Monthly Students', 'Crash Course Students', 'School Workshop Leads'] }],
   ['doing', 'Writing the website'],
   ['waiting', 'The AI is busy. Trying again in 4 seconds'],
-  ['doing', 'Made a website with 5 sections and 3 forms: Book a Free Demo Class, Crash Course Interest, School Workshop Request'],
+  [
+    'doing',
+    'Made a website with 5 sections and 3 forms: Book a Free Demo Class, Crash Course Interest, School Workshop Request',
+    {
+      forms: [
+        { name: 'Book a Free Demo Class', kind: 'Monthly Students' },
+        { name: 'Crash Course Interest', kind: 'Crash Course Students' },
+        { name: 'School Workshop Request', kind: 'School Workshop Leads' },
+      ],
+    },
+  ],
   ['found', wrong],
   ['doing', 'Fixing 1 problem in the website'],
   ['fixed', `Fixed: ${wrong}`],
 ]
-const after = (n: number) => progress(run.slice(0, n).map(([kind, text]) => ({ kind, text, at: '2026-12-19T10:00:00Z' })), coaching.description)
+const after = (n: number) => progress(run.slice(0, n).map(([kind, text, more]) => ({ kind, text, at: '2026-12-19T10:00:00Z', ...more })), coaching.description)
 
 test('steps become what was made, what is happening, and the words it came from', () => {
   assert.deepEqual([after(0), after(1), after(2), after(4), after(5)].map((p) => p.stage), [0, 0, 1, 1, 2])
@@ -54,11 +64,17 @@ test('steps become what was made, what is happening, and the words it came from'
   assert.equal(after(2).log[0]?.rest, '3 kinds of leads: Monthly Students, Crash Course Students, School Workshop Leads')
 })
 
-test('a list of names that can not be split for sure is not guessed', () => {
-  const kinds = (text: string) => progress([{ kind: 'doing', text, at: '' }], '').kinds.map((k) => k.name)
-  assert.deepEqual(kinds('Made 2 record types: Homes, flats and land, Tenants'), [])
-  const long = `Made 9 record types: ${Array.from({ length: 9 }, (_, i) => `${i} ${'long name '.repeat(5)}`).join(', ')}`.slice(0, 300)
-  assert.ok(kinds(long).length < 9 && kinds(long).every((name) => name.length > 40))
+test('a problem is joined to the words the owner wrote, and each form to its kind of lead', () => {
+  const missing: Step = { kind: 'found', text: 'The website has no crash course price.', quote: 'at 6,000 rupees', at: '' }
+  const now = progress([...run.slice(0, 5).map(([kind, text, more]) => ({ kind, text, at: '', ...more })), missing], coaching.description)
+  assert.equal(words(coaching.description, now.now.words), 'at 6,000 rupees')
+  assert.deepEqual(now.site?.forms.map((f) => f.kind), [0, 1, 2])
+  // A quote that is not in the description is never shown as the owner's words.
+  const invented = progress([{ ...missing, quote: 'we have five star reviews' }], coaching.description)
+  assert.equal(invented.now.words, undefined)
+  // A fix can add a kind of lead.
+  const more = progress([...run.slice(0, 2).map(([kind, text, m]) => ({ kind, text, at: '', ...m })), { kind: 'doing', text: 'Now there are 4 record types and 3 forms', at: '', kinds: ['A, B and C', 'D'] }], '')
+  assert.deepEqual(more.kinds.map((k) => k.name), ['A, B and C', 'D'])
 })
 
 test('what is left over loses the instruction for the AI and keeps the words of the owner', () => {

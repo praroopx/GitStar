@@ -1,6 +1,12 @@
-/* The public websites. Three styles share the markup in site.tsx; this file first clears what
-   globals.css gives bare elements, then sets what all three need, then each style on its own.
+/* The public websites. Three styles share the markup in site.tsx; this file sets what all three need, then each style on its own.
    Sizes follow the width of .site, not of the window, so a preview in a small box looks right too. */
+
+.page,
+.page *,
+.page ::before,
+.page ::after {
+  box-sizing: border-box;
+}
 
 .page {
   display: grid;

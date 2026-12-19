@@ -1,6 +1,7 @@
 import { find, findAbout, quotes, type Range } from './words'
 
-export type Step = { kind: 'doing' | 'found' | 'fixed' | 'waiting'; text: string; at: string }
+import type { Step } from '../../../../api/src/step'
+export type { Step }
 // `kind` is the place of the kind of lead in the CRM, or -1 when we do not know it.
 export type Mark = Range & { kind: number }
 export type Row = { id: string; name: string; kind: number; state?: 'Mistake found' | 'Fixed' }
@@ -19,29 +20,24 @@ const fixedText = (text: string) => text.replace(/^Fixed: /, '')
 export const plainWords = (text: string) =>
   text.replace(/"[^"]*"|\brecord type(s?)\b/g, (found, many?: string) => (found[0] === '"' ? `“${found.slice(1, -1)}”` : many ? 'kinds of leads' : 'kind of lead'))
 
-// "3 record types: A, B, C". A name can have a comma, and a long list is cut off: then we show only the names we are sure of.
-function names(list: string, count: string, cut: boolean) {
-  const all = list.split(', ')
-  if (cut) return all.slice(0, -1)
-  return all.length === Number(count) ? all : []
-}
-
-// Reads the steps of a build. They are sentences for the owner, so this knows the few that name what was made (build.ts in the API).
+// Reads the steps of a build (build.ts in the API).
 export function progress(steps: Step[], description: string): Progress {
   let kinds: Row[] = []
   let site: Progress['site']
-  const open: string[] = []
-  const fixed: string[] = []
-  for (const { kind, text } of steps) {
-    const cut = text.length >= 300
-    const made = /^Made (\d+) record types?: (.+)$/s.exec(text)
-    if (made) kinds = names(made[2]!, made[1]!, cut).map((name, i) => ({ id: `kind-${i}`, name, kind: i }))
-    const page = /^Made a website with (\d+ sections?)(?: and (\d+) forms?: (.+))?$/s.exec(text)
-    if (page) site = { sections: page[1]!, forms: page[3] ? names(page[3], page[2]!, cut).map((name, i) => ({ id: `form-${i}`, name, kind: -1 })) : [] }
-    if (kind === 'found') open.push(text)
+  const open: Step[] = []
+  const fixed: Step[] = []
+  for (const step of steps) {
+    const { kind, text } = step
+    if (step.kinds) kinds = step.kinds.map((name, i) => ({ id: `kind-${i}`, name, kind: i }))
+    if (step.forms) {
+      const sections = /\d+ sections?/.exec(text)?.[0] ?? site?.sections ?? ''
+      site = { sections, forms: step.forms.map(({ name, kind }, i) => ({ id: `form-${i}`, name, kind: kinds.findIndex((k) => k.name === kind) })) }
+    }
+    if (kind === 'found') open.push(step)
     if (kind === 'fixed') {
-      fixed.push(fixedText(text))
-      const at = open.indexOf(fixedText(text))
+      const problem = { ...step, text: fixedText(text) }
+      fixed.push(problem)
+      const at = open.findIndex((o) => o.text === problem.text)
       if (at >= 0) open.splice(at, 1)
     }
   }
@@ -50,15 +46,14 @@ export function progress(steps: Step[], description: string): Progress {
   const kindIn = (text: string) => [...kinds].sort((a, b) => b.name.length - a.name.length).find((k) => find(text.replace(/"[^"]*"/g, ' '), k.name))
   const formIn = (text: string) => site?.forms.find((form) => quotes(text).includes(form.name))
   const problems = [...fixed, ...open]
-  for (const form of site?.forms ?? []) form.kind = kindIn(problems.find((text) => formIn(text) === form) ?? '')?.kind ?? -1
-  const state = (about: (text: string) => boolean) => (open.some(about) ? 'Mistake found' : fixed.some(about) ? 'Fixed' : undefined)
+  const state = (about: (text: string) => boolean) => (open.some((p) => about(p.text)) ? 'Mistake found' : fixed.some((p) => about(p.text)) ? 'Fixed' : undefined)
   for (const form of site?.forms ?? []) form.state = state((text) => formIn(text) === form)
   for (const row of kinds) row.state = state((text) => !formIn(text) && kindIn(text) === row)
 
-  const link = (text: string): Pick<Progress['now'], 'kind' | 'words' | 'made'> => {
+  const link = ({ text, quote }: Step): Pick<Progress['now'], 'kind' | 'words' | 'made'> => {
     const row = formIn(text) ?? kindIn(text)
-    const kind = kindIn(text)?.kind ?? row?.kind ?? -1
-    const quoted = quotes(text).map((quote) => find(description, quote)).find(Boolean)
+    const kind = row?.kind ?? -1
+    const quoted = [...(quote ? [quote] : []), ...quotes(text)].map((words) => find(description, words)).find(Boolean)
     const words = quoted ?? (kind >= 0 ? findAbout(description, kinds[kind]!.name) : undefined)
     return { kind, words: words && { ...words, kind }, made: row?.id }
   }
@@ -69,8 +64,8 @@ export function progress(steps: Step[], description: string): Progress {
   else if (last) {
     const fixing = last.text.startsWith('Fixing ')
     const [title = '', ...rest] = last.kind === 'found' ? ['Found a mistake', last.text] : last.kind === 'fixed' ? ['Fixed', fixedText(last.text)] : last.text.split(/: (.*)/s)
-    const lines = fixing ? open : rest
-    const linked = last.kind !== 'doing' || fixing ? lines.map(link) : []
+    const lines = fixing ? open.map((p) => p.text) : rest
+    const linked = fixing ? open.map(link) : last.kind === 'doing' ? [] : [link({ ...last, text: fixedText(last.text) })]
     const best = linked.find((l) => l.words) ?? linked.find((l) => l.made)
     now = { title: plainWords(title), lines: lines.filter(Boolean).map(plainWords), kind: -1, ...best }
   }
@@ -78,7 +73,7 @@ export function progress(steps: Step[], description: string): Progress {
   // With the comma or full stop behind it, so no gap is drawn before that.
   const whole = (mark: Mark): Mark => ({ ...mark, end: mark.end + (/^[,.;:!?।]/.test(description.slice(mark.end)) ? 1 : 0) })
   const marks: Mark[] = []
-  const all = [now.words, ...problems.map((text) => link(text).words), ...kinds.map(({ name, kind }) => ({ ...(findAbout(description, name) ?? { start: 0, end: 0 }), kind }))]
+  const all = [now.words, ...problems.map((problem) => link(problem).words), ...kinds.map(({ name, kind }) => ({ ...(findAbout(description, name) ?? { start: 0, end: 0 }), kind }))]
   for (const mark of all) if (mark && mark.end && !marks.some((m) => m.start < mark.end && mark.start < m.end)) marks.push(whole(mark))
 
   return {

@@ -102,7 +102,8 @@ test('makes a CRM, then a website for it', async () => {
   for (const { body } of seen) expect(body).toContain('We run a gym in Pune')
   expect(seen[1]!.body).toContain('Said no')
   expect(seen[1]!.body).not.toContain('Sample Sunita')
-  expect(told('doing')).toContain('Made 1 record type: Members')
+  expect(steps).toContainEqual(expect.objectContaining({ text: 'Made 1 record type: Members', kinds: ['Members'] }))
+  expect(steps.find((s) => s.forms)!.forms).toEqual([{ name: 'Free trial', kind: 'Members' }])
   expect(told('doing')).toContain('Made a website with 2 sections and 1 form: Free trial')
   expect(steps.every((s) => !Number.isNaN(Date.parse(s.at)))).toBe(true)
 })
@@ -224,6 +225,7 @@ test('what the owner asked for is checked, and a clear no is fixed and checked a
   expect(asked()).toEqual(['crm', 'website', 'wishes', 'website'])
   expect(told('found')).toEqual(['Missing: Is the free trial easy to find?.'])
   expect(told('fixed')).toEqual(['Fixed: Missing: Is the free trial easy to find?.'])
+  expect(steps.filter((s) => s.quote).map((s) => [s.kind, s.quote])).toEqual([['found', 'ask for a FREE trial class'], ['fixed', 'ask for a FREE trial class']])
   expect(seen[3]!.body).toContain('ask for a FREE trial class')
   expect(judged[0]!.input).not.toContain('Sample Sunita')
   expect(judged[0]!.key).toBe('secret-decider')
@@ -293,4 +295,11 @@ test('a list or a fix that cannot be read does not lose the work', async () => {
   const result = await run()
   expect(result.site).toEqual(site)
   expect(result.leftOver).toEqual([expect.stringContaining('could not be compared')])
+})
+
+test('when a fix adds a kind of lead, the owner sees the new list', async () => {
+  const two: Draft = { ...crm, objects: [...crm.objects, { ...crm.objects[0]!, name: 'Company', plural: 'Companies' }] }
+  queue.main!.push(say(crmWith('Name')), say(siteAsking('Name')), say(two))
+  await run()
+  expect(steps.at(-2)).toMatchObject({ text: 'Now there are 2 record types and 1 form', kinds: ['Members', 'Companies'], forms: [{ name: 'Free trial', kind: 'Members' }] })
 })

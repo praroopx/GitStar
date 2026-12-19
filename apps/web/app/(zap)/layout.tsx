@@ -2,7 +2,6 @@ import type { Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './look.css'
 import './base.css'
-import './globals.css'
 
 // The colour of --mat in look.css, so a phone's own bar continues ours.
 export const viewport: Viewport = {

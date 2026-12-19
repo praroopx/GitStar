@@ -3,8 +3,9 @@ import { Draft, draftFormat } from './blueprint.ts'
 import { checkBuild } from './check.ts'
 import { canReview, type Part, realWishes, review, type Wish, wishesAnswer, wishRules } from './review.ts'
 import { DraftSite, siteFormat } from './site.ts'
+import type { Step } from './step.ts'
 
-export type Step = { kind: 'doing' | 'found' | 'fixed' | 'waiting'; text: string; at: string }
+export type { Step }
 type Problems = Record<Part, string[]>
 type Version = { crm: Draft; site: DraftSite; problems: Problems }
 
@@ -54,7 +55,10 @@ export async function build(
   check: typeof checkBuild = checkBuild,
 ): Promise<{ draft: Draft; site: DraftSite; leftOver: string[] }> {
   const ais = providers(60_000, 90_000)
-  const tell = (kind: Step['kind'], text: string) => onStep({ kind, text: plain(text), at: new Date().toISOString() })
+  const tell = (kind: Step['kind'], text: string, more: Pick<Step, 'quote' | 'kinds' | 'forms'> = {}) =>
+    onStep({ kind, text: plain(text), at: new Date().toISOString(), ...more })
+  const tellProblem = (kind: 'found' | 'fixed', problem: string) =>
+    tell(kind, `${kind === 'fixed' ? 'Fixed: ' : ''}${forOwner(problem)}`, { quote: /you wrote "([^"]+)"\.$/.exec(problem)?.[1] })
   const patience = {
     limit: AbortSignal.timeout(timeLimit),
     waiting: (seconds: number) => tell('waiting', `The AI is busy. Trying again in ${count(Math.ceil(seconds), 'second')}`),
@@ -96,20 +100,20 @@ export async function build(
       return now
     }
     for (const part of ['crm', 'site'] as const) {
-      for (const problem of now.problems[part]) if (!next.problems[part].includes(problem)) await tell('fixed', `Fixed: ${forOwner(problem)}`)
-      for (const problem of next.problems[part]) if (!now.problems[part].includes(problem)) await tell('found', forOwner(problem))
+      for (const problem of now.problems[part]) if (!next.problems[part].includes(problem)) await tellProblem('fixed', problem)
+      for (const problem of next.problems[part]) if (!now.problems[part].includes(problem)) await tellProblem('found', problem)
     }
     return next
   }
 
   await tell('doing', 'Reading your description and planning the CRM')
   const crm = await ask(crmAnswer, crmRules(), {})
-  await tell('doing', `Made ${count(crm.objects.length, 'record type')}: ${crm.objects.map((o) => o.plural).join(', ')}`)
+  await tell('doing', `Made ${count(crm.objects.length, 'record type')}: ${kindsOf(crm).join(', ')}`, { kinds: kindsOf(crm) })
 
   await tell('doing', 'Writing the website')
   const site = await ask(siteAnswer, siteRules, { crm: withoutSamples(crm) })
   const forms = site.sections.filter((s) => s.kind === 'form').map((s) => s.heading)
-  await tell('doing', `Made a website with ${count(site.sections.length, 'section')}${forms.length ? ` and ${count(forms.length, 'form')}: ${forms.join(', ')}` : ''}`)
+  await tell('doing', `Made a website with ${count(site.sections.length, 'section')}${forms.length ? ` and ${count(forms.length, 'form')}: ${forms.join(', ')}` : ''}`, { forms: formsOf(crm, site) })
 
   if (canReview()) {
     await tell('doing', 'Listing what you asked for')
@@ -123,11 +127,16 @@ export async function build(
     }
   }
   let now = await version(crm, site)
-  for (const problem of [...now.problems.crm, ...now.problems.site]) await tell('found', forOwner(problem))
+  for (const problem of [...now.problems.crm, ...now.problems.site]) await tellProblem('found', problem)
   for (let round = 0; round < 3 && total(now); round++) {
     const better = await improve(now)
     // Asking again would give the same answer and only use up the AI's limit.
     const stuck = better !== now && JSON.stringify(better.problems) === JSON.stringify(now.problems)
+    // A fix can add a kind of lead or move a form to another one.
+    const [kinds, forms] = [kindsOf(better.crm), formsOf(better.crm, better.site)]
+    if (JSON.stringify([kinds, forms]) !== JSON.stringify([kindsOf(now.crm), formsOf(now.crm, now.site)])) {
+      await tell('doing', `Now there ${kinds.length === 1 ? 'is' : 'are'} ${count(kinds.length, 'record type')} and ${count(forms.length, 'form')}`, { kinds, forms })
+    }
     now = better
     if (stuck) break
   }
@@ -143,5 +152,8 @@ const forOwner = (problem: string) => problem.replace(/(?<=\.) (?:Remove|Add|Ask
 // Steps are saved in Postgres, which refuses half characters and \0.
 const plain = (text: string) => text.slice(0, 300).toWellFormed().replaceAll('\0', '')
 const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
+const kindsOf = (crm: Draft) => crm.objects.map((o) => o.plural)
+const formsOf = (crm: Draft, site: DraftSite) =>
+  site.sections.flatMap(({ heading, form }) => (form ? [{ name: heading, kind: crm.objects.find((o) => o.name === form.recordType)?.plural ?? '' }] : []))
 const total = ({ problems }: Version) => problems.crm.length + problems.site.length
 const withoutSamples = (crm: Draft) => ({ ...crm, objects: crm.objects.map(({ samples, ...object }) => object) })
