@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import coaching from '../test/coaching.json' with { type: 'json' }
 import { type Person, person } from '../test/people.ts'
+import { resetKeyPool } from './ai.ts'
 import { app } from './app.ts'
 import * as builder from './build.ts'
 import { pool } from './db.ts'
@@ -30,6 +31,8 @@ function closeGate() {
 const before = { ...process.env }
 const logs = [spyOn(console, 'error').mockImplementation(() => {}), spyOn(console, 'warn').mockImplementation(() => {})]
 beforeEach(() => {
+  resetKeyPool()
+  delete process.env.LLM_API_KEYS
   Object.assign(process.env, { LLM_BASE_URL: `http://127.0.0.1:${ai.port}/`, LLM_API_KEY: 'test', LLM_MODEL: 'test' })
   delete process.env.LLM_BACKUP_API_KEY
   aiStatus = 200
@@ -136,6 +139,7 @@ test('a busy AI fails the build kindly and does not use up a design', async () =
   expect(failed).not.toHaveProperty('draft')
   expect(await designsUsed(owner)).toBe(0)
   aiStatus = 200
+  resetKeyPool()
   expect((await startAndFinish(owner)).status).toBe('done')
 })
 

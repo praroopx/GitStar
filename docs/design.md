@@ -161,7 +161,7 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 - Nothing is copied from Quest-AI. It is a separate project and stays as it is.
 - Layout: `apps/web` (Next.js) and `apps/api`, with Bun workspaces. Bun also runs the API and the tests. Shared packages are added only when two apps need the same code.
 - Sign-in is email and password first. Google comes later, because it needs keys from the owner.
-- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and the same three starting `LLM_BACKUP_`.
+- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY` (or comma-separated `LLM_API_KEYS` for round-robin rotation with per-key cooldowns on `429`/`401`/`5xx`), `LLM_MODEL`, and the same settings starting `LLM_BACKUP_`.
 - Postgres uses host port 5452, because 5432, 5433 and 5442 are taken on this Mac.
 - Payments are left out. The first users are free.
 

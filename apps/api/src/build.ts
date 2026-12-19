@@ -54,7 +54,7 @@ export async function build(
   onStep: (step: Step) => void | Promise<void>,
   check: typeof checkBuild = checkBuild,
 ): Promise<{ draft: Draft; site: DraftSite; leftOver: string[] }> {
-  const ais = providers(60_000, 90_000)
+  const ais = providers([120_000, 60_000], [90_000, 90_000])
   const tell = (kind: Step['kind'], text: string, more: Pick<Step, 'quote' | 'kinds' | 'forms'> = {}) =>
     onStep({ kind, text: plain(text), at: new Date().toISOString(), ...more })
   const tellProblem = (kind: 'found' | 'fixed', problem: string) =>

@@ -19,7 +19,7 @@ cp apps/web/.env.example apps/web/.env
 echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> apps/api/.env
 ```
 
-Then put an AI key in `apps/api/.env` as `LLM_API_KEY`. A [Groq](https://console.groq.com/keys) key is the fastest one tested. A second key, `LLM_BACKUP_API_KEY`, is optional and used when the first is busy.
+Then put an AI key in `apps/api/.env` as `LLM_API_KEY` (or several comma-separated keys as `LLM_API_KEYS` to rotate through them). A [Groq](https://console.groq.com/keys) key is the fastest one tested. Run `bun run check:keys` to check them (add `-- --live` for a tiny live completion test). A backup key, `LLM_BACKUP_API_KEY`, is optional and used when the main keys are busy.
 
 Every time:
 

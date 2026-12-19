@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
+import { resetKeyPool } from './ai.ts'
 import { build, type Step } from './build.ts'
 import type { Draft } from './blueprint.ts'
 import type { DraftSite } from './site.ts'
@@ -6,7 +7,7 @@ import type { DraftSite } from './site.ts'
 // A small local server plays both AIs. Each gets a queue of answers.
 type Answer = { status: number; body: unknown; headers?: Record<string, string> }
 const queue: Record<string, Answer[]> = { main: [], backup: [] }
-const seen: { who: string; asked: string; body: string }[] = []
+const seen: { who: string; asked: string; body: string; key: string | null }[] = []
 const server = Bun.serve({
   port: 0,
   async fetch(request) {
@@ -18,7 +19,7 @@ const server = Bun.serve({
       if (deciderStatus !== 200) return Response.json({ error: 'secret-decider' }, { status: deciderStatus })
       return Response.json({ answers: Object.fromEntries(Object.entries<any>(questions).map(([k, q]) => [k, { noul: score(q.instructions, input) }])) })
     }
-    seen.push({ who, asked: JSON.parse(body).response_format.json_schema.name, body })
+    seen.push({ who, asked: JSON.parse(body).response_format.json_schema.name, body, key: request.headers.get('authorization') })
     const next = queue[who]!.shift()
     return next ? Response.json(next.body, next) : new Response('no answer queued', { status: 500 })
   },
@@ -74,6 +75,9 @@ const asked = () => seen.map((s) => s.asked)
 const told = (kind: Step['kind']) => steps.filter((s) => s.kind === kind).map((s) => s.text)
 
 beforeEach(() => {
+  resetKeyPool()
+  delete process.env.LLM_API_KEYS
+  delete process.env.LLM_BACKUP_API_KEYS
   steps = []
   seen.length = queue.main!.length = queue.backup!.length = 0
   for (const log of logs) log.mockClear()
@@ -173,6 +177,23 @@ test('the backup takes over when the main AI still refuses after several waits',
   expect((await run()).draft).toEqual(crm)
   expect(told('waiting')).toHaveLength(4)
   expect(seen.map((s) => s.who).join()).toBe('main,main,main,main,main,backup,backup')
+}, 15_000)
+
+test('a build goes on with the next key when one is limited, and waits only when all are', async () => {
+  process.env.LLM_API_KEYS = 'secret-1,secret-2'
+  queue.main!.push(tooMany('60'), say(crm), tooMany('1'), say(site))
+  expect((await run()).draft).toEqual(crm)
+  expect(seen.map((s) => s.key)).toEqual(['Bearer secret-1', 'Bearer secret-2', 'Bearer secret-2', 'Bearer secret-2'])
+  expect(told('waiting')).toEqual(['The AI is busy. Trying again in 1 second'])
+})
+
+test('a build goes straight to the backup when every key is limited for over a minute', async () => {
+  process.env.LLM_API_KEYS = 'secret-1,secret-2'
+  queue.main!.push(tooMany('3000'), tooMany('3000'))
+  queue.backup!.push(say(crm), say(site))
+  expect((await run()).draft).toEqual(crm)
+  expect(told('waiting')).toEqual([])
+  expect(seen.map((s) => s.who)).toEqual(['main', 'main', 'backup', 'backup'])
 })
 
 test('the backup takes over at once when the main AI is down', async () => {
