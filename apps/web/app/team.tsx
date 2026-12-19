@@ -41,6 +41,7 @@ export function Team({ id, me, role, members, invites }: Props) {
   async function remove(person: TeamMember) {
     const done = await act('DELETE', `members/${person.id}`)
     setRemoving(undefined)
+    setLink(undefined)
     if (done && person.id === me) window.location.assign('/')
   }
 
@@ -139,7 +140,14 @@ export function Team({ id, me, role, members, invites }: Props) {
                     <span>
                       {roles[waiting.role].name} link, works until {day(waiting.expiresAt)}
                     </span>
-                    <button onClick={() => act('DELETE', `invites/${waiting.id}`)} disabled={busy}>
+                    <button
+                      onClick={() => {
+                        // The link shown above may be this one.
+                        setLink(undefined)
+                        act('DELETE', `invites/${waiting.id}`)
+                      }}
+                      disabled={busy}
+                    >
                       Cancel link
                     </button>
                   </li>

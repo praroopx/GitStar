@@ -411,6 +411,8 @@ dialog h2 {
   padding: 0.5rem;
   min-width: 14rem;
   max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 5.25rem);
+  overflow-y: auto;
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--line);

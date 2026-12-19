@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation'
 import type { Blueprint, CrmRecord, Role, Teammate } from '../../../../api/src/blueprint'
 import { Crm } from '../../crm'
+import { NoAccess } from '../../no-access'
 import { get, getCrms, getPerson } from '../../server'
 import { Top } from '../../top'
 
@@ -11,13 +11,12 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
     getCrms(),
     get<{ role: Role; blueprint: Blueprint; people: Teammate[] }>(`crm/${encodeURIComponent(id)}`),
   ])
-  // Not theirs, or no longer theirs.
-  if (!crm) redirect('/')
+  if (!crm) return <NoAccess />
 
   const { object: wanted, view } = await searchParams
   const { objects } = crm.blueprint
   const object = objects.find((o) => o.id === wanted) ?? objects[0]!
-  const records = (await get<CrmRecord[]>(`crm/${id}/records?object=${object.id}`)) ?? redirect('/')
+  const records = (await get<CrmRecord[]>(`crm/${id}/records?object=${object.id}`)) ?? []
   return (
     <div className="crm">
       <Top person={person.name} crms={crms} current={id} />
