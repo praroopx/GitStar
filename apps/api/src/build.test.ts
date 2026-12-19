@@ -336,3 +336,36 @@ test('when a new list alone does not help, the website is changed in the same ro
   expect(asked()).toEqual(['crm', 'website', 'wishes', 'crm', 'website'])
   expect(seen[4]!.body).toContain('Do companies have their own list?')
 })
+
+test('a finished CRM and website are kept when the AI gets busy while fixing or listing', async () => {
+  const broken = siteAsking('Name', 'Age')
+  queue.main!.push(say(crm), say(broken), { status: 503, body: {} })
+  expect(await run()).toEqual({ draft: crm, site: broken, leftOver: ['The form asks for Age, which the CRM does not have'] })
+  expect(seen.filter((s) => s.who === 'main')).toHaveLength(3)
+
+  resetKeyPool()
+  reviewed()
+  queue.main!.push(say(crm), say(site), { status: 503, body: {} })
+  expect(await run()).toEqual({ draft: crm, site, leftOver: [expect.stringContaining('could not be compared')] })
+})
+
+test('what could not be checked again is never called fixed', async () => {
+  reviewed()
+  const invented = structuredClone(site)
+  invented.sections[0]!.text = 'A gym with a steam bath for everyone.'
+  queue.main!.push(say(crm), say(invented), wishes(), say(invented), say(invented))
+  score = (question) => {
+    if (seen.length > 3) return 'the decision model broke during the fix'
+    return question.includes('steam bath') ? 0.97 : honest(question)
+  }
+  const { leftOver } = await run()
+  expect(told('fixed')).toEqual([])
+  expect(leftOver).toEqual([expect.stringContaining('steam bath'), expect.stringContaining('could not be compared')])
+})
+
+test('a long problem reads the same when it is found and when it is fixed', async () => {
+  const long = 'Age '.repeat(90).trim()
+  queue.main!.push(say(crm), say(siteAsking('Name', long)), say(site))
+  await run()
+  expect(told('fixed')).toEqual([`Fixed: ${told('found')[0]}`])
+})

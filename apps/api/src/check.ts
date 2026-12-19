@@ -119,6 +119,8 @@ function inventedFacts(description: string, site: DraftSite) {
   const owner = plain(description).toLowerCase()
   const known = knownFacts(owner)
   const counted = Math.max(longestList(owner), ...site.sections.map((s) => s.items.length))
+  // Worked out once, because a long description is slow to search for every sentence.
+  const missing = claims.filter((claim) => !claimed(owner, claim.owner))
   const check = (the: string, text: string, kind?: Section['kind']) => {
     for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
       const says = `${the} says "${short(sentence.trim())}"`
@@ -127,14 +129,14 @@ function inventedFacts(description: string, site: DraftSite) {
       for (const fact of facts(rest.toLowerCase())) if (!fact.keys.some((key) => known.has(key)) && !harmless(fact, known, counted, kind)) invented.push(fact.said)
       if (invented.length) problems.push(`${says}. The description does not mention ${[...new Set(invented)].join(', ')}. Remove it, or use what the description says.`)
       if (/^(do|does|is|are|can|could|will|would)\b.*\?$/i.test(sentence.trim())) continue
-      for (const claim of claims) {
-        if (claimed(plain(sentence).toLowerCase(), claim.site) && !claimed(owner, claim.owner)) problems.push(`${says}. The description has no ${claim.name}. Remove it.`)
+      for (const claim of missing) {
+        if (claimed(plain(sentence).toLowerCase(), claim.site)) problems.push(`${says}. The description has no ${claim.name}. Remove it.`)
       }
     }
     const quote = plain(text).match(kind && kind !== 'hero' ? /^"([^"]{12,})"|"([^"]{12,})"\s*-/ : /"([^"]{12,})"\s*-/)
     const words = (quote?.[1] ?? quote?.[2])?.toLowerCase().replace(/[.!?,\s]+$/, '')
     if (words && !owner.includes(words)) problems.push(`${the} has a quote that is not in the description: "${short(words)}". Remove it.`)
-    else if (kind && ['hero', 'cards', 'text'].includes(kind) && praise.test(plain(text)) && !text.trim().endsWith('?') && !claimed(owner, claims[0]!.owner)) {
+    else if (kind && ['hero', 'cards', 'text'].includes(kind) && praise.test(plain(text)) && !text.trim().endsWith('?') && missing.includes(claims[0]!)) {
       problems.push(`${the} says "${short(text.trim())}", which reads like a review. The description has no reviews. Remove it.`)
     }
   }

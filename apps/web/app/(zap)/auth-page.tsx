@@ -33,7 +33,7 @@ export function AuthPage({ action, next, signedUp }: Props) {
     back?.about !== undefined
       ? `${title} to ${back.about ? 'keep your description' : 'describe your business'}`
       : back
-        ? `${title} to open your invite`
+        ? `${title} to ${back.path.startsWith('/build/') ? 'see your build' : 'open your invite'}`
         : title
   return (
     <Frame>

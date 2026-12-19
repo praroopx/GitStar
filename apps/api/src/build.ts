@@ -7,7 +7,8 @@ import type { Step } from './step.ts'
 
 export type { Step }
 type Problems = Record<Part, string[]>
-type Version = { crm: Draft; site: DraftSite; problems: Problems }
+// `reviewed` is the part of the problems that only the review can find.
+type Version = { crm: Draft; site: DraftSite; problems: Problems; reviewed: Problems }
 
 const crmAnswer: Format<Draft> = { name: 'crm', schema: draftFormat, check: Draft }
 const siteAnswer: Format<DraftSite> = { name: 'website', schema: siteFormat, check: DraftSite }
@@ -58,7 +59,7 @@ export async function build(
   const tell = (kind: Step['kind'], text: string, more: Pick<Step, 'quote' | 'kinds' | 'forms'> = {}) =>
     onStep({ kind, text: plain(text), at: new Date().toISOString(), ...more })
   const tellProblem = (kind: 'found' | 'fixed', problem: string) =>
-    tell(kind, `${kind === 'fixed' ? 'Fixed: ' : ''}${forOwner(problem)}`, { quote: /you wrote "([^"]+)"\.$/.exec(problem)?.[1] })
+    tell(kind, `${kind === 'fixed' ? 'Fixed: ' : ''}${forOwner(problem).slice(0, 290)}`, { quote: /you wrote "([^"]+)"\.$/.exec(problem)?.[1] })
   const patience = {
     limit: AbortSignal.timeout(timeLimit),
     waiting: (seconds: number) => tell('waiting', `The AI is busy. Trying again in ${count(Math.ceil(seconds), 'second')}`),
@@ -66,12 +67,20 @@ export async function build(
   const ask = <T>(format: Format<T>, rules: string, about: object) => askFor(ais, format, rules, JSON.stringify({ description, ...about }), patience)
   let wishes: Wish[] = []
   let reviewing = false
-  async function version(crm: Draft, site: DraftSite): Promise<Version> {
+  // No AI could answer. What is made by then is kept, and the owner sees what is still wrong.
+  let busy = false
+  const keep = (error: unknown) => {
+    if (!(error instanceof AiError)) throw error
+    busy ||= error.reason === 'busy'
+  }
+  async function version(crm: Draft, site: DraftSite, before: Problems = { crm: [], site: [] }): Promise<Version> {
     const problems = check(description, crm, site)
-    const found = reviewing ? await review(description, crm, site, wishes, patience.limit) : { crm: [], site: [] }
+    const found = reviewing ? await review(description, crm, site, wishes, patience.limit) : undefined
     // Without the review the code checks still count, and the owner is told at the end.
     if (!found) reviewing = false
-    return { crm, site, problems: { crm: [...problems.crm, ...(found?.crm ?? [])], site: [...problems.site, ...(found?.site ?? [])] } }
+    // What can't be checked again still counts as wrong.
+    const reviewed = found ?? before
+    return { crm, site, reviewed, problems: { crm: [...problems.crm, ...reviewed.crm], site: [...problems.site, ...reviewed.site] } }
   }
 
   async function fix(part: Part, now: Version, problems: string[]): Promise<Version> {
@@ -79,12 +88,12 @@ export async function build(
     try {
       const next =
         part === 'crm'
-          ? await version(await ask(crmAnswer, crmRules() + fixRules, { now: now.crm, problems }), now.site)
-          : await version(now.crm, await ask(siteAnswer, siteRules + fixRules, { crm: withoutSamples(now.crm), now: now.site, problems }))
+          ? await version(await ask(crmAnswer, crmRules() + fixRules, { now: now.crm, problems }), now.site, now.reviewed)
+          : await version(now.crm, await ask(siteAnswer, siteRules + fixRules, { crm: withoutSamples(now.crm), now: now.site, problems }), now.reviewed)
       return next.problems[part].length > now.problems[part].length ? now : next
     } catch (error) {
-      if (error instanceof AiError && error.reason === 'unclear') return now
-      throw error
+      keep(error)
+      return now
     }
   }
 
@@ -94,10 +103,10 @@ export async function build(
       // Looked up again for the website, because a changed CRM can break a form.
       // What a changed CRM did not solve alone can need the website too, such as a form that must use the new list.
       const problems = part === 'site' && next !== now ? [...next.problems.site, ...next.problems.crm] : next.problems[part]
-      if (problems.length) next = await fix(part, next, problems)
+      if (problems.length && !busy) next = await fix(part, next, problems)
     }
     if (next === now || total(next) > total(now)) {
-      await tell('doing', 'That did not make it better, so the version before it stays')
+      await tell('doing', busy ? 'The AI is too busy to fix more, so the version before it stays' : 'That did not make it better, so the version before it stays')
       return now
     }
     for (const part of ['crm', 'site'] as const) {
@@ -123,13 +132,13 @@ export async function build(
       await tell('doing', `Comparing the CRM and the website with ${count(wishes.length, 'thing')} you asked for, and every sentence with your words`)
       reviewing = true
     } catch (error) {
-      // A list that can't be read is no reason to throw away a build that works.
-      if (!(error instanceof AiError && error.reason === 'unclear')) throw error
+      // A missing list is no reason to throw away a build that works.
+      keep(error)
     }
   }
   let now = await version(crm, site)
   for (const problem of [...now.problems.crm, ...now.problems.site]) await tellProblem('found', problem)
-  for (let round = 0; round < 3 && total(now); round++) {
+  for (let round = 0; round < 3 && total(now) && !busy; round++) {
     const better = await improve(now)
     // Asking again would give the same answer and only use up the AI's limit.
     const stuck = better !== now && JSON.stringify(better.problems) === JSON.stringify(now.problems)

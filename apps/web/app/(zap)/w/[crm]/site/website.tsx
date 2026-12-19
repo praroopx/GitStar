@@ -75,14 +75,14 @@ export function Website({ id, title, owner, published, address, forms, without }
                 {address.replace(/^https?:\/\//, '')}
               </a>
               <div className={css.actions}>
-                <button type="button" className={shell.btn} onClick={copy}>
+                <button type="button" ref={button} className={shell.btn} onClick={copy}>
                   Copy address
                 </button>
                 <a className={`${shell.btn} ${shell.quiet}`} href={address} target="_blank" rel="noreferrer">
                   Open
                 </a>
                 {owner && (
-                  <button type="button" ref={button} className={css.offline} onClick={() => publish(false)} disabled={busy}>
+                  <button type="button" className={css.offline} onClick={() => publish(false)} disabled={busy}>
                     Take offline
                   </button>
                 )}

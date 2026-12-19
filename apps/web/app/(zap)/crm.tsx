@@ -62,6 +62,8 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
 
   // After the form saved or deleted `form`, show the new records and put the keyboard back where it was.
   function change(form: CrmRecord | 'new', next: (records: CrmRecord[]) => CrmRecord[], focusOn: string, stageId?: string | null) {
+    // An older Undo would overwrite what was just saved.
+    setNote(undefined)
     glide(
       () => {
         setRecords(next)
