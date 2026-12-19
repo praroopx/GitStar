@@ -1,0 +1,310 @@
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.75rem, 3.5vw, 3rem);
+  padding: 1.35rem var(--pad) 0;
+}
+
+.result h2 {
+  font-size: var(--t-28);
+}
+
+.head h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+}
+
+.head p {
+  max-width: 46rem;
+  margin-top: 0.35rem;
+  font-size: var(--t-18);
+}
+
+.say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 2rem;
+  align-items: end;
+  margin-bottom: 0.9rem;
+}
+
+.say h2,
+.say > p {
+  grid-column: 1;
+}
+
+.say > p {
+  max-width: 46rem;
+}
+
+.say a {
+  padding-block: 0.7rem;
+}
+
+/* What the checks could not fix. Not red: nothing is broken, but the owner must see it. */
+.left {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 1rem clamp(1.5rem, 4vw, 4rem);
+  padding: 1.35rem 1.5rem 1.15rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--sheet);
+}
+
+.left h2 + p {
+  margin-top: 0.4rem;
+}
+
+.left li {
+  padding: 0.75rem 0 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.left li:first-child {
+  padding-top: 0.2rem;
+}
+
+.left li + li {
+  border-top: 1px solid var(--line);
+}
+
+.left li span {
+  display: block;
+  color: var(--soft);
+}
+
+.result q {
+  quotes: '“' '”';
+}
+
+/* Website */
+.sizes {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  padding: 3px;
+  border-radius: var(--r);
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.result .sizes button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem 0.12rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.result .sizes button[aria-pressed='true'] {
+  color: var(--ground);
+  background: var(--ink);
+}
+
+.desk {
+  height: clamp(24rem, 74dvh, 48rem);
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.screen p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: #4c5c55;
+}
+
+.screen iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+/* One band for each kind of lead: what you wrote, the form, the list. */
+.lanes {
+  display: grid;
+  gap: 6px;
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 10fr);
+  color: var(--on-kind);
+}
+
+.lane > div {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 1.1rem 1.25rem 1rem;
+  background: var(--k);
+}
+
+.lane > .quote[data-empty] {
+  background: none;
+}
+
+.lane .label {
+  font-size: var(--t-14);
+}
+
+.quote q {
+  font-size: var(--t-22);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.name,
+.lane h3 {
+  font-size: var(--t-18);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.list h3 {
+  font-size: var(--t-22);
+  line-height: 1.2;
+}
+
+.lane ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lane ol li {
+  max-width: 100%;
+  padding: 0.3rem 0.6rem 0.15rem;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.45);
+  line-height: 1.35;
+}
+
+.lane details p {
+  margin-top: 0.4rem;
+}
+
+.lane summary {
+  overflow-wrap: anywhere;
+  list-style: none;
+}
+
+.lane :focus-visible {
+  outline-color: var(--on-kind);
+}
+
+/* How it was made */
+.more {
+  border-top: 1px solid var(--line);
+}
+
+.more details {
+  border-bottom: 1px solid var(--line);
+}
+
+.more summary::marker {
+  color: var(--soft);
+}
+
+.more summary {
+  padding: 0.95rem 0 0.8rem;
+  font-size: var(--t-18);
+  font-weight: 600;
+}
+
+.more ol {
+  max-height: none;
+  margin-bottom: 1.25rem;
+}
+
+.wrote {
+  max-width: 46rem;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--r);
+  background: var(--sheet);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.decide {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline: calc(var(--pad) * -1);
+  padding: 0.75rem var(--pad) max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--sheet);
+}
+
+.decide div {
+  flex: 1 1 20rem;
+}
+
+.decide [role='alert'] {
+  color: var(--bad);
+}
+
+html:has(.decide) {
+  scroll-padding-bottom: 9rem;
+}
+
+@media (max-width: 860px) {
+  .left {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.1rem 1rem 0.9rem;
+  }
+
+  .say {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sizes {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.6rem;
+  }
+
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lane > div {
+    padding: 0.85rem 1rem 0.35rem;
+  }
+
+  .lane > div:last-child {
+    padding-bottom: 0.9rem;
+  }
+
+  .lane > .quote[data-empty] {
+    display: none;
+  }
+
+  .decide div {
+    flex-basis: 100%;
+    font-size: var(--t-14);
+  }
+
+  .decide > a,
+  .decide > button {
+    flex: 1 1 auto;
+  }
+}

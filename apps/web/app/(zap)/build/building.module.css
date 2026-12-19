@@ -1,0 +1,441 @@
+/* The bench fills the window, and its three parts scroll on their own, so both ends of a band can be in view. */
+.bench {
+  position: relative;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: max(calc(100dvh - 4rem), 44rem);
+  padding: 1.35rem var(--pad) 1.5rem;
+  gap: 1.1rem;
+}
+
+.job {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+
+.job p {
+  margin-top: 0.3rem;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.plan li {
+  padding: 0.5rem 0.85rem 0.36rem;
+  color: var(--soft);
+  background: var(--sheet);
+  line-height: 1.25;
+}
+
+.plan li:first-child {
+  border-radius: var(--r) 0 0 var(--r);
+}
+
+.plan li:last-child {
+  border-radius: 0 var(--r) var(--r) 0;
+}
+
+.plan li[data-done] {
+  color: var(--ink);
+  background: var(--whole);
+}
+
+.plan li[aria-current] {
+  color: var(--ground);
+  background: var(--ink);
+  font-weight: 650;
+}
+
+.columns {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 400fr) 72fr minmax(0, 384fr) 72fr minmax(0, 464fr);
+  min-height: 0;
+}
+
+.columns > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.work {
+  grid-column: 3;
+}
+
+.made {
+  grid-column: 5;
+}
+
+.columns h2 {
+  flex: none;
+  margin-bottom: 0.45rem;
+  font-size: var(--t-16);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.words {
+  overflow-y: auto;
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--r);
+  background: var(--sheet);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+/* Over the band, so it runs behind the text. */
+.words p {
+  position: relative;
+  z-index: 2;
+}
+
+.said {
+  white-space: pre-wrap;
+}
+
+/* Pale is done or waiting, full is now. */
+.said mark {
+  margin: 0 -0.06em;
+  padding: 0.14em 0.3em 0.04em;
+  border-radius: 3px;
+  color: inherit;
+  background: var(--k-pale);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.said mark[data-on] {
+  color: var(--on-kind);
+  background: var(--k);
+}
+
+.said mark[data-on][data-plain] {
+  color: inherit;
+}
+
+.bands {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bands path {
+  fill: var(--k);
+}
+
+.now {
+  min-height: 9.5rem;
+  padding: 1.15rem 1.25rem 1rem;
+  color: var(--on-kind);
+  background: var(--k);
+}
+
+.now[data-plain] {
+  color: var(--ink);
+}
+
+.now[data-alone] {
+  border-radius: var(--r);
+}
+
+/* The only sign of life: a caret, as if someone is writing. */
+.title::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 0.2em;
+  background: currentColor;
+  vertical-align: -0.12em;
+}
+
+.title {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+}
+
+.title[data-long] {
+  font-size: var(--t-18);
+  line-height: 1.35;
+}
+
+.now p + p {
+  margin-top: 0.5rem;
+}
+
+.lost {
+  margin-top: 0.75rem;
+  padding: 0.8rem 1.25rem 0.65rem;
+  border: 1.5px solid var(--bad);
+  border-radius: var(--r);
+}
+
+.stopped {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--r);
+  background: var(--sheet);
+  font-size: var(--t-18);
+}
+
+.nowPart {
+  flex: none;
+}
+
+.logPart {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 1rem;
+}
+
+.log {
+  overflow-y: auto;
+  border-radius: var(--r);
+  background: var(--sheet);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 0.72rem 1.25rem 0.55rem;
+  line-height: 1.4;
+}
+
+.log li + li {
+  border-top: 1px solid var(--line);
+}
+
+.log b {
+  font-weight: 700;
+}
+
+.log time {
+  color: var(--soft);
+  font-size: var(--t-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.things {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  overflow-y: auto;
+  border-radius: var(--r);
+  scrollbar-width: thin;
+}
+
+.thing {
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--sheet);
+}
+
+.thing h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.9rem 1.25rem 0.65rem;
+  font-size: var(--t-22);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.thing small {
+  color: var(--soft);
+  font-size: var(--t-14);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.thing > p {
+  padding: 0 1.25rem 0.5rem;
+  color: var(--soft);
+}
+
+.thing li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.75rem 1.25rem 0.6rem;
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.thing li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.thing li[data-list] {
+  border-color: var(--sheet);
+  background: var(--k-pale);
+}
+
+.thing li[data-list] small {
+  color: inherit;
+}
+
+.thing li[data-on] {
+  color: var(--on-kind);
+  background: var(--k);
+}
+
+.thing li[data-on] small {
+  color: inherit;
+}
+
+.thing li[data-on][data-plain] {
+  color: var(--ink);
+}
+
+.thing i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--k);
+}
+
+.thing li[data-on] i {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title::after {
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  .bands {
+    animation: pull 1s cubic-bezier(0.65, 0, 0.2, 1);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pull {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .bench {
+    height: auto;
+    gap: 0.9rem;
+    padding-block: 1rem 2rem;
+  }
+
+  .job h1 {
+    font-size: 1.75rem;
+  }
+
+  .plan li:nth-child(n) {
+    padding: 0.45rem 0.6rem 0.3rem;
+    border-radius: 4px;
+    font-size: var(--t-14);
+  }
+
+  .columns {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+  }
+
+  .columns > .work {
+    display: contents;
+  }
+
+  .wrote {
+    order: 1;
+  }
+
+  .nowPart {
+    order: 2;
+  }
+
+  .nowPart[data-failed] {
+    order: 0;
+  }
+
+  .made {
+    order: 3;
+  }
+
+  .logPart {
+    order: 4;
+    margin: 0;
+  }
+
+  .nowPart > h2,
+  .made > h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .words {
+    max-height: 11.5rem;
+    padding: 1rem 1rem 1rem 1.15rem;
+  }
+
+  .now {
+    min-height: 0;
+  }
+
+  .log,
+  .things {
+    overflow: visible;
+  }
+
+  .bands {
+    animation-name: pull-down;
+  }
+}
+
+@keyframes pull-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
