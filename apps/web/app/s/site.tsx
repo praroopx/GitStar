@@ -1,20 +1,20 @@
 import type { CSSProperties } from 'react'
-import type { Site, SiteSection } from '../../../api/src/site'
+import type { Site } from '../../../api/src/site'
 import { palette } from './colours'
 import { fonts } from './fonts'
 import { SiteForm } from './site-form'
 import css from './site.module.css'
 import { fit, isTall, splitPrice } from './text'
-import type { SiteProps } from './types'
+import type { SiteProps, PublicSection } from './types'
 
 type Tone = 'paper' | 'tint' | 'colour' | 'dark'
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
 
 // Which sections stand on colour. Two coloured sections never touch, so each one keeps its edge.
-function tones(style: Site['style'], sections: SiteSection[]) {
+function tones(style: Site['style'], sections: PublicSection[]) {
   const firstForm = sections.findIndex((s) => s.form)
-  const wish = (section: SiteSection, i: number): Tone => {
+  const wish = (section: PublicSection, i: number): Tone => {
     if (style === 'classic') return 'paper'
     if (style === 'calm') return i === firstForm || section.kind === 'prices' ? 'tint' : 'paper'
     if (section.kind === 'cards' || section.kind === 'questions') return 'paper'
@@ -96,7 +96,7 @@ export function SiteView({ site, forms, slug, preview = false }: SiteProps) {
   )
 }
 
-function Items({ section: { kind, items }, closed = false }: { section: Pick<SiteSection, 'kind' | 'items'>; closed?: boolean }) {
+function Items({ section: { kind, items }, closed = false }: { section: Pick<PublicSection, 'kind' | 'items'>; closed?: boolean }) {
   const List = kind === 'steps' ? 'ol' : 'ul'
   const look = kind === 'cards' || kind === 'steps' || kind === 'prices' || kind === 'questions' ? css[`${kind}List`] : css.facts
   return (
