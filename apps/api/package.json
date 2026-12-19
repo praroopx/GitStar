@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "migrate": "bun src/migrate.ts",
+    "check:keys": "bun scripts/check-keys.ts",
     "typecheck": "tsc",
     "test": "bun test"
   },

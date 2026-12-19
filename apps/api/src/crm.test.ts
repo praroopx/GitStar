@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { draft, person, personWithCrm, teammate } from '../test/people.ts'
+import { resetKeyPool } from './ai.ts'
 import { app } from './app.ts'
 import { pool } from './db.ts'
 
@@ -14,9 +15,14 @@ const ai = Bun.serve({
 })
 beforeAll(() => {
   Object.assign(process.env, { LLM_BASE_URL: `http://127.0.0.1:${ai.port}/`, LLM_API_KEY: 'test', LLM_MODEL: 'test' })
+  delete process.env.LLM_API_KEYS
   delete process.env.LLM_BACKUP_API_KEY
+  delete process.env.LLM_BACKUP_API_KEYS
 })
-beforeEach(() => void (aiStatus = 200))
+beforeEach(() => {
+  resetKeyPool()
+  aiStatus = 200
+})
 afterAll(() => ai.stop(true))
 
 test('describe, save, list', async () => {
@@ -162,6 +168,7 @@ test('ten designs a day, and a busy AI does not use one up', async () => {
   aiStatus = 503
   expect((await design()).status).toBe(503)
   aiStatus = 200
+  resetKeyPool()
   const ten = await Promise.all(Array.from({ length: 10 }, design))
   expect(ten.map((r) => r.status)).toEqual(Array(10).fill(200))
   const before = asked
