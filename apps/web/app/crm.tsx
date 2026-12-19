@@ -4,27 +4,24 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { CrmObject, CrmRecord, Field, Value } from '../../api/src/blueprint'
+import type { CrmObject, CrmRecord, Field, Teammate } from '../../api/src/blueprint'
 import { send } from './api'
+import { show } from './format'
 import { RecordForm } from './record-form'
-import { SignOut } from './sign-out'
 
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const isNumber = (field: Field) => field.type === 'number' || field.type === 'money'
 
-function show(field: Field, value: Value | undefined): string {
-  if (value === undefined) return ''
-  if (field.type === 'checkbox') return value ? 'Yes' : 'No'
-  // One fixed format, so the server and every browser print the same text.
-  if (typeof value === 'number') return value.toLocaleString('en-IN')
-  if (field.type !== 'date') return String(value)
-  const [year, month, day] = String(value).split('-')
-  return `${Number(day)} ${months[Number(month) - 1]} ${year}`
+type Props = {
+  id: string
+  canEdit: boolean
+  people: Teammate[]
+  objects: CrmObject[]
+  object: CrmObject
+  board: boolean
+  loaded: CrmRecord[]
 }
 
-type Props = { name: string; person: string; objects: CrmObject[]; object: CrmObject; board: boolean; loaded: CrmRecord[] }
-
-export function Crm({ name, person, objects, object, board, loaded }: Props) {
+export function Crm({ id, canEdit, people, objects, object, board, loaded }: Props) {
   const router = useRouter()
   const [records, setRecords] = useState(loaded)
   const [open, setOpen] = useState<CrmRecord | 'new'>()
@@ -34,8 +31,8 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
   const [problem, setProblem] = useState<string>()
 
   const [title, ...details] = object.fields as [Field, ...Field[]]
-  const nameOf = (record: CrmRecord) => show(title, record.data[title.id])
-  const address = (to: CrmObject, asBoard: boolean) => `/?object=${to.id}${asBoard ? '' : '&view=table'}`
+  const nameOf = (record: CrmRecord) => show(title, record.data[title.id], people)
+  const address = (to: CrmObject, asBoard: boolean) => `/w/${id}?object=${to.id}${asBoard ? '' : '&view=table'}`
 
   // After the form saved or deleted `form`, show the new records and put the keyboard back where it was.
   function change(form: CrmRecord | 'new', next: (records: CrmRecord[]) => CrmRecord[], focusOn: string) {
@@ -56,8 +53,8 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
     setProblem(undefined)
     setMoving((ids) => [...ids, record.id])
     put(record.stageId, stageId)
-    const result = await send('PATCH', `crm/records/${record.id}`, { stageId })
-    setMoving((ids) => ids.filter((id) => id !== record.id))
+    const result = await send('PATCH', `crm/${id}/records/${record.id}`, { stageId })
+    setMoving((ids) => ids.filter((moved) => moved !== record.id))
     if ('data' in result) return router.refresh()
     put(stageId, record.stageId)
     setProblem(`Could not move ${nameOf(record)}. ${result.message}`)
@@ -69,12 +66,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
   }
 
   return (
-    <div className="crm">
-      <header className="top">
-        <strong>{name}</strong>
-        <span>{person}</span>
-        <SignOut />
-      </header>
+    <>
       <div className="toolbar">
         <nav aria-label="Record types">
           {objects.map((o) => (
@@ -93,9 +85,13 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
             </Link>
           </nav>
         )}
-        <button id="add" className="primary" onClick={() => setOpen('new')}>
-          Add {object.name.toLowerCase()}
-        </button>
+        {canEdit ? (
+          <button id="add" className="primary" onClick={() => setOpen('new')}>
+            Add {object.name.toLowerCase()}
+          </button>
+        ) : (
+          <span className="badge">View only</span>
+        )}
       </div>
       {problem && <p role="alert">{problem}</p>}
       {records.length >= 500 && <p>Showing the newest 500.</p>}
@@ -132,7 +128,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                     className="card"
                     role="button"
                     tabIndex={0}
-                    draggable={!moving.includes(record.id)}
+                    draggable={canEdit && !moving.includes(record.id)}
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'move'
                       event.dataTransfer.setData('text/plain', nameOf(record))
@@ -152,7 +148,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                       .slice(0, 3)
                       .map((field) => (
                         <span key={field.id}>
-                          <small>{field.name}</small> {show(field, record.data[field.id])}
+                          <small>{field.name}</small> {show(field, record.data[field.id], people)}
                         </span>
                       ))}
                   </div>
@@ -186,7 +182,7 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
                   {object.stages.length > 0 && <td>{object.stages.find((s) => s.id === record.stageId)?.name}</td>}
                   {details.map((field) => (
                     <td key={field.id} className={isNumber(field) ? 'number' : undefined}>
-                      {show(field, record.data[field.id])}
+                      {show(field, record.data[field.id], people)}
                     </td>
                   ))}
                 </tr>
@@ -195,19 +191,22 @@ export function Crm({ name, person, objects, object, board, loaded }: Props) {
           </table>
         </div>
       ) : null}
-      {records.length === 0 && <p className="empty">No {object.plural.toLowerCase()} yet. Add the first one.</p>}
+      {records.length === 0 && <p className="empty">No {object.plural.toLowerCase()} yet.{canEdit && ' Add the first one.'}</p>}
 
       {open && (
         <RecordForm
+          crm={id}
+          canEdit={canEdit}
+          people={people}
           object={object}
           record={open === 'new' ? undefined : open}
           onClose={() => setOpen(undefined)}
           onSaved={(saved) =>
             change(open, (all) => (all.some((r) => r.id === saved.id) ? all.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...all]), saved.id)
           }
-          onDeleted={(id) => change(open, (all) => all.filter((r) => r.id !== id), 'add')}
+          onDeleted={(gone) => change(open, (all) => all.filter((r) => r.id !== gone), 'add')}
         />
       )}
-    </div>
+    </>
   )
 }

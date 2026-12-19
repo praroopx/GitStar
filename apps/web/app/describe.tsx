@@ -3,7 +3,6 @@
 import { type SubmitEvent, useState } from 'react'
 import type { Draft } from '../../api/src/blueprint'
 import { send } from './api'
-import { SignOut } from './sign-out'
 
 const examples = {
   'Coaching class': 'I run a coaching class. Parents enquire, take a demo class, then pay monthly.',
@@ -11,18 +10,19 @@ const examples = {
   'Flat sales': 'I sell flats. Buyers visit the site, negotiate, then take a home loan.',
 }
 
-export function Describe({ person }: { person: string }) {
+export function Describe() {
   const [description, setDescription] = useState('')
-  const [draft, setDraft] = useState<Draft>()
+  const [design, setDesign] = useState<{ id: string; draft: Draft }>()
+  const draft = design?.draft
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
-  async function design(event: SubmitEvent<HTMLFormElement>) {
+  async function ask(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
     setError(undefined)
-    const result = await send<Draft>('POST', 'crm/draft', { description })
-    if ('data' in result) setDraft(result.data)
+    const result = await send<{ id: string; draft: Draft }>('POST', 'crm/draft', { description })
+    if ('data' in result) setDesign(result.data)
     else setError(result.message)
     setBusy(false)
   }
@@ -30,19 +30,14 @@ export function Describe({ person }: { person: string }) {
   async function accept() {
     setBusy(true)
     setError(undefined)
-    const result = await send('POST', 'crm', { draft })
-    // 409: it was already saved, for example in another tab. Show that one.
-    if ('data' in result || result.status === 409) return window.location.assign('/')
+    const result = await send<{ id: string }>('POST', 'crm', design)
+    if ('data' in result) return window.location.assign(`/w/${result.data.id}`)
     setError(result.message)
     setBusy(false)
   }
 
   return (
-    <div className="narrow wide">
-      <header className="top">
-        <span>{person}</span>
-        <SignOut />
-      </header>
+    <>
       {draft ? (
         <>
           <h1>{draft.name}</h1>
@@ -65,13 +60,13 @@ export function Describe({ person }: { person: string }) {
             <button className="primary" onClick={accept} disabled={busy}>
               {busy ? 'Saving…' : 'Use this'}
             </button>
-            <button onClick={() => setDraft(undefined)} disabled={busy}>
+            <button onClick={() => setDesign(undefined)} disabled={busy}>
               Change description
             </button>
           </div>
         </>
       ) : (
-        <form onSubmit={design}>
+        <form onSubmit={ask}>
           <h1>
             <label htmlFor="description">What does your business do?</label>
           </h1>
@@ -101,6 +96,6 @@ export function Describe({ person }: { person: string }) {
           <p role="status">{busy && 'Designing your CRM. Usually a few seconds, up to 90 when busy.'}</p>
         </form>
       )}
-    </div>
+    </>
   )
 }

@@ -1,10 +1,13 @@
 'use client'
 
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
-import type { CrmObject, CrmRecord, Field, Value } from '../../api/src/blueprint'
+import type { CrmObject, CrmRecord, Field, Teammate, Value } from '../../api/src/blueprint'
 import { type Problem, send } from './api'
 
 type Props = {
+  crm: string
+  canEdit: boolean
+  people: Teammate[]
   object: CrmObject
   record?: CrmRecord
   onClose: () => void
@@ -12,7 +15,7 @@ type Props = {
   onDeleted: (id: string) => void
 }
 
-const inputTypes = { text: 'text', number: 'number', money: 'number', date: 'date', phone: 'tel', email: 'email', checkbox: 'checkbox' } as const
+const inputTypes = { text: 'text', person: 'text', number: 'number', money: 'number', date: 'date', phone: 'tel', email: 'email', checkbox: 'checkbox' } as const
 
 function read(field: Field, input: HTMLInputElement | HTMLSelectElement): Value | null {
   if (field.type === 'checkbox') return (input as HTMLInputElement).checked
@@ -20,7 +23,7 @@ function read(field: Field, input: HTMLInputElement | HTMLSelectElement): Value 
   return field.type === 'number' || field.type === 'money' ? Number(input.value) : input.value
 }
 
-export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Props) {
+export function RecordForm({ crm, canEdit, people, object, record, onClose, onSaved, onDeleted }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
@@ -61,15 +64,15 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
     setBusy(true)
     setProblem(undefined)
     const result = record
-      ? await send<CrmRecord>('PATCH', `crm/records/${record.id}`, { data, ...(stageId !== record.stageId && { stageId }) })
-      : await send<CrmRecord>('POST', 'crm/records', { objectId: object.id, stageId, data })
+      ? await send<CrmRecord>('PATCH', `crm/${crm}/records/${record.id}`, { data, ...(stageId !== record.stageId && { stageId }) })
+      : await send<CrmRecord>('POST', `crm/${crm}/records`, { objectId: object.id, stageId, data })
     if ('data' in result) onSaved(result.data)
     else fail(result, form)
   }
 
   async function remove() {
     setBusy(true)
-    const result = await send('DELETE', `crm/records/${record!.id}`)
+    const result = await send('DELETE', `crm/${crm}/records/${record!.id}`)
     // 404: someone already deleted it, which is what was wanted.
     if ('data' in result || result.status === 404) onDeleted(record!.id)
     else fail(result)
@@ -80,6 +83,7 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
     <dialog ref={dialog} onClose={onClose} onCancel={(event) => busy && event.preventDefault()} aria-labelledby="form-title">
       <form onSubmit={save} noValidate>
         <h2 id="form-title">{title}</h2>
+        <fieldset disabled={!canEdit}>
         {object.stages.length > 0 && (
           <label>
             Stage
@@ -110,6 +114,16 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
                       <option key={option}>{option}</option>
                     ))}
                   </select>
+                ) : field.type === 'person' ? (
+                  <select {...common} defaultValue={String(value ?? '')}>
+                    <option value="">Not set</option>
+                    {people.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name}
+                      </option>
+                    ))}
+                    {value !== undefined && !people.some((p) => p.id === value) && <option value={String(value)}>Former teammate</option>}
+                  </select>
                 ) : field.type === 'checkbox' ? (
                   <input {...common} type="checkbox" defaultChecked={value === true} />
                 ) : (
@@ -124,15 +138,18 @@ export function RecordForm({ object, record, onClose, onSaved, onDeleted }: Prop
             </div>
           )
         })}
+        </fieldset>
         {problem && <p role="alert">{problem.message}</p>}
         <div className="actions">
-          <button className="primary" disabled={busy}>
-            Save
-          </button>
+          {canEdit && (
+            <button className="primary" disabled={busy}>
+              Save
+            </button>
+          )}
           <button type="button" onClick={() => dialog.current!.close()} disabled={busy}>
-            Cancel
+            {canEdit ? 'Cancel' : 'Close'}
           </button>
-          {record && !sure && (
+          {canEdit && record && !sure && (
             <button type="button" className="danger" onClick={() => setSure(true)} disabled={busy}>
               Delete
             </button>

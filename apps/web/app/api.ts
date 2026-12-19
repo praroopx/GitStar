@@ -9,7 +9,7 @@ export async function send<T = unknown>(method: string, path: string, body?: obj
     })
     const result = response.status === 204 ? undefined : await response.json().catch(() => undefined)
     if (response.ok) return { data: result }
-    if (response.status === 401 && path.startsWith('crm')) {
+    if (response.status === 401 && !path.startsWith('auth/')) {
       // The sign-in ended. Never answers, so the page stays as it is until the sign-in page opens.
       window.location.assign('/sign-in')
       return new Promise(() => {})
