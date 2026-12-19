@@ -1,6 +1,6 @@
-# CRM maker design
+# Zapfront design
 
-Status: **approved to start.** Facts checked on 2026-12-19. `crm-maker` is a working name.
+Status: **approved to start.** Facts checked on 2026-12-19. The repo is still called `crm-maker`.
 
 Decided by the owner: TypeScript only, one monorepo, start with Postgres, a basic frontend and a basic backend, auth first, then add one service at a time.
 
@@ -28,6 +28,10 @@ A general CRM maker, modelled on GoHighLevel. Anyone types what their business d
 
 So "AI builds it when you type" is not our difference by itself. **Version 1 competes on being simple:** useful in 5 minutes, with no training. The stronger USP is decided later, after real people use it.
 
+## Changed on 2026-12-19: the builder agent
+
+The owner wants more than a CRM: a long description goes in, and a website and a CRM come out. The agent checks and fixes its own work. This was built as step 4, so live updates moved to step 5. The plan is in [plans](plans/2026-12-19-step-4-builder-agent.md).
+
 ## Version 1
 
 1. Type your business, get a CRM: record types, fields, stages and sample data
@@ -38,7 +42,7 @@ So "AI builds it when you type" is not our difference by itself. **Version 1 com
 6. Simple automations (below)
 7. Agencies: many client workspaces, save any CRM as a template, own name and logo
 
-**Not in version 1:** website or funnel builder, calling, texts, WhatsApp, email marketing, calendar booking, payments, courses, ads, reviews, mobile app. GoHighLevel has all of these. Copying them is how this project would never finish.
+**Not in version 1:** funnels, editing the website by hand, calling, texts, WhatsApp, email marketing, calendar booking, payments, courses, ads, reviews, mobile app. GoHighLevel has all of these. Copying them is how this project would never finish.
 
 **It has failed if** one business can ever see another's data, or if a typed change loses someone's data.
 
@@ -109,10 +113,12 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | Table | Holds |
 |---|---|
 | `accounts` | An agency or a single business: name, logo |
-| `workspaces` | One CRM. Belongs to an account from step 6 |
+| `workspaces` | One CRM. Belongs to an account from step 7 |
 | `user`, `members` | Who can open which workspace, as owner, member or viewer |
 | `invites` | Links that let one person join, for 7 days |
 | `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
+| `builds` | One run of the agent: the description, each step, and the result. Only its maker can read it |
+| `sites` | The website of one workspace: its sections, its address, and whether it is published |
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
 | `events` | Every change: who, what, before and after. Feeds Kafka and history |
 | `templates` | A saved blueprint, without any customer records |
@@ -138,12 +144,13 @@ Evenings are rough guesses at about 2 hours each.
 | 1 (done) | Sign up, sign in, sign out, and a private page that shows your name | Postgres, web, API | 4 |
 | 2 (built, not yet tried by 3 owners) | Type a business, get a CRM, add records and drag them on the board | none | 8 |
 | 3 (done) | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
-| 4 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
-| 5 | Public form and the automations | automation worker | 6 |
-| 6 | Change by typing, undo, templates, own name and logo | none | 5 |
-| 7 | Running on AWS with a public link | none | 5 |
+| 4 (built) | A long description becomes a website and a CRM. The agent checks and fixes itself, and website forms bring in leads | none | 8 |
+| 5 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
+| 6 | The automations | automation worker | 6 |
+| 7 | Change by typing, undo, templates, own name and logo | none | 5 |
+| 8 | Running on AWS with a public link | none | 5 |
 
-About 38 evenings, or 8 weeks at 5 evenings a week.
+About 46 evenings, or 9 weeks at 5 evenings a week.
 
 **Stop and check after milestone 2.** Ask 3 small business owners to make their own CRM without help. If fewer than 2 get something they would use within 5 minutes, fix that before building anything else.
 
@@ -151,8 +158,7 @@ About 38 evenings, or 8 weeks at 5 evenings a week.
 
 1. Own name and logo
 2. "Nothing happened for N days" automation
-3. Public form
-4. Links between objects
+3. Links between objects
 
 Keep the keep-apart tests, undo, live updates and the AWS deploy.
 
@@ -161,13 +167,15 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 - Nothing is copied from Quest-AI. It is a separate project and stays as it is.
 - Layout: `apps/web` (Next.js) and `apps/api`, with Bun workspaces. Bun also runs the API and the tests. Shared packages are added only when two apps need the same code.
 - Sign-in is email and password first. Google comes later, because it needs keys from the owner.
-- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY` (or comma-separated `LLM_API_KEYS` for round-robin rotation with per-key cooldowns on `429`/`401`/`5xx`), `LLM_MODEL`, and the same settings starting `LLM_BACKUP_`.
+- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY` (or comma-separated `LLM_API_KEYS` for round-robin rotation with per-key cooldowns on `429`/`401`/`5xx`), `LLM_MODEL`, and the same settings starting `LLM_BACKUP_`. `DECIDER_API_KEY` turns on the comparison with the description.
 - Postgres uses host port 5452, because 5432, 5433 and 5442 are taken on this Mac.
 - Payments are left out. The first users are free.
 
 ## The AI, checked on 2026-12-19
 
 - **Main: Groq, `openai/gpt-oss-120b`.** In the app, three real CRMs took 2.0 to 3.4 seconds each.
+- **Builds:** four real website and CRM builds took 11 to 23 seconds with the rotation, and 94 to 173 seconds with one key.
+- **Checker: Google, `gemini-decision-2`.** It answers yes or no questions with a score. On 49 sentences we judged by hand, it found all 21 invented ones and no honest ones. The limits were chosen on the same sentences.
 - **Backup: Gemini, `gemini-3.8-flash`.** Good designs, but 43 to 78 seconds each, and some took longer than 90.
 - **Groq's free limit is small.** After 4 CRMs in about 11 seconds it asked for a 15 second wait.
 - **What they do with the text:** Groq says it does not train on it. Google may use text sent on the free plan to improve its products, people may read it, and it says not to send personal information there. The paid plan is different. Sources: [Groq](https://console.groq.com/docs/legal/services-agreement), [Google](https://aistudio.google.com/docs/terms).
