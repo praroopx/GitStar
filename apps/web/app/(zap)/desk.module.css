@@ -30,6 +30,11 @@
   accent-color: var(--primary);
 }
 
+/* White like the owner's picture, also when the device is dark. Without this rule, it follows the device. */
+:root:has(.desk) {
+  color-scheme: light;
+}
+
 /* Kinds of leads have no colour here. Their letters and names tell them apart. */
 .desk.desk :global([class*='kind-']) {
   --k: light-dark(#d6e1ea, #333b47);

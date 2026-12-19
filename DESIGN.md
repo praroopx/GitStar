@@ -13,7 +13,7 @@ Asked for by the owner on 2026-12-19: white and black, like frosted glass.
 5. Every count sits in the same small pale tile. A pale tile in the calendar is a day with leads, and a click shows only those.
 6. Icons always have their name under them.
 7. Blur only where something really passes behind the glass: menus, the lead page, stage names, the bar on a phone.
-8. Dark is the same room at night: black glass, white ink.
+8. Always light, like the picture the owner chose. A dark version is ready: remove the `color-scheme` rule in `desk.module.css` and it follows the device.
 
 Tokens and rules: `desk.module.css`. The window: `desk.tsx`. Clock and calendar: `board/planner.tsx`.
 
