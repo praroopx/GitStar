@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
-import { draftCrm } from './ai.ts'
+import { draftCrm, waitSeconds } from './ai.ts'
 
 // A small local server plays both AIs. Each gets a queue of answers.
 type Answer = { status: number; body: unknown }
@@ -84,4 +84,8 @@ test('it works without a backup', async () => {
   queue.main!.push({ status: 503, body: {} })
   await expect(draftCrm('gym')).rejects.toMatchObject({ reason: 'busy' })
   expect(seen).toHaveLength(1)
+})
+
+test('a wait is at most 60 seconds, and a guess when the AI does not say', () => {
+  expect(['7', '2.5', '3000', null, 'Fri, 19 Dec 2026 10:00:00 GMT', '-1'].map(waitSeconds)).toEqual([7, 2.5, 60, 20, 20, 20])
 })

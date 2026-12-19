@@ -1,0 +1,735 @@
+{
+  "description": "Mera gym hai Indore mein, naam Iron Yard. Subah 5 se 10 aur shaam 4 se 10 khula rehta hai, Sunday band. Do trainer hai, ek ladies ke liye alag.\n\nLog Instagram dekh ke ya dost ke bolne pe aate hai. Pehle 3 din free trial dete hai. Trial ke baad kuch log membership lete hai, kuch bolte hai sochenge, kuch gayab ho jaate hai. Jo sochenge bolte hai unko hum call karna bhool jaate hai, yahi sabse bada nuksaan hai.\n\nMembership 1200 rupaye mahina, 3000 teen mahine ka, aur 10000 saal ka. Personal training alag hai, 4000 mahina, usme pehle trainer se baat karni padti hai aur goal samajhna padta hai, weight loss ya muscle. Renewal ka bhi problem hai, log bhool jaate hai aur hum bhi.\n\nEk aur cheez, aas paas ki 2 company apne staff ke liye bulk membership maangti hai, unse HR se baat hoti hai aur rate alag banta hai.\n\nWebsite pe trial book karne ka form chahiye, naam, phone aur kaunsa time. Personal training ka alag form. Company wale ka bhi. Timing aur rate dikhna chahiye. Jhoothe review mat daalna.",
+  "crm": {
+    "name": "Iron Yard CRM",
+    "objects": [
+      {
+        "name": "Trial Lead",
+        "plural": "Trial Leads",
+        "fields": [
+          {
+            "name": "Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Preferred Time",
+            "type": "choice",
+            "options": [
+              "5-6am",
+              "6-7am",
+              "7-8am",
+              "8-9am",
+              "9-10am",
+              "4-5pm",
+              "5-6pm",
+              "6-7pm",
+              "7-8pm",
+              "8-9pm",
+              "9-10pm"
+            ]
+          },
+          {
+            "name": "Trial Start Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Interested in Membership?",
+            "type": "choice",
+            "options": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          {
+            "name": "Follow-up Called",
+            "type": "checkbox",
+            "options": []
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "Trial Booked",
+          "Trial Completed",
+          "Thinking",
+          "Converted",
+          "Lost"
+        ],
+        "samples": [
+          {
+            "stage": "Trial Booked",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Rohit Kumar"
+              },
+              {
+                "field": "Phone",
+                "value": "9876543210"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "6-7am"
+              },
+              {
+                "field": "Trial Start Date",
+                "value": "2026-12-20"
+              },
+              {
+                "field": "Interested in Membership?",
+                "value": "Yes"
+              }
+            ]
+          },
+          {
+            "stage": "Thinking",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Sima Patel"
+              },
+              {
+                "field": "Phone",
+                "value": "9123456789"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "5-6pm"
+              },
+              {
+                "field": "Trial Start Date",
+                "value": "2026-12-18"
+              },
+              {
+                "field": "Interested in Membership?",
+                "value": "Maybe"
+              }
+            ]
+          },
+          {
+            "stage": "Lost",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Amit Singh"
+              },
+              {
+                "field": "Phone",
+                "value": "9988776655"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "8-9am"
+              },
+              {
+                "field": "Trial Start Date",
+                "value": "2026-12-15"
+              },
+              {
+                "field": "Interested in Membership?",
+                "value": "No"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Member",
+        "plural": "Members",
+        "fields": [
+          {
+            "name": "Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Membership Type",
+            "type": "choice",
+            "options": [
+              "Monthly - 1200",
+              "Quarterly - 3000",
+              "Yearly - 10000"
+            ]
+          },
+          {
+            "name": "Start Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Renewal Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Payment Method",
+            "type": "choice",
+            "options": [
+              "Cash",
+              "Card",
+              "UPI"
+            ]
+          },
+          {
+            "name": "Email",
+            "type": "email",
+            "options": []
+          }
+        ],
+        "stages": [
+          "Active",
+          "Renewal Due",
+          "Renewed",
+          "Cancelled"
+        ],
+        "samples": [
+          {
+            "stage": "Active",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Rohit Kumar"
+              },
+              {
+                "field": "Phone",
+                "value": "9876543210"
+              },
+              {
+                "field": "Membership Type",
+                "value": "Monthly - 1200"
+              },
+              {
+                "field": "Start Date",
+                "value": "2026-01-01"
+              },
+              {
+                "field": "Renewal Date",
+                "value": "2026-12-01"
+              },
+              {
+                "field": "Payment Method",
+                "value": "Card"
+              },
+              {
+                "field": "Email",
+                "value": "rohit@example.com"
+              }
+            ]
+          },
+          {
+            "stage": "Renewal Due",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Neha Sharma"
+              },
+              {
+                "field": "Phone",
+                "value": "9112233445"
+              },
+              {
+                "field": "Membership Type",
+                "value": "Quarterly - 3000"
+              },
+              {
+                "field": "Start Date",
+                "value": "2025-10-01"
+              },
+              {
+                "field": "Renewal Date",
+                "value": "2026-01-01"
+              },
+              {
+                "field": "Payment Method",
+                "value": "UPI"
+              },
+              {
+                "field": "Email",
+                "value": "neha@example.com"
+              }
+            ]
+          },
+          {
+            "stage": "Cancelled",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Vikram Joshi"
+              },
+              {
+                "field": "Phone",
+                "value": "9876501234"
+              },
+              {
+                "field": "Membership Type",
+                "value": "Yearly - 10000"
+              },
+              {
+                "field": "Start Date",
+                "value": "2024-12-20"
+              },
+              {
+                "field": "Renewal Date",
+                "value": "2025-12-20"
+              },
+              {
+                "field": "Payment Method",
+                "value": "Cash"
+              },
+              {
+                "field": "Email",
+                "value": "vikram@example.com"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Personal Training Lead",
+        "plural": "Personal Training Leads",
+        "fields": [
+          {
+            "name": "Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Goal",
+            "type": "choice",
+            "options": [
+              "Weight Loss",
+              "Muscle Gain",
+              "General Fitness"
+            ]
+          },
+          {
+            "name": "Preferred Trainer",
+            "type": "choice",
+            "options": [
+              "Trainer A (Ladies)",
+              "Trainer B (General)"
+            ]
+          },
+          {
+            "name": "Preferred Time",
+            "type": "choice",
+            "options": [
+              "5-6am",
+              "6-7am",
+              "7-8am",
+              "8-9am",
+              "9-10am",
+              "4-5pm",
+              "5-6pm",
+              "6-7pm",
+              "7-8pm",
+              "8-9pm",
+              "9-10pm"
+            ]
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "Contacted",
+          "Consultation Completed",
+          "Converted",
+          "Lost"
+        ],
+        "samples": [
+          {
+            "stage": "Contacted",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Priya Mehta"
+              },
+              {
+                "field": "Phone",
+                "value": "9876501122"
+              },
+              {
+                "field": "Goal",
+                "value": "Weight Loss"
+              },
+              {
+                "field": "Preferred Trainer",
+                "value": "Trainer A (Ladies)"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "6-7am"
+              }
+            ]
+          },
+          {
+            "stage": "Consultation Completed",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Rahul Verma"
+              },
+              {
+                "field": "Phone",
+                "value": "9123456780"
+              },
+              {
+                "field": "Goal",
+                "value": "Muscle Gain"
+              },
+              {
+                "field": "Preferred Trainer",
+                "value": "Trainer B (General)"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "5-6pm"
+              }
+            ]
+          },
+          {
+            "stage": "Lost",
+            "values": [
+              {
+                "field": "Name",
+                "value": "Anita Rao"
+              },
+              {
+                "field": "Phone",
+                "value": "9988776650"
+              },
+              {
+                "field": "Goal",
+                "value": "General Fitness"
+              },
+              {
+                "field": "Preferred Trainer",
+                "value": "Trainer B (General)"
+              },
+              {
+                "field": "Preferred Time",
+                "value": "8-9pm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Corporate Bulk Lead",
+        "plural": "Corporate Bulk Leads",
+        "fields": [
+          {
+            "name": "Company Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "HR Contact",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Email",
+            "type": "email",
+            "options": []
+          },
+          {
+            "name": "Number of Employees",
+            "type": "number",
+            "options": []
+          },
+          {
+            "name": "Custom Rate",
+            "type": "money",
+            "options": []
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "HR Contacted",
+          "Proposal Sent",
+          "Thinking",
+          "Converted",
+          "Lost"
+        ],
+        "samples": [
+          {
+            "stage": "HR Contacted",
+            "values": [
+              {
+                "field": "Company Name",
+                "value": "Tech Solutions Ltd"
+              },
+              {
+                "field": "HR Contact",
+                "value": "Amit Sharma"
+              },
+              {
+                "field": "Phone",
+                "value": "9876501111"
+              },
+              {
+                "field": "Email",
+                "value": "amit@techsolutions.com"
+              },
+              {
+                "field": "Number of Employees",
+                "value": "50"
+              },
+              {
+                "field": "Custom Rate",
+                "value": "8000"
+              }
+            ]
+          },
+          {
+            "stage": "Thinking",
+            "values": [
+              {
+                "field": "Company Name",
+                "value": "HealthCorp"
+              },
+              {
+                "field": "HR Contact",
+                "value": "Sunita Rao"
+              },
+              {
+                "field": "Phone",
+                "value": "9123409876"
+              },
+              {
+                "field": "Email",
+                "value": "sunita@healthcorp.com"
+              },
+              {
+                "field": "Number of Employees",
+                "value": "200"
+              },
+              {
+                "field": "Custom Rate",
+                "value": "15000"
+              }
+            ]
+          },
+          {
+            "stage": "Lost",
+            "values": [
+              {
+                "field": "Company Name",
+                "value": "EduSoft"
+              },
+              {
+                "field": "HR Contact",
+                "value": "Rohan Patel"
+              },
+              {
+                "field": "Phone",
+                "value": "9988771122"
+              },
+              {
+                "field": "Email",
+                "value": "rohan@edusoft.com"
+              },
+              {
+                "field": "Number of Employees",
+                "value": "30"
+              },
+              {
+                "field": "Custom Rate",
+                "value": "5000"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "site": {
+    "title": "Iron Yard",
+    "colour": "#2C3E50",
+    "style": "bold",
+    "sections": [
+      {
+        "kind": "hero",
+        "heading": "Iron Yard Gym - Indore",
+        "text": "Indore mein gym. Subah 5 se 10 aur shaam 4 se 10 khula rehta hai. Sunday band. Naye aane wale ko 3‑din free trial milta hai.",
+        "items": [],
+        "form": null
+      },
+      {
+        "kind": "cards",
+        "heading": "Our Offerings",
+        "text": "",
+        "items": [
+          {
+            "title": "Membership",
+            "text": "Monthly 1200 ₹, Quarterly 3000 ₹, Yearly 10000 ₹."
+          },
+          {
+            "title": "Personal Training",
+            "text": "4000 ₹ per month, tailored plans with a trainer."
+          },
+          {
+            "title": "Corporate Bulk",
+            "text": "Special rates for companies. Talk to HR for details."
+          },
+          {
+            "title": "Free Trial",
+            "text": "3‑day free trial for new visitors."
+          }
+        ],
+        "form": null
+      },
+      {
+        "kind": "steps",
+        "heading": "How It Works",
+        "text": "",
+        "items": [
+          {
+            "title": "Book Trial",
+            "text": "Choose a preferred time and we’ll reserve your spot."
+          },
+          {
+            "title": "Attend Trial",
+            "text": "Come during your chosen slot and use the facilities."
+          },
+          {
+            "title": "Choose Membership",
+            "text": "After the trial decide on a monthly, quarterly or yearly plan."
+          },
+          {
+            "title": "Start Training",
+            "text": "If you want personal training, we’ll discuss goals and schedule."
+          }
+        ],
+        "form": null
+      },
+      {
+        "kind": "prices",
+        "heading": "Pricing",
+        "text": "",
+        "items": [
+          {
+            "title": "Monthly Membership",
+            "text": "1200 ₹"
+          },
+          {
+            "title": "Quarterly Membership",
+            "text": "3000 ₹"
+          },
+          {
+            "title": "Yearly Membership",
+            "text": "10000 ₹"
+          },
+          {
+            "title": "Personal Training per month",
+            "text": "4000 ₹"
+          },
+          {
+            "title": "Corporate Bulk (custom)",
+            "text": "Contact for rates"
+          }
+        ],
+        "form": null
+      },
+      {
+        "kind": "questions",
+        "heading": "Frequently Asked Questions",
+        "text": "",
+        "items": [
+          {
+            "title": "What are the opening hours?",
+            "text": "Subah 5 se 10 aur shaam 4 se 10 khula rehta hai. Sunday band."
+          },
+          {
+            "title": "Do you offer a free trial?",
+            "text": "Yes, a 3‑day free trial for new visitors."
+          },
+          {
+            "title": "How many trainers are there?",
+            "text": "Two trainers, one dedicated to ladies."
+          },
+          {
+            "title": "How can I book a trial?",
+            "text": "Use the trial booking form below."
+          }
+        ],
+        "form": null
+      },
+      {
+        "kind": "form",
+        "heading": "Free Trial Booking",
+        "text": "Book your free 3‑day trial.",
+        "items": [],
+        "form": {
+          "recordType": "Trial Lead",
+          "stage": "New Lead",
+          "fields": [
+            "Name",
+            "Phone",
+            "Preferred Time"
+          ],
+          "button": "Book Trial"
+        }
+      },
+      {
+        "kind": "form",
+        "heading": "Personal Training Request",
+        "text": "Apply for personal training.",
+        "items": [],
+        "form": {
+          "recordType": "Personal Training Lead",
+          "stage": "New Lead",
+          "fields": [
+            "Name",
+            "Phone",
+            "Goal",
+            "Preferred Trainer",
+            "Preferred Time"
+          ],
+          "button": "Request Training"
+        }
+      },
+      {
+        "kind": "form",
+        "heading": "Corporate Bulk Membership Request",
+        "text": "Request bulk membership for your company.",
+        "items": [],
+        "form": {
+          "recordType": "Corporate Bulk Lead",
+          "stage": "New Lead",
+          "fields": [
+            "Company Name",
+            "Phone",
+            "HR Contact",
+            "Email",
+            "Number of Employees",
+            "Custom Rate"
+          ],
+          "button": "Request Bulk"
+        }
+      }
+    ]
+  }
+}

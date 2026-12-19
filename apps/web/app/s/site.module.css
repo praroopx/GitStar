@@ -1,0 +1,1493 @@
+/* The public websites. Three styles share the markup in site.tsx; this file first clears what
+   globals.css gives bare elements, then sets what all three need, then each style on its own.
+   Sizes follow the width of .site, not of the window, so a preview in a small box looks right too. */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+html:has(.page) {
+  color-scheme: light;
+  background: #fff;
+  scroll-padding-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.page) {
+    scroll-behavior: smooth;
+  }
+}
+
+.missing {
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  padding: 2rem clamp(1.25rem, 8vw, 8rem);
+  color: #1b1b1b;
+}
+
+.missing h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+/* Shared */
+.site {
+  container: site / inline-size;
+  color-scheme: light;
+  color: var(--fg);
+  background: var(--paper);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-align: start;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+
+  --fg: var(--ink);
+  --quiet: var(--soft);
+  --mark: var(--accent);
+  --rule: var(--line);
+  --go: var(--button);
+  --on-go: #fff;
+  --wrong: var(--bad);
+  --track: -0.03em;
+  --extra: 0;
+  --gap: clamp(1.25rem, 5cqi, 4.5rem);
+}
+
+.tall {
+  --track: 0em;
+  --extra: 0.28;
+}
+
+.site ::selection {
+  color: var(--onField);
+  background: var(--field);
+}
+
+.site :where(h1, h2, h3, p, ul, ol, li, form, fieldset, legend, label, details, summary) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  list-style: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.site :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.site p {
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.site a {
+  color: inherit;
+}
+
+.site :focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.paper {
+  background: var(--paper);
+}
+
+.tint {
+  background: var(--tint);
+}
+
+.colour {
+  --fg: var(--onField);
+  --back: var(--field);
+  --go: var(--onField);
+  --on-go: var(--field);
+}
+
+.dark {
+  --fg: #fff;
+  --back: var(--ink);
+  --go: var(--accentOnInk);
+  --on-go: var(--ink);
+}
+
+.colour,
+.dark {
+  color: var(--fg);
+  background: var(--back);
+  --quiet: var(--fg);
+  --mark: var(--fg);
+  --rule: var(--fg);
+  --wrong: var(--fg);
+}
+
+.dark {
+  --quiet: var(--softOnInk);
+  --mark: var(--accentOnInk);
+}
+
+.inner {
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: var(--gap);
+}
+
+.fit,
+.intro {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.body,
+.pitch {
+  min-width: 0;
+}
+
+.body > * + * {
+  margin-top: 2.5rem;
+}
+
+.lede {
+  max-width: 34em;
+}
+
+.statement {
+  max-width: 26em;
+}
+
+.prose {
+  max-width: 36em;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.75rem;
+}
+
+.site .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  max-width: 100%;
+  padding: 0.75rem 1.75rem;
+  border: 0;
+  border-radius: var(--corner, 0);
+  color: var(--on-go);
+  background: var(--go);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  opacity: 1;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s;
+}
+
+.site .button:active {
+  transform: scale(0.97);
+}
+
+.site .button[aria-disabled] {
+  cursor: progress;
+}
+
+.way {
+  padding-block: 0.6rem;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) {
+  .site .button:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--go), inset 0 0 0 4px var(--on-go);
+  }
+
+  .way:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .sheet :is(input, select):hover,
+  .choices label:hover span {
+    border-color: var(--ink);
+  }
+
+  .choices input:not(:checked):hover + span {
+    background: var(--tint);
+  }
+}
+
+/* Forms */
+.site .sheet {
+  display: grid;
+  gap: 1.75rem;
+  position: relative;
+}
+
+.fields {
+  display: grid;
+  gap: 1.35rem 1.25rem;
+}
+
+.site .label {
+  display: block;
+  padding: 0;
+  margin-bottom: 0.45rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.required {
+  color: var(--wrong);
+}
+
+.sheet :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 3.125rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--input-corner, 0);
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  /* Below 16px a phone zooms in on focus. */
+  font-size: max(1rem, 1em);
+  accent-color: var(--button);
+}
+
+.sheet select {
+  appearance: none;
+  padding-inline-end: 2.75rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23333' stroke-width='1.75'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center;
+}
+
+.sheet select:dir(rtl) {
+  background-position: left 1rem center;
+}
+
+.sheet input[type='date'] {
+  appearance: none;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.choices label {
+  position: relative;
+  display: block;
+}
+
+.sheet .choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choices span {
+  display: grid;
+  place-items: center;
+  min-width: 3.125rem;
+  min-height: 3.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--input-corner, 0);
+  color: var(--ink);
+  background: #fff;
+  line-height: 1.3;
+  text-align: center;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.choices input:checked + span {
+  color: #fff;
+  background: var(--button);
+  border-color: var(--button);
+  font-weight: 600;
+}
+
+.choices input:focus-visible + span {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.site .tick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+}
+
+.sheet .tick input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+}
+
+/* Colour alone is not enough, so a wrong field also gets a thicker border and words. */
+.sheet [aria-invalid]:is(input, select),
+.sheet fieldset[aria-invalid] .choices span {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+
+.error,
+.problem {
+  color: var(--wrong);
+  font-weight: 600;
+}
+
+.error {
+  margin-top: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+.note {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.site .sheet .button {
+  justify-self: stretch;
+}
+
+.site .sheet .button:disabled {
+  cursor: default;
+}
+
+.site .thanks {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--fg);
+}
+
+.thanks:focus-visible {
+  outline-offset: 1rem;
+}
+
+@container site (min-width: 34rem) {
+  .site .sheet .button {
+    justify-self: start;
+  }
+
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fields[data-odd] > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Calm: rounded rooms of soft colour, light type, and a lot of air. */
+.calm {
+  --corner: 0.9rem;
+  --input-corner: 0.75rem;
+  --room: clamp(1.25rem, 2.4cqi, 2rem);
+  font-family: var(--albert), var(--anek-hindi), system-ui, sans-serif;
+}
+
+.calm :is(h1, h2) {
+  font-weight: 400;
+  letter-spacing: var(--track);
+  line-height: calc(1.04 + var(--extra));
+}
+
+.calm h1 {
+  font-size: clamp(2.25rem, min(calc(165cqi / var(--word)), calc(33rem / var(--root))), 6rem);
+}
+
+.calm h2 {
+  font-size: clamp(1.75rem, min(calc(165cqi / var(--word)), calc(15rem / var(--root))), 3rem);
+  line-height: calc(1.1 + var(--extra));
+}
+
+.calm .hero {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.calm .sign {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(2.5rem, 7cqi, 6rem);
+  padding: clamp(1.5rem, 4.5cqi, 4rem);
+  border-radius: var(--room);
+  background: var(--tint);
+}
+
+.calm .hero .name {
+  font-weight: 600;
+}
+
+.calm .pitch {
+  display: grid;
+  gap: 2rem;
+}
+
+.calm .pitch .lede {
+  font-size: clamp(1.25rem, 2cqi, 1.5rem);
+  line-height: 1.45;
+}
+
+.calm .hero .facts {
+  display: grid;
+  padding: clamp(1.5rem, 3.5cqi, 3rem);
+  border-radius: var(--room);
+  --fg: var(--onField);
+  color: var(--fg);
+  background: var(--field);
+}
+
+.calm .facts li {
+  padding-block: 1.25rem 2rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.calm .facts li:first-child {
+  padding-top: 0;
+  border: 0;
+}
+
+.calm .facts li:last-child {
+  padding-bottom: 0;
+}
+
+.calm .facts h3 {
+  margin-bottom: 0.4rem;
+  font-size: 1.375rem;
+}
+
+.calm .hero .facts h3 {
+  font-size: clamp(1.5rem, 2.5cqi, 2rem);
+  letter-spacing: calc(var(--track) / 1.5);
+  line-height: calc(1.15 + var(--extra));
+}
+
+.calm .section {
+  padding-block: clamp(3.5rem, 7cqi, 6.5rem);
+}
+
+.calm .paper + .paper {
+  padding-top: clamp(0rem, 1cqi, 1rem);
+}
+
+.calm .section .lede {
+  margin-top: 1rem;
+  color: var(--quiet);
+}
+
+.calm .inner {
+  display: grid;
+  gap: 2.25rem var(--gap);
+}
+
+.calm .tint {
+  background: none;
+}
+
+.calm .tint .inner {
+  max-width: none;
+  margin-inline: 0.75rem;
+  /* Lines the text up with the sections that have no panel. */
+  padding: clamp(2.5rem, 6cqi, 5.5rem) max(1.25rem, var(--gap) - 0.75rem + max(0px, (100cqi - 78rem) / 2));
+  border-radius: var(--room);
+  background: var(--tint);
+}
+
+.calm .section.tint {
+  padding-block: 0;
+}
+
+.calm .statement {
+  font-size: clamp(1.375rem, 2.6cqi, 2rem);
+  line-height: 1.4;
+  letter-spacing: calc(var(--track) / 3);
+}
+
+.calm .prose {
+  font-size: 1.1875rem;
+  line-height: 1.65;
+}
+
+.calm .cardsList {
+  display: grid;
+  gap: 2.25rem var(--gap);
+}
+
+.calm .cardsList h3 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: calc(1.25 + var(--extra));
+}
+
+.calm .cardsList p {
+  margin-top: 0.5rem;
+  color: var(--quiet);
+}
+
+.calm .cardsList li:first-child {
+  padding: clamp(1.5rem, 3.5cqi, 2.75rem);
+  border-radius: var(--room);
+  color: var(--onField);
+  background: var(--field);
+}
+
+.calm .cardsList li:first-child h3 {
+  font-size: clamp(1.5rem, 3cqi, 2.125rem);
+  font-weight: 400;
+  letter-spacing: calc(var(--track) / 1.5);
+}
+
+.calm .cardsList li:first-child p {
+  max-width: 34em;
+  color: inherit;
+  font-size: 1.125rem;
+}
+
+.calm .stepsList {
+  counter-reset: step;
+}
+
+.calm .stepsList li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  padding-bottom: 2.5rem;
+  position: relative;
+}
+
+.calm .stepsList li::before {
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+  color: var(--mark);
+  background: var(--tint);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The line that joins one step to the next. */
+.calm .stepsList li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 2.75rem auto 0.5rem 1.0625rem;
+  width: 2px;
+  background: var(--rule);
+}
+
+.calm .stepsList li:dir(rtl)::after {
+  inset-inline: 1.0625rem auto;
+}
+
+.calm .stepsList li:last-child {
+  padding-bottom: 0;
+}
+
+.calm .stepsList h3 {
+  padding-top: 0.15rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.calm .stepsList p {
+  grid-column: 2;
+  max-width: 34em;
+  color: var(--quiet);
+}
+
+.calm .pricesList li {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.calm .pricesList li:first-child {
+  border: 0;
+  padding-top: 0;
+}
+
+.calm .pricesList li:last-child {
+  padding-bottom: 0;
+}
+
+.calm .pricesList h3 {
+  font-size: 1.25rem;
+}
+
+.calm .amount {
+  font-size: clamp(2rem, 4.5cqi, 3rem);
+  letter-spacing: var(--track);
+  line-height: 1.1;
+}
+
+.calm .questionsList li {
+  border-top: 1px solid var(--rule);
+}
+
+.calm .questionsList li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.calm :is(summary, .questionsList li > h3) {
+  padding-block: 1.25rem;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.calm summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1.5rem;
+  cursor: pointer;
+}
+
+.calm summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A plus drawn from two lines. One of them turns flat when the answer is open. */
+.calm summary::after {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.calm details[open] summary::after {
+  background-size: 100% 2px, 0 0;
+  transform: rotate(180deg);
+}
+
+.calm details p {
+  max-width: 36em;
+  padding-bottom: 1.5rem;
+  color: var(--quiet);
+}
+
+.calm .thanks h3 {
+  font-size: 2rem;
+  letter-spacing: var(--track);
+}
+
+.calm .footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 2rem;
+  padding: 2.5rem calc(var(--gap) + max(0px, (100cqi - 78rem) / 2)) 3rem;
+}
+
+.calm .footer .name {
+  font-size: 1.25rem;
+}
+
+@container site (min-width: 56rem) {
+  .calm .withItems {
+    min-height: min(88vh, 48rem);
+    grid-template-columns: 1.85fr 1fr;
+  }
+
+  .calm .pitch {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .calm .withItems .pitch {
+    grid-template-columns: none;
+  }
+
+  .calm .inner {
+    grid-template-columns: 4fr 7fr;
+  }
+
+  /* The heading stays in sight while a long form is filled in. */
+  .calm .form .intro,
+  .bold .form .intro,
+  .classic .form .intro {
+    position: sticky;
+    top: 3rem;
+    align-self: start;
+  }
+
+  .calm .cardsList {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .calm .cardsList[data-odd] li:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .calm .pricesList li {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+  }
+
+  .calm .pricesList li > p:last-child:not(.amount) {
+    max-width: 26em;
+  }
+
+  .calm .pricesList .amount {
+    text-align: end;
+  }
+
+  .calm .pricesList .amount + p {
+    grid-column: 2;
+    text-align: end;
+  }
+}
+
+/* Bold: a street poster. Narrow heavy letters, hard edges, full bands of colour. */
+.bold {
+  background: var(--ink);
+  font-family: var(--anek), var(--anek-hindi), system-ui, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  --track: -0.015em;
+}
+
+.bold.tall {
+  --track: 0em;
+  --extra: 0.4;
+}
+
+.bold :is(h1, h2, .amount, .footer .name) {
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: var(--track);
+  line-height: calc(0.88 + var(--extra));
+}
+
+.bold h1 {
+  font-size: clamp(3rem, min(calc(215cqi / var(--word)), calc(66rem / var(--root))), 12.5rem);
+}
+
+.bold h2 {
+  font-size: clamp(2.5rem, min(calc(215cqi / var(--word)), calc(30rem / var(--root))), 6.5rem);
+  line-height: calc(0.92 + var(--extra));
+}
+
+.bold h3 {
+  font-size: clamp(1.625rem, 3.4cqi, 2.5rem);
+  font-stretch: 85%;
+  font-weight: 700;
+  line-height: calc(1.05 + var(--extra));
+}
+
+.bold .inner {
+  max-width: 92rem;
+}
+
+.bold .hero {
+  --fg: var(--onField);
+  --go: var(--onField);
+  --on-go: var(--field);
+  display: grid;
+  align-content: space-between;
+  gap: clamp(2.5rem, 6cqi, 5rem);
+  padding: clamp(1.5rem, 4cqi, 3.5rem) var(--gap) clamp(1.75rem, 3cqi, 2.5rem);
+  color: var(--fg);
+  background: var(--field);
+}
+
+.bold .sign {
+  display: grid;
+  gap: clamp(1.75rem, 4cqi, 3.25rem);
+}
+
+.bold .hero .name {
+  padding-bottom: 0.75rem;
+  border-bottom: 4px solid;
+  font-stretch: 85%;
+  font-weight: 700;
+  font-size: 1.375rem;
+}
+
+.bold .pitch {
+  display: grid;
+  gap: 1.75rem var(--gap);
+}
+
+.bold .pitch .lede {
+  font-size: clamp(1.375rem, 2.6cqi, 2rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.bold .button {
+  min-height: 4rem;
+  padding-inline: 2.25rem;
+  font-size: 1.375rem;
+  font-stretch: 85%;
+  font-weight: 700;
+}
+
+.bold .facts {
+  display: grid;
+  gap: 1.5rem var(--gap);
+  padding-top: 1.25rem;
+  border-top: 4px solid;
+}
+
+.bold .section {
+  padding-block: clamp(3.5rem, 8cqi, 7.5rem);
+}
+
+/* Two white sections in a row need an edge between them. */
+.bold .paper + .paper {
+  padding-top: 0;
+}
+
+.bold .paper + .paper .inner::before {
+  content: '';
+  border-top: 4px solid var(--fg);
+  margin-bottom: clamp(1.5rem, 4cqi, 3.5rem);
+}
+
+.bold .inner {
+  display: grid;
+}
+
+.bold .section .lede {
+  margin-top: 1.25rem;
+  font-size: 1.375rem;
+  line-height: 1.35;
+}
+
+.bold .body {
+  margin-top: clamp(2rem, 4.5cqi, 4rem);
+}
+
+.bold .statement {
+  max-width: 22em;
+  font-size: clamp(1.75rem, 4.2cqi, 3.5rem);
+  font-stretch: 85%;
+  font-weight: 600;
+  line-height: calc(1.1 + var(--extra) / 2);
+}
+
+.bold .prose {
+  font-size: 1.375rem;
+  line-height: 1.5;
+}
+
+.bold .cardsList li {
+  display: grid;
+  gap: 0.5rem var(--gap);
+  padding-block: 1.5rem;
+  border-top: 4px solid var(--fg);
+}
+
+.bold .cardsList li:last-child {
+  border-bottom: 4px solid var(--fg);
+}
+
+.bold .cardsList h3 {
+  font-size: clamp(2rem, 5cqi, 4rem);
+  font-stretch: 75%;
+  line-height: calc(0.95 + var(--extra));
+}
+
+.bold .stepsList {
+  display: grid;
+  gap: clamp(1.75rem, 3cqi, 2.5rem);
+  counter-reset: step;
+}
+
+.bold .stepsList li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1.25rem;
+}
+
+.bold .stepsList li::before {
+  content: counter(step);
+  grid-row: span 2;
+  min-width: 0.6em;
+  font-size: clamp(5rem, 9cqi, 8rem);
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+.bold .stepsList h3 {
+  align-self: end;
+}
+
+.bold .stepsList p {
+  grid-column: 2;
+  max-width: 28em;
+}
+
+.bold .pricesList {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.bold .pricesList li {
+  padding-top: 1rem;
+  border-top: 4px solid;
+}
+
+.bold .amount {
+  margin-top: 0.75rem;
+  font-size: clamp(4rem, 10cqi, 8rem);
+  white-space: normal;
+}
+
+.bold .amount + p {
+  margin-top: 0.5rem;
+}
+
+.bold .questionsList li {
+  display: grid;
+  gap: 0.6rem var(--gap);
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.bold .questionsList p {
+  max-width: 34em;
+}
+
+.bold .sheet :is(input, select),
+.bold .choices span {
+  min-height: 3.75rem;
+  border-width: 2px;
+  border-color: var(--ink);
+}
+
+.bold .sheet [aria-invalid]:is(input, select) {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 3px var(--bad);
+}
+
+.bold .colour .choices input:checked + span,
+.bold .dark .choices input:checked + span {
+  color: #fff;
+  background: var(--ink);
+  border-color: var(--fg);
+}
+
+.bold .label {
+  font-weight: 700;
+}
+
+.site.bold .sheet .button {
+  justify-self: stretch;
+}
+
+.bold .thanks h3 {
+  font-size: clamp(3rem, 9cqi, 6rem);
+  font-stretch: 75%;
+  font-weight: 800;
+}
+
+.bold .thanks p {
+  font-size: 1.375rem;
+}
+
+.bold .footer {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(2.5rem, 5cqi, 4.5rem) var(--gap);
+  color: #fff;
+  background: var(--ink);
+  --fg: #fff;
+}
+
+.bold .footer .name {
+  font-size: clamp(2.25rem, min(calc(250cqi / var(--root) / var(--root)), calc(215cqi / var(--word))), 16rem);
+}
+
+.bold .dark + .footer {
+  --fg: var(--onField);
+  color: var(--fg);
+  background: var(--field);
+}
+
+@container site (min-width: 56rem) {
+  .bold .withItems {
+    min-height: min(92vh, 56rem);
+  }
+
+  .bold .pitch {
+    grid-template-columns: 1fr fit-content(58%);
+    align-items: end;
+  }
+
+  .bold .ways {
+    justify-content: end;
+  }
+
+  .bold .facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .bold .cardsList li {
+    grid-template-columns: 7fr 5fr;
+    align-items: baseline;
+  }
+
+  .bold .text .body {
+    margin-inline-start: 33%;
+  }
+
+  .bold .form .inner {
+    grid-template-columns: 5fr 7fr;
+    gap: var(--gap);
+  }
+
+  .bold .form .inner::before {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .bold .form .body {
+    margin-top: 0;
+  }
+
+  .bold .questionsList li {
+    grid-template-columns: 5fr 7fr;
+    align-items: baseline;
+  }
+
+  .bold .stepsList li {
+    margin-inline-start: calc(var(--i) / var(--n) * 55%);
+  }
+
+  .bold .pricesList[data-count='2'] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bold .pricesList[data-count='3'] {
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 2rem;
+  }
+
+  .bold .pricesList[data-count='3'] .amount {
+    font-size: clamp(4rem, 8cqi, 6.5rem);
+  }
+
+  .bold .pricesList:is([data-count='4'], [data-count='5']) li {
+    display: grid;
+    grid-template-columns: 5fr 4fr 3fr;
+    align-items: baseline;
+    gap: 0 2rem;
+  }
+
+  .bold .pricesList:is([data-count='4'], [data-count='5']) h3 + p:not(.amount) {
+    grid-column: 2 / -1;
+  }
+
+  .bold .pricesList:is([data-count='4'], [data-count='5']) {
+    gap: 1.25rem;
+  }
+
+  .bold .pricesList:is([data-count='4'], [data-count='5']) .amount {
+    margin: 0;
+    font-size: 4rem;
+  }
+}
+
+/* Classic: a painted shop sign over printed stationery. */
+.classic {
+  font-family: var(--source), var(--martel), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  --track: -0.02em;
+}
+
+.classic.tall {
+  --track: 0em;
+}
+
+.classic :is(h1, h2, h3, .name, .amount, .button, .stepsList li::before) {
+  font-family: var(--besley), var(--martel), Georgia, serif;
+}
+
+.classic :is(h1, h2) {
+  font-weight: 600;
+  letter-spacing: var(--track);
+  line-height: calc(1.08 + var(--extra));
+}
+
+.classic h1 {
+  font-size: clamp(2rem, min(calc(145cqi / var(--word)), calc(23rem / var(--root))), 5rem);
+}
+
+.classic h2 {
+  font-size: clamp(1.625rem, min(calc(145cqi / var(--word)), calc(12rem / var(--root))), 2.5rem);
+  line-height: calc(1.15 + var(--extra));
+}
+
+.classic h3 {
+  font-weight: 600;
+  font-size: 1.1875rem;
+  line-height: calc(1.3 + var(--extra));
+}
+
+.classic .hero {
+  --edge-space: clamp(0.75rem, 2.5cqi, 2rem);
+  padding: var(--edge-space) var(--edge-space) 0;
+}
+
+/* The line just inside the edge is what sign painters put around a shop's name. */
+.classic .sign {
+  --fg: var(--onField);
+  --go: var(--onField);
+  --on-go: var(--field);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 1.75rem;
+  padding: clamp(3rem, 7cqi, 6rem) clamp(1.75rem, 6cqi, 6rem);
+  color: var(--fg);
+  background: var(--field);
+  outline: 2px solid;
+  outline-offset: -0.75rem;
+  text-align: center;
+}
+
+.classic .sign .fit {
+  width: 100%;
+}
+
+.classic :is(.sign, .pitch, .footer) > * {
+  max-width: 100%;
+}
+
+.classic .pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 2rem;
+}
+
+.classic .pitch .lede {
+  font-size: 1.3125rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.classic .ways {
+  justify-content: center;
+}
+
+.classic .button {
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.classic .hero .name {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.classic .facts {
+  display: grid;
+  max-width: 74rem;
+  margin-inline: auto;
+  /* Starts where the text of the sections below starts. */
+  padding-inline: calc(var(--gap) - var(--edge-space) + min(var(--edge-space), max(0px, (100cqi - 74rem) / 2)));
+}
+
+.classic .facts li {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.classic .section {
+  padding-top: clamp(3.5rem, 7cqi, 6rem);
+}
+
+.classic .inner {
+  max-width: 74rem;
+}
+
+/* A thick and a thin line, as over a printed column. */
+.classic .intro::before {
+  content: '';
+  display: block;
+  height: 6px;
+  margin-bottom: 1.25rem;
+  border-top: 3px solid var(--mark);
+  border-bottom: 1px solid var(--mark);
+}
+
+.classic .section .lede {
+  margin-top: 0.75rem;
+  color: var(--quiet);
+}
+
+.classic .body {
+  margin-top: 2rem;
+}
+
+.classic .statement {
+  max-width: 30em;
+  font-size: clamp(1.3125rem, 2.3cqi, 1.75rem);
+  line-height: 1.5;
+}
+
+.classic .prose {
+  max-width: none;
+}
+
+.classic .cardsList li,
+.classic .questionsList li {
+  padding-block: 0 1.75rem;
+}
+
+.classic :is(.cardsList, .questionsList, .stepsList) p {
+  margin-top: 0.25rem;
+}
+
+.classic .stepsList {
+  counter-reset: step;
+}
+
+.classic .stepsList li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 1.75rem;
+  padding-inline-start: 4rem;
+}
+
+.classic .stepsList li::before {
+  content: counter(step);
+  position: absolute;
+  inset-block-start: 0.1rem;
+  inset-inline-start: 0;
+  color: var(--mark);
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 0.8;
+}
+
+.classic .pricesList li {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding-block: 0.7rem;
+}
+
+.classic .amount {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.classic .pricesList .amount + p {
+  color: var(--quiet);
+}
+
+.classic .sheet {
+  padding: clamp(1.5rem, 4cqi, 3rem);
+  border: 1px solid var(--ink);
+  outline: 3px solid var(--mark);
+  outline-offset: 4px;
+  background: #fff;
+}
+
+.classic .sheet :is(input:not([type='checkbox']), select) {
+  border-width: 0 0 1.5px;
+  background-color: var(--tint);
+}
+
+.classic .thanks {
+  padding: clamp(1.5rem, 4cqi, 3rem);
+  border: 1px solid var(--ink);
+  background: #fff;
+}
+
+.classic .thanks h3 {
+  font-size: 2rem;
+}
+
+.classic .footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.5rem;
+  margin: clamp(4rem, 8cqi, 7rem) clamp(0.75rem, 2.5cqi, 2rem) clamp(0.75rem, 2.5cqi, 2rem);
+  padding: 2rem 1.5rem;
+  border-top: 3px solid var(--mark);
+  text-align: center;
+}
+
+.classic .footer .name {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+@container site (min-width: 44rem) {
+  /* Dots lead the eye from the name to the price, as on a menu. */
+  .classic .pricesList li:has(.amount) {
+    grid-template-columns: minmax(0, max-content) minmax(2rem, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0.6rem;
+  }
+
+  .classic .pricesList li:has(.amount)::after {
+    content: '';
+    grid-row: 1;
+    grid-column: 2;
+    height: 0.3em;
+    background: radial-gradient(circle closest-side, var(--quiet) 92%, transparent) 0 100% / 0.45rem 0.18rem repeat-x;
+  }
+
+  .classic .pricesList .amount {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .classic .pricesList .amount + p {
+    grid-column: 1 / -1;
+    text-align: end;
+  }
+
+  .classic .hero .facts:not([data-count='5']) {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .classic .hero .facts:not([data-count='5']) li {
+    padding: 1.5rem 1.75rem;
+    border: 0;
+    border-inline-start: 1px solid var(--rule);
+  }
+
+  .classic .hero .facts:not([data-count='5']) li:first-child {
+    padding-inline-start: 0;
+    border: 0;
+  }
+}
+
+@container site (min-width: 56rem) {
+  .classic .prose,
+  .classic :is(.cardsList, .questionsList, .stepsList):not([data-count='1']) {
+    columns: 2;
+    column-gap: 4rem;
+    column-rule: 1px solid var(--rule);
+  }
+
+  .classic :is(.cardsList, .questionsList, .stepsList) li {
+    break-inside: avoid;
+  }
+
+  .classic :is(.form, .prices) .inner {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    gap: 4rem;
+  }
+
+  .classic :is(.form, .prices) .body {
+    margin-top: 6px;
+  }
+}
+
+/* Movement. Nothing starts invisible, so a page without animation is complete. */
+@media (prefers-reduced-motion: no-preference) {
+  .calm .sign,
+  .calm .hero .facts {
+    animation: settle 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .calm .hero .facts {
+    animation-duration: 1.2s;
+  }
+
+  .bold h1 {
+    animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .classic .sign {
+    animation: frame 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .thanks {
+    animation: settle 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @supports (animation-timeline: view()) {
+    .bold .stepsList li {
+      animation: slide linear;
+      animation-timeline: view();
+      animation-range: cover 0% cover 20%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site ::before,
+  .site ::after {
+    transition: none !important;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(0.25em);
+    clip-path: inset(0 0 45% 0);
+  }
+}
+
+@keyframes frame {
+  from {
+    outline-offset: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(2.5rem);
+  }
+}
