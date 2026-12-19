@@ -2,7 +2,7 @@
 
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import type { CrmObject, CrmRecord, Field, Teammate, Value } from '../../../api/src/blueprint'
-import { type Problem, send } from './api'
+import { type Problem, send } from '../api'
 
 type Props = {
   crm: string

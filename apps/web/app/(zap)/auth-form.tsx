@@ -1,7 +1,7 @@
 'use client'
 
 import { type SubmitEvent, useState } from 'react'
-import { send } from './api'
+import { send } from '../api'
 
 type Props = { action: 'sign-in' | 'sign-up'; button: string; next: string }
 

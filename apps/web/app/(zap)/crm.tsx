@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { CrmObject, CrmRecord, Field, Teammate } from '../../../api/src/blueprint'
-import { send } from './api'
+import { send } from '../api'
 import { show } from './format'
 import { RecordForm } from './record-form'
 

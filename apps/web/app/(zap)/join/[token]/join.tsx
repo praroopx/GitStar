@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { send } from '../../api'
+import { send } from '../../../api'
 
 export function Join({ token, person }: { token: string; person: string }) {
   const [busy, setBusy] = useState(false)

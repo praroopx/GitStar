@@ -2,7 +2,7 @@
 
 import { type SubmitEvent, useState } from 'react'
 import type { Draft } from '../../../api/src/blueprint'
-import { send } from './api'
+import { send } from '../api'
 
 const examples = {
   'Coaching class': 'I run a coaching class. Parents enquire, take a demo class, then pay monthly.',
