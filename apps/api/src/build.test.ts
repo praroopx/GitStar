@@ -324,3 +324,15 @@ test('when a fix adds a kind of lead, the owner sees the new list', async () => 
   await run()
   expect(steps.at(-2)).toMatchObject({ text: 'Now there are 2 record types and 1 form', kinds: ['Members', 'Companies'], forms: [{ name: 'Free trial', kind: 'Members' }] })
 })
+
+test('when a new list alone does not help, the website is changed in the same round to use it', async () => {
+  reviewed()
+  const two: Draft = { ...crm, objects: [...crm.objects, { ...crm.objects[0]!, name: 'Company', plural: 'Companies' }] }
+  const moved = structuredClone(site)
+  moved.sections[1]!.form!.recordType = 'Company'
+  queue.main!.push(say(crm), say(site), wishes(wish('Do companies have their own list?', 'We run a gym in', 'crm')), say(two), say(moved))
+  score = (question, about) => (question.includes('companies') && !about.includes('"recordType":"Company"') ? 0.03 : honest(question))
+  expect(await run()).toEqual({ draft: two, site: moved, leftOver: [] })
+  expect(asked()).toEqual(['crm', 'website', 'wishes', 'crm', 'website'])
+  expect(seen[4]!.body).toContain('Do companies have their own list?')
+})

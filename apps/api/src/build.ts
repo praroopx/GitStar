@@ -31,7 +31,7 @@ ${dataOnly}`
 const siteRules = `You write a one page website for a small business. You get the owner's description and their CRM. Reply with JSON only.
 - Write for the visitors, with short plain sentences. Use one language for the whole page, headings, buttons and questions included: the one the owner wrote in. If they mixed Hindi and English, write everything in simple Hindi with English letters, and keep common English words such as form, trial and fees.
 - Use only facts from the description. Never invent reviews, names, numbers, years, prices, awards, addresses, phone numbers, guarantees or promises. Leave out what you do not know, also how something works: a question the description does not answer is not on the page.
-- Include everything the owner asks to show on the website. Leave out how they work inside, such as late payments or lost leads.
+- Include everything the owner asks to show on the website. Leave out how they work inside, such as late payments, lost leads or how customers find them. What the owner tells you not to do, you just don't do: never write about it on the page.
 - The first section is the hero: what the business does, for whom and where. Use hero only once.
 - Other kinds: cards for what they offer, steps for how it works (the page numbers them, so a title says what happens, never "Step 1"), prices for fees (title is what you get, text is the price, like ₹1,200), questions for common questions the description answers, text for anything else. Use only the ones that have real content, usually 4 to 8 sections.
 - cards, steps, prices and questions need items. Other kinds have an empty list of items.
@@ -92,7 +92,8 @@ export async function build(
     let next = now
     for (const part of ['crm', 'site'] as const) {
       // Looked up again for the website, because a changed CRM can break a form.
-      const problems = next.problems[part]
+      // What a changed CRM did not solve alone can need the website too, such as a form that must use the new list.
+      const problems = part === 'site' && next !== now ? [...next.problems.site, ...next.problems.crm] : next.problems[part]
       if (problems.length) next = await fix(part, next, problems)
     }
     if (next === now || total(next) > total(now)) {
