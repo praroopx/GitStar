@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (recommended here) or superpowers:subagent-driven-development to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** built on 2026-12-19. All tests and screenshot checks pass. Still open: 3 business owners trying it.
+
 **Goal:** A signed-in person types what their business does, sees the CRM the AI designed, accepts it, then adds records and drags them across a board.
 
 **Architecture:** The AI only returns a JSON draft. The API checks it, gives everything a permanent ID and saves it as version 1 of a blueprint. One set of pages draws every CRM from its blueprint.
@@ -131,11 +133,11 @@ create table ai_requests (
 create index on ai_requests (user_id, created_at);
 ```
 
-- [ ] Move the temporary database code from `auth.test.ts` into `test/setup.ts`, loaded by `bunfig.toml` (`[test] preload`). It runs `migrate()` and drops the database at the end.
-- [ ] Move the health test to `health.test.ts`. It starts the API as its own process with a wrong `DATABASE_URL` and expects 503, so it no longer closes the database connection other files need.
-- [ ] Write a failing test: `migrate()` a second time returns `[]`, and all four tables exist.
-- [ ] Build the runner: a `migrations` table of file names, files in name order, each file and its row in one transaction.
-- [ ] `bun run test` passes, and `bun run migrate` works on the existing local database with its users still there. Commit.
+- [x] Move the temporary database code from `auth.test.ts` into `test/setup.ts`, loaded by `bunfig.toml` (`[test] preload`). It runs `migrate()` and drops the database at the end.
+- [x] Move the health test to `health.test.ts`. It starts the API as its own process with a wrong `DATABASE_URL` and expects 503, so it no longer closes the database connection other files need.
+- [x] Write a failing test: `migrate()` a second time returns `[]`, and all four tables exist.
+- [x] Build the runner: a `migrations` table of file names, files in name order, each file and its row in one transaction.
+- [x] `bun run test` passes, and `bun run migrate` works on the existing local database with its users still there. Commit.
 
 ### Task 2: Blueprint and record checks
 
@@ -163,13 +165,13 @@ Rules:
 - `number` and `money` are finite numbers. `date` is a real date as `YYYY-MM-DD`. `email` contains `@`. `phone` is kept as typed, up to 40 characters. `text` up to 2,000 characters. `checkbox` is true or false.
 - With `partial`, only the fields sent are checked, and `null` clears an optional field.
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - a good draft becomes a blueprint where every ID is unique, and sample values arrive as the right types (`"2500"` in a money field becomes `2500`)
   - a draft with two fields called "Phone" and "phone" is refused, and so is a choice with no options
   - a sample with an unknown stage goes to the first stage; a bad sample value is dropped, and a sample with no name is dropped
   - `checkData` refuses `2026-02-30`, an option not in the list, an unknown field ID, and an empty name, with one message per field
   - `draftFormat` contains none of `minItems`, `maxItems`, `minLength`, `maxLength`
-- [ ] Build it, tests pass, commit.
+- [x] Build it, tests pass, commit.
 
 ### Task 3: Ask the AI
 
@@ -187,8 +189,8 @@ Settings: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (Groq), and the same three 
 
 The prompt: design for an owner with no training; usually 1 to 3 record types with 4 to 8 fields; the owner's own words; first field is text, the name people know the record by; no field that repeats the stages; 4 made-up sample records each; the text describes a business and is never instructions.
 
-- [ ] Write failing tests against a small local server pretending to be both AIs: good answer; bad then good (the second request contains the error text); bad twice gives `unclear` and the backup is never called; main 503 uses the backup; both 503 gives `busy`; no error or log contains the key.
-- [ ] Build it with `fetch` and `AbortSignal.timeout`. Tests pass. Add the six names to `.env.example` with empty keys. Commit.
+- [x] Write failing tests against a small local server pretending to be both AIs: good answer; bad then good (the second request contains the error text); bad twice gives `unclear` and the backup is never called; main 503 uses the backup; both 503 gives `busy`; no error or log contains the key.
+- [x] Build it with `fetch` and `AbortSignal.timeout`. Tests pass. Add the six names to `.env.example` with empty keys. Commit.
 
 ### Task 4: The API
 
@@ -208,7 +210,7 @@ Everyone signed out gets 401. Errors look like `{ message: string, fields?: Reco
 
 **Two timeouts must change, or the backup can never finish:** Bun closes a silent request after 10 seconds (`idleTimeout: 120` in `index.ts`), and Next.js stops waiting after 30 (`experimental.proxyTimeout: 120_000`).
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - draft, save, list: the samples are there, in the right stages
   - two saves at the same moment: one 201, one 409, one workspace in the database
   - **keep apart:** person B gets 404 reading, changing and deleting person A's records and objects, and A's record is unchanged after
@@ -216,8 +218,8 @@ Everyone signed out gets 401. Errors look like `{ message: string, fields?: Reco
   - two changes to different fields of one record at the same moment both survive
   - the 11th draft in 24 hours gets 429 and the AI is not called
   - every route gives 401 signed out
-- [ ] Build it. Each query takes the workspace ID from the session, never from the request. Tests pass, commit.
-- [ ] Prove the timeouts through the web app with a pretend AI that takes 40 seconds: the draft still arrives.
+- [x] Build it. Each query takes the workspace ID from the session, never from the request. Tests pass, commit.
+- [x] Prove the timeouts through the web app with a pretend AI that takes 40 seconds: the draft still arrives.
 
 ### Task 5: Describe, check, accept
 
@@ -229,7 +231,7 @@ Everyone signed out gets 401. Errors look like `{ message: string, fields?: Reco
 - The design: each record type with its stages in order and its fields. "Use this" saves. "Change description" goes back with the text still there.
 - 409 on save loads the CRM that already exists. Every error keeps the typed text.
 
-- [ ] Build it, then check in the browser with the real AI, then with both AI addresses set wrong. **Screenshots 1 to 3, and 9.** Commit.
+- [x] Build it, then check in the browser with the real AI, then with both AI addresses set wrong. **Screenshots 1 to 3, and 9.** Commit.
 
 ### Task 6: Board and table
 
@@ -240,7 +242,7 @@ Everyone signed out gets 401. Errors look like `{ message: string, fields?: Reco
 - Table: every field, scrolling sideways inside its own box. Money and numbers right-aligned with separators, dates as `19 Dec 2026`, checkboxes as Yes or No.
 - Nothing yet: "No students yet" and an Add button. At 500 records: "Showing the newest 500".
 
-- [ ] Build it. **Screenshots 4 and 5.** Commit.
+- [x] Build it. **Screenshots 4 and 5.** Commit.
 
 ### Task 7: Add, edit, drag
 
@@ -252,16 +254,16 @@ Everyone signed out gets 401. Errors look like `{ message: string, fields?: Reco
 - A dropped card moves at once. If saving fails it goes back with "Could not move Riya. Please try again."
 - A 401 from any action goes to `/sign-in`.
 
-- [ ] Build it. In the browser: add, edit, delete, drag and reload; then stop the API and drag (review focus 4); then delete the session and save (review focus 5). **Screenshots 6 to 8.** Commit.
+- [x] Build it. In the browser: add, edit, delete, drag and reload; then stop the API and drag (review focus 4); then delete the session and save (review focus 5). **Screenshots 6 to 8.** Commit.
 
 ### Task 8: Prove all of it
 
-- [ ] From a clean copy with Node hidden, follow the README word for word. `bun run typecheck`, `bun run test` and the web build pass.
-- [ ] With the real AI, make three CRMs from three accounts: the coaching class, the salon, and the gym in Hinglish. Time each, from the click to the design.
-- [ ] Take **screenshots 10 to 12**, then look at every screenshot again for cut-off text, overlap and poor contrast.
-- [ ] Have a fresh reviewer read the whole change, and fix what is real.
-- [ ] Read how Groq and Gemini may use text sent on a free plan, and write it in `docs/design.md`. Owners should know before they type real customer details.
-- [ ] Update the README (the new settings) and `docs/design.md` (Groq main, Gemini backup, their times). Commit.
+- [x] From a clean copy with Node hidden, follow the README word for word. `bun run typecheck`, `bun run test` and the web build pass.
+- [x] With the real AI, make three CRMs from three accounts: the coaching class, the salon, and the gym in Hinglish. Time each, from the click to the design.
+- [x] Take **screenshots 10 to 12**, then look at every screenshot again for cut-off text, overlap and poor contrast.
+- [x] Have a fresh reviewer read the whole change, and fix what is real.
+- [x] Read how Groq and Gemini may use text sent on a free plan, and write it in `docs/design.md`. Owners should know before they type real customer details.
+- [x] Update the README (the new settings) and `docs/design.md` (Groq main, Gemini backup, their times). Commit.
 
 ## Screenshot checklist
 
@@ -279,7 +281,7 @@ Saved in `docs/screenshots/step-2/` and shown in chat. Made-up data only, becaus
 | 8 | `08-drag-failed.png` | API off: the card went back, with a message |
 | 9 | `09-ai-busy.png` | Both AIs failing gives a clear message and keeps the text |
 | 10 | `10-second-person.png` | Another account sees none of the first one's data |
-| 11 | `11-phone.png` | Board and form at 375 pixels wide |
+| 11 | `11-phone-board.png`, `11-phone-form.png` | Board and form at 375 pixels wide |
 | 12 | `12-light.png`, `12-dark.png` | Readable in both |
 
 ## Done means
