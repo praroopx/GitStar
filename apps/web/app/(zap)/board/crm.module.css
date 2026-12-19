@@ -337,6 +337,7 @@
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     overflow: visible;
     border-radius: 22px 22px 0 0;
+    box-shadow: none;
   }
 
   .tools {
