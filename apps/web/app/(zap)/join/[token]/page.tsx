@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { Role } from '../../../../api/src/blueprint'
+import type { Role } from '../../../../../api/src/blueprint'
 import { roles } from '../../format'
 import { get, getPerson } from '../../server'
 import { Join } from './join'

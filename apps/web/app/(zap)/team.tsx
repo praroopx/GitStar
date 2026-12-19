@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { type SubmitEvent, useState } from 'react'
-import type { Role } from '../../api/src/blueprint'
+import type { Role } from '../../../api/src/blueprint'
 import { send } from './api'
 import { day, roles } from './format'
 

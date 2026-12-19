@@ -1,4 +1,4 @@
-import type { Blueprint, CrmRecord, Role, Teammate } from '../../../../api/src/blueprint'
+import type { Blueprint, CrmRecord, Role, Teammate } from '../../../../../api/src/blueprint'
 import { Crm } from '../../crm'
 import { NoAccess } from '../../no-access'
 import { get, getCrms, getPerson } from '../../server'

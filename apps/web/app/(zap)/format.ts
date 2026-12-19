@@ -1,4 +1,4 @@
-import type { Field, Role, Teammate, Value } from '../../api/src/blueprint'
+import type { Field, Role, Teammate, Value } from '../../../api/src/blueprint'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 

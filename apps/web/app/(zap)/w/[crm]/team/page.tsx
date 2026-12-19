@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { Role } from '../../../../../api/src/blueprint'
+import type { Role } from '../../../../../../api/src/blueprint'
 import { NoAccess } from '../../../no-access'
 import { get, getCrms, getPerson } from '../../../server'
 import { type Invite, Team, type TeamMember } from '../../../team'

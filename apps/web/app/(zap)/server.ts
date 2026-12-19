@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import type { Role } from '../../api/src/blueprint'
+import type { Role } from '../../../api/src/blueprint'
 
 export type CrmName = { id: string; name: string; role: Role }
 

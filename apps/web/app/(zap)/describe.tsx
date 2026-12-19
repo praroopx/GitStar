@@ -1,7 +1,7 @@
 'use client'
 
 import { type SubmitEvent, useState } from 'react'
-import type { Draft } from '../../api/src/blueprint'
+import type { Draft } from '../../../api/src/blueprint'
 import { send } from './api'
 
 const examples = {

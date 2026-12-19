@@ -1,0 +1,60 @@
+/* The Workshop look. Rules are in DESIGN.md.
+   Anek Latin by Ek Type, Mumbai. SIL Open Font License 1.1. */
+@font-face {
+  font-family: Anek;
+  src: url('../fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Anek;
+  src: url('../fonts/anek-rupee.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  unicode-range: U+20B9;
+}
+
+:root {
+  color-scheme: light dark;
+  --mat: light-dark(#0f5f48, #0b4737); /* the bench: big fields and the app bar */
+  --mat-deep: light-dark(#0a4a38, #083529);
+  --on-mat: #f3f8f5;
+  --on-mat-soft: #c4ddd2;
+  --ground: light-dark(#e9efec, #101815);
+  --sheet: light-dark(#ffffff, #1b2622);
+  --ink: light-dark(#13211b, #e8efeb);
+  --soft: light-dark(#4c5c55, #a5b5ad);
+  --line: light-dark(#c6d2cc, #33423b);
+  --primary: light-dark(#13211b, #e8efeb);
+  --on-primary: light-dark(#ffffff, #13211b);
+  --bad: light-dark(#a3241a, #ff9d8f);
+  --focus: light-dark(#13211b, #e8efeb);
+  --on-kind: #13211b;
+  --whole: light-dark(#c3dfd2, #24463a); /* about the whole business, no kind of lead */
+  --r: 6px;
+  --t-13: 0.8125rem;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-18: 1.125rem;
+  --t-22: 1.375rem;
+  --t-28: 1.75rem;
+  --t-h2: clamp(2rem, 1.2rem + 2.6vw, 3.375rem);
+  --t-h1: clamp(2.625rem, 1.1rem + 5vw, 5.5rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: clamp(1rem, 2.8vw, 2.5rem);
+}
+
+/* For pages that are always light, such as the first page. */
+.always-light {
+  color-scheme: light;
+}
+
+/* One colour for each kind of lead, and for nothing else. Use kindClass(i) from kinds.ts. */
+.kind-0 { --k: light-dark(#ffc23d, #e8ac2a); --k-pale: light-dark(#fff0c9, #3a311a); }
+.kind-1 { --k: light-dark(#ff957a, #ea8066); --k-pale: light-dark(#ffe3da, #3d2721); }
+.kind-2 { --k: light-dark(#8ccdf5, #74b6de); --k-pale: light-dark(#dcf0fc, #1d323f); }
+.kind-3 { --k: light-dark(#c3d95f, #adc24d); --k-pale: light-dark(#eef4cf, #2e351b); }
+.kind-4 { --k: light-dark(#f3a6c4, #dc8fae); --k-pale: light-dark(#fce4ed, #3b2430); }
+.kind-5 { --k: light-dark(#d8c09a, #c2aa84); --k-pale: light-dark(#f4ebdc, #352d21); }
+.kind-none { --k: var(--whole); --k-pale: var(--whole); }
