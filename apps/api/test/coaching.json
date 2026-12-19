@@ -1,0 +1,708 @@
+{
+  "description": "We are Bright Steps Coaching in Kothrud, Pune. We teach Maths and Science to students of Class 8, 9 and 10, for CBSE and State Board. We started in 2016. There are 4 teachers and batches are never more than 12 students.\n\nParents find us mostly on WhatsApp or from other parents. Someone asks about fees and timings, then one of our teachers calls them back the same day. We invite the child for one free demo class. After the demo the parent either joins, says they will think about it, or says no. If they say they will think, we call again after 3 days. Many leads are lost because nobody remembers to call back.\n\nFees are 2,500 rupees a month for one subject and 4,500 for both. Parents pay by UPI before the 5th of each month. Some pay late and we have to remind them. We also run a crash course in February and March for Class 10 only, at 6,000 rupees.\n\nWe get three types of leads: regular monthly students, crash course students, and schools that want our teachers to take weekend workshops. Schools are very different, because we talk to a principal, agree a date and a price, and send an invoice.\n\nOn the website I want parents to see what we teach, the batch size, fees, and to book a free demo class. They should give their name, phone, the child's class and which subject. Schools should have their own small form. Timings are 4 pm to 8 pm, Monday to Saturday. I don't want any fake reviews.",
+  "crm": {
+    "name": "Bright Steps CRM",
+    "objects": [
+      {
+        "name": "Monthly Student",
+        "plural": "Monthly Students",
+        "fields": [
+          {
+            "name": "Lead Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Parent Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Child Class",
+            "type": "choice",
+            "options": [
+              "8",
+              "9",
+              "10"
+            ]
+          },
+          {
+            "name": "Subject",
+            "type": "choice",
+            "options": [
+              "Maths",
+              "Science",
+              "Both"
+            ]
+          },
+          {
+            "name": "Teacher",
+            "type": "person",
+            "options": []
+          },
+          {
+            "name": "Demo Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Monthly Fee",
+            "type": "money",
+            "options": []
+          },
+          {
+            "name": "Paid",
+            "type": "checkbox",
+            "options": []
+          },
+          {
+            "name": "Demo Outcome",
+            "type": "choice",
+            "options": [
+              "Joined",
+              "Thinking",
+              "Declined"
+            ]
+          },
+          {
+            "name": "Payment Due Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Reminder Sent",
+            "type": "checkbox",
+            "options": []
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "Demo Scheduled",
+          "Demo Completed",
+          "Awaiting Decision",
+          "Follow Up",
+          "Enrolled",
+          "Payment Pending",
+          "Active",
+          "Cancelled",
+          "Declined"
+        ],
+        "samples": [
+          {
+            "stage": "Demo Completed",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Rohit Kumar"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Anita Kumar"
+              },
+              {
+                "field": "Phone",
+                "value": "9876543210"
+              },
+              {
+                "field": "Child Class",
+                "value": "8"
+              },
+              {
+                "field": "Subject",
+                "value": "Maths"
+              },
+              {
+                "field": "Teacher",
+                "value": "Amit Sharma"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-11-20"
+              },
+              {
+                "field": "Monthly Fee",
+                "value": "2500"
+              },
+              {
+                "field": "Paid",
+                "value": "false"
+              },
+              {
+                "field": "Demo Outcome",
+                "value": "Thinking"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-12-05"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "stage": "Follow Up",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Sneha Patel"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Manish Patel"
+              },
+              {
+                "field": "Phone",
+                "value": "9123456789"
+              },
+              {
+                "field": "Child Class",
+                "value": "9"
+              },
+              {
+                "field": "Subject",
+                "value": "Science"
+              },
+              {
+                "field": "Teacher",
+                "value": "Neha Joshi"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-11-22"
+              },
+              {
+                "field": "Monthly Fee",
+                "value": "4500"
+              },
+              {
+                "field": "Paid",
+                "value": "false"
+              },
+              {
+                "field": "Demo Outcome",
+                "value": "Thinking"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-12-07"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "stage": "Active",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Arjun Verma"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Sunita Verma"
+              },
+              {
+                "field": "Phone",
+                "value": "9988776655"
+              },
+              {
+                "field": "Child Class",
+                "value": "10"
+              },
+              {
+                "field": "Subject",
+                "value": "Both"
+              },
+              {
+                "field": "Teacher",
+                "value": "Rohit Singh"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-10-15"
+              },
+              {
+                "field": "Monthly Fee",
+                "value": "4500"
+              },
+              {
+                "field": "Paid",
+                "value": "true"
+              },
+              {
+                "field": "Demo Outcome",
+                "value": "Joined"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-11-30"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Crash Course Student",
+        "plural": "Crash Course Students",
+        "fields": [
+          {
+            "name": "Lead Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Parent Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Child Class",
+            "type": "choice",
+            "options": [
+              "10"
+            ]
+          },
+          {
+            "name": "Subject",
+            "type": "choice",
+            "options": [
+              "Maths",
+              "Science",
+              "Both"
+            ]
+          },
+          {
+            "name": "Demo Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Course Fee",
+            "type": "money",
+            "options": []
+          },
+          {
+            "name": "Paid",
+            "type": "checkbox",
+            "options": []
+          },
+          {
+            "name": "Payment Due Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Reminder Sent",
+            "type": "checkbox",
+            "options": []
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "Demo Scheduled",
+          "Demo Completed",
+          "Follow Up",
+          "Enrolled",
+          "Payment Pending",
+          "Course Ongoing",
+          "Completed",
+          "Cancelled",
+          "Declined"
+        ],
+        "samples": [
+          {
+            "stage": "Demo Completed",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Vikram Singh"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Geeta Singh"
+              },
+              {
+                "field": "Phone",
+                "value": "9876501234"
+              },
+              {
+                "field": "Child Class",
+                "value": "10"
+              },
+              {
+                "field": "Subject",
+                "value": "Maths"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-02-05"
+              },
+              {
+                "field": "Course Fee",
+                "value": "6000"
+              },
+              {
+                "field": "Paid",
+                "value": "false"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-02-10"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "stage": "Enrolled",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Pooja Rao"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Ramesh Rao"
+              },
+              {
+                "field": "Phone",
+                "value": "9123004567"
+              },
+              {
+                "field": "Child Class",
+                "value": "10"
+              },
+              {
+                "field": "Subject",
+                "value": "Science"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-02-10"
+              },
+              {
+                "field": "Course Fee",
+                "value": "6000"
+              },
+              {
+                "field": "Paid",
+                "value": "true"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-02-14"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "true"
+              }
+            ]
+          },
+          {
+            "stage": "Completed",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Karan Mehta"
+              },
+              {
+                "field": "Parent Name",
+                "value": "Sonia Mehta"
+              },
+              {
+                "field": "Phone",
+                "value": "9988001122"
+              },
+              {
+                "field": "Child Class",
+                "value": "10"
+              },
+              {
+                "field": "Subject",
+                "value": "Both"
+              },
+              {
+                "field": "Demo Date",
+                "value": "2026-02-01"
+              },
+              {
+                "field": "Course Fee",
+                "value": "6000"
+              },
+              {
+                "field": "Paid",
+                "value": "true"
+              },
+              {
+                "field": "Payment Due Date",
+                "value": "2026-02-05"
+              },
+              {
+                "field": "Reminder Sent",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "School Workshop Lead",
+        "plural": "School Workshop Leads",
+        "fields": [
+          {
+            "name": "Lead Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "School Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Principal Name",
+            "type": "text",
+            "options": []
+          },
+          {
+            "name": "Phone",
+            "type": "phone",
+            "options": []
+          },
+          {
+            "name": "Email",
+            "type": "email",
+            "options": []
+          },
+          {
+            "name": "Workshop Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "name": "Price",
+            "type": "money",
+            "options": []
+          },
+          {
+            "name": "Agreement Signed",
+            "type": "checkbox",
+            "options": []
+          },
+          {
+            "name": "Contact Person",
+            "type": "person",
+            "options": []
+          }
+        ],
+        "stages": [
+          "New Lead",
+          "Contacted Principal",
+          "Proposal Sent",
+          "Negotiation",
+          "Follow Up",
+          "Signed",
+          "Invoice Sent",
+          "Workshop Completed",
+          "Lost"
+        ],
+        "samples": [
+          {
+            "stage": "Proposal Sent",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Weekend Math Workshop"
+              },
+              {
+                "field": "School Name",
+                "value": "St. Mary's High"
+              },
+              {
+                "field": "Principal Name",
+                "value": "Mr. Thomas"
+              },
+              {
+                "field": "Phone",
+                "value": "9876543211"
+              },
+              {
+                "field": "Email",
+                "value": "principal@stmary.edu"
+              },
+              {
+                "field": "Workshop Date",
+                "value": "2026-03-15"
+              },
+              {
+                "field": "Price",
+                "value": "8000"
+              },
+              {
+                "field": "Agreement Signed",
+                "value": "false"
+              },
+              {
+                "field": "Contact Person",
+                "value": "Amit Sharma"
+              }
+            ]
+          },
+          {
+            "stage": "Signed",
+            "values": [
+              {
+                "field": "Lead Name",
+                "value": "Science Weekend Workshop"
+              },
+              {
+                "field": "School Name",
+                "value": "Green Valley School"
+              },
+              {
+                "field": "Principal Name",
+                "value": "Ms. Kapoor"
+              },
+              {
+                "field": "Phone",
+                "value": "9123456790"
+              },
+              {
+                "field": "Email",
+                "value": "kapoor@gvs.edu"
+              },
+              {
+                "field": "Workshop Date",
+                "value": "2026-04-10"
+              },
+              {
+                "field": "Price",
+                "value": "10000"
+              },
+              {
+                "field": "Agreement Signed",
+                "value": "true"
+              },
+              {
+                "field": "Contact Person",
+                "value": "Neha Joshi"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "site": {
+    "title": "Bright Steps Coaching",
+    "colour": "#4A90E2",
+    "style": "calm",
+    "sections": [
+      {
+        "kind": "hero",
+        "heading": "Bright Steps Coaching",
+        "text": "Maths & Science coaching for Class 8‑10 in Kothrud, Pune.",
+        "items": [
+          {
+            "title": "Personalised",
+            "text": "Batches of max 12 students"
+          },
+          {
+            "title": "Experienced",
+            "text": "4 dedicated teachers"
+          },
+          {
+            "title": "Flexible",
+            "text": "Classes 4 pm‑8 pm, Mon‑Sat"
+          }
+        ],
+        "form": null
+      },
+      {
+        "kind": "text",
+        "heading": "What We Offer",
+        "text": "We teach CBSE & State Board Maths and Science for Class 8‑10. Fees: ₹2,500 per month for one subject, ₹4,500 for both. Crash‑course (Class 10) in Feb‑Mar at ₹6,000. Small batches, friendly environment.",
+        "items": [],
+        "form": null
+      },
+      {
+        "kind": "form",
+        "heading": "Book a Free Demo Class",
+        "text": "Enter your details and we’ll schedule a demo at your convenience.",
+        "items": [],
+        "form": {
+          "recordType": "Monthly Student",
+          "stage": "New Lead",
+          "fields": [
+            "Lead Name",
+            "Parent Name",
+            "Phone",
+            "Child Class",
+            "Subject",
+            "Demo Date"
+          ],
+          "button": "Book Demo"
+        }
+      },
+      {
+        "kind": "form",
+        "heading": "Crash Course Interest",
+        "text": "Sign up for the Class 10 crash course (Feb‑Mar). We'll contact you to arrange a demo.",
+        "items": [],
+        "form": {
+          "recordType": "Crash Course Student",
+          "stage": "New Lead",
+          "fields": [
+            "Lead Name",
+            "Parent Name",
+            "Phone",
+            "Child Class",
+            "Subject",
+            "Demo Date"
+          ],
+          "button": "Book Demo"
+        }
+      },
+      {
+        "kind": "form",
+        "heading": "School Workshop Request",
+        "text": "Tell us about your school and preferred workshop details.",
+        "items": [],
+        "form": {
+          "recordType": "School Workshop Lead",
+          "stage": "New Lead",
+          "fields": [
+            "Lead Name",
+            "School Name",
+            "Principal Name",
+            "Phone",
+            "Email",
+            "Workshop Date",
+            "Price"
+          ],
+          "button": "Submit"
+        }
+      }
+    ]
+  }
+}
