@@ -31,7 +31,8 @@ const power: Record<Role, number> = { viewer: 0, member: 1, owner: 2 }
 // then switches to a database role that can see this one CRM and nothing else (see 002_teams.sql).
 export function inWorkspace<T>(userId: string, id: string, needs: Role, work: (db: PoolClient, role: Role) => Promise<T>, lockTeam = false): Promise<T> {
   return transaction(async (db) => {
-    if (lockTeam && isId(id)) await db.query('select 1 from workspaces where id = $1 for update', [id])
+    // "no key": people who are joining don't have to wait for this, which could otherwise block both forever.
+    if (lockTeam && isId(id)) await db.query('select 1 from workspaces where id = $1 for no key update', [id])
     const { rows } = isId(id)
       ? await db.query<{ role: Role }>('select role from members where workspace_id = $1 and user_id = $2', [id, userId])
       : { rows: [] }

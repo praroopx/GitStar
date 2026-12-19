@@ -104,6 +104,28 @@ test('an owner being removed cannot leave a working link behind', async () => {
   }
 })
 
+test('joining while the person who invited you is demoted never fails', async () => {
+  const owner = await personWithCrm()
+  const second = await teammate(owner, 'member')
+  for (let i = 0; i < 8; i++) {
+    await owner.call('PATCH', `crm/${owner.crm}/members/${second.id}`, { role: 'owner' })
+    const token = await invite({ call: second.call, crm: owner.crm }, 'viewer')
+    const guest = await person()
+    const [joined, demoted] = await Promise.all([guest.call('POST', `join/${token}`), owner.call('PATCH', `crm/${owner.crm}/members/${second.id}`, { role: 'member' })])
+    expect(demoted.status).toBe(204)
+    expect(joined.status).toBeOneOf([200, 404])
+  }
+})
+
+test('someone removed cannot come back with a spare link', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'viewer')
+  const spare = await invite(owner, 'member')
+  expect((await owner.call('DELETE', `crm/${owner.crm}/members/${asha.id}`)).status).toBe(204)
+  expect((await asha.call('POST', `join/${spare}`)).status).toBe(404)
+  expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites).toEqual([])
+})
+
 test('a CRM always keeps an owner', async () => {
   const owner = await personWithCrm()
   const { crm } = owner

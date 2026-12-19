@@ -84,6 +84,8 @@ team.delete('/:crm/members/:person', async (c) => {
   const leaving = person === c.get('userId')
   return inLockedTeam(c.get('userId'), id, leaving ? 'viewer' : 'owner', async (db) => {
     await changeTeam(db, id, person, () => db.query('delete from members where workspace_id = $1 and user_id = $2', [id, person]))
+    // They may have been sent any of the waiting links, so someone removed must not be able to use one.
+    if (!leaving) await db.query('delete from invites where workspace_id = $1', [id])
     return c.body(null, 204)
   })
 })

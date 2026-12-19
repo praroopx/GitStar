@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import type { Role } from '../../../../../api/src/blueprint'
+import { NoAccess } from '../../../no-access'
 import { get, getCrms, getPerson } from '../../../server'
 import { type Invite, Team, type TeamMember } from '../../../team'
 import { Top } from '../../../top'
@@ -12,7 +12,7 @@ export default async function TeamPage({ params }: PageProps<'/w/[crm]/team'>) {
     getCrms(),
     get<{ role: Role; members: TeamMember[]; invites: Invite[] }>(`crm/${encodeURIComponent(id)}/team`),
   ])
-  if (!team) redirect('/')
+  if (!team) return <NoAccess />
   return (
     <div className="narrow wide">
       <Top person={person.name} crms={crms} current={id} />
