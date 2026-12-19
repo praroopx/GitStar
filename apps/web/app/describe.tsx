@@ -85,7 +85,7 @@ export function Describe({ person }: { person: string }) {
             required
             readOnly={busy}
           />
-          <p id="hint">Say who your customers are, and what happens from the first message to the last.</p>
+          <p id="hint">Say who your customers are, and what happens from the first message to the last. An AI reads this, so leave out real names and phone numbers.</p>
           <div className="examples">
             <span>Try:</span>
             {Object.entries(examples).map(([name, text]) => (

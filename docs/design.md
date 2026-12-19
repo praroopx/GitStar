@@ -134,8 +134,8 @@ Evenings are rough guesses at about 2 hours each.
 
 | # | Result you can see | New service | Evenings |
 |---|---|---|---|
-| 1 | Sign up, sign in, sign out, and a private page that shows your name | Postgres, web, API | 4 |
-| 2 | Type a business, get a CRM, add records and drag them on the board | none | 8 |
+| 1 (done) | Sign up, sign in, sign out, and a private page that shows your name | Postgres, web, API | 4 |
+| 2 (built, not yet tried by 3 owners) | Type a business, get a CRM, add records and drag them on the board | none | 8 |
 | 3 | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
 | 4 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
 | 5 | Public form and the automations | automation worker | 6 |
@@ -160,14 +160,21 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 - Nothing is copied from Quest-AI. It is a separate project and stays as it is.
 - Layout: `apps/web` (Next.js) and `apps/api`, with Bun workspaces. Bun also runs the API and the tests. Shared packages are added only when two apps need the same code.
 - Sign-in is email and password first. Google comes later, because it needs keys from the owner.
-- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`.
+- AI settings live in `.env`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and the same three starting `LLM_BACKUP_`.
 - Postgres uses host port 5452, because 5432, 5433 and 5442 are taken on this Mac.
 - Payments are left out. The first users are free.
+
+## The AI, checked on 2026-12-19
+
+- **Main: Groq, `openai/gpt-oss-120b`.** In the app, three real CRMs took 2.0 to 3.4 seconds each.
+- **Backup: Gemini, `gemini-3.8-flash`.** Good designs, but 43 to 78 seconds each, and some took longer than 90.
+- **Groq's free limit is small.** After 4 CRMs in about 11 seconds it asked for a 15 second wait.
+- **What they do with the text:** Groq says it does not train on it. Google may use text sent on the free plan to improve its products, people may read it, and it says not to send personal information there. The paid plan is different. Sources: [Groq](https://console.groq.com/docs/legal/services-agreement), [Google](https://aistudio.google.com/docs/terms).
+- So only the business description is ever sent. Records people add are never sent to an AI.
 
 ## Not checked yet
 
 - AWS prices
-- Whether Gemini's free tier makes good blueprints, and how long one takes
 - Twenty's licence
 - GoHighLevel's limits on custom objects
 - Privacy law for storing other businesses' customer data
