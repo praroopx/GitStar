@@ -1,0 +1,12 @@
+{
+  "name": "crm-maker",
+  "private": true,
+  "packageManager": "pnpm@11.1.1",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "migrate": "pnpm --filter api migrate",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  }
+}
