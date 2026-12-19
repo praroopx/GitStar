@@ -109,8 +109,9 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | Table | Holds |
 |---|---|
 | `accounts` | An agency or a single business: name, logo |
-| `workspaces` | One CRM. Belongs to an account |
-| `users`, `members` | Who can open which workspace, as owner, member or viewer |
+| `workspaces` | One CRM. Belongs to an account from step 6 |
+| `user`, `members` | Who can open which workspace, as owner, member or viewer |
+| `invites` | Links that let one person join, for 7 days |
 | `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
 | `events` | Every change: who, what, before and after. Feeds Kafka and history |
@@ -136,7 +137,7 @@ Evenings are rough guesses at about 2 hours each.
 |---|---|---|---|
 | 1 (done) | Sign up, sign in, sign out, and a private page that shows your name | Postgres, web, API | 4 |
 | 2 (built, not yet tried by 3 owners) | Type a business, get a CRM, add records and drag them on the board | none | 8 |
-| 3 | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
+| 3 (done) | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
 | 4 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
 | 5 | Public form and the automations | automation worker | 6 |
 | 6 | Change by typing, undo, templates, own name and logo | none | 5 |

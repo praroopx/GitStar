@@ -2,7 +2,7 @@
 
 > Type what your business does and get your own CRM.
 
-**Status:** step 2 of 7 is built: type what your business does, check the design, then add records and drag them on a board. See the [design](docs/design.md).
+**Status:** step 3 of 7 is built: type what your business does, check the design, add records and drag them on a board, and invite teammates by link. See the [design](docs/design.md).
 
 ![A board the AI made for a coaching class](docs/screenshots/step-2/04-board.png)
 
@@ -46,9 +46,19 @@ Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings
 |---|---|---|
 | `apps/web` | Next.js pages. Passes `/api/*` on to the API | http://localhost:3000 |
 | `apps/api` | Hono API. Better Auth does sign-in, and an AI designs the CRM. Change its port with `API_PORT` | http://127.0.0.1:4000/health |
-| Postgres | Stores users, CRMs and their records | `127.0.0.1:5452` |
+| Postgres | Stores users, CRMs and their records, and keeps each CRM's data apart | `127.0.0.1:5452` |
 
 `bun run migrate` updates the sign-in tables to match `apps/api/src/auth.ts`, then runs each new file in `apps/api/migrations` once.
+
+## Who can do what
+
+| Role | Can |
+|---|---|
+| Owner | Everything, and manage the team |
+| Member | Add, change and delete records |
+| Viewer | Only look |
+
+Every request for a CRM goes through `inWorkspace` in `apps/api/src/workspace.ts`. It checks the role, then switches to a database role that can see that one CRM only. A new table with a `workspace_id` needs the same three things as in `002_teams.sql`: a grant, row-level security and a policy.
 
 ## Before it goes on the internet
 

@@ -23,8 +23,10 @@ export function Top({ person, crms, current }: { person: string; crms: CrmName[]
         </>
       )}
       {current && <Link href={`/w/${current}/team`}>Team</Link>}
-      <span>{person}</span>
-      <SignOut />
+      <div className="me">
+        <span>{person}</span>
+        <SignOut />
+      </div>
     </header>
   )
 }

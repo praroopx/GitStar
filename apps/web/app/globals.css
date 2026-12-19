@@ -242,14 +242,18 @@ label {
   padding: 1rem;
 }
 
-.top > span {
-  color: var(--quiet);
+.me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.5rem;
   margin-left: auto;
 }
 
-.narrow .top > span {
-  margin-left: 0;
-  margin-right: auto;
+.me span {
+  color: var(--quiet);
+  overflow-wrap: anywhere;
 }
 
 .toolbar > .primary {
@@ -446,6 +450,11 @@ dialog h2 {
 }
 
 /* Team */
+legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
 fieldset {
   display: grid;
   gap: 1rem;
@@ -499,6 +508,11 @@ h3 {
   gap: 0.5rem 0.75rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.design .people li:last-child {
+  border: 0;
+  padding-bottom: 0;
 }
 
 .people li > :first-child {
