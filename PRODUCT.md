@@ -34,7 +34,7 @@ Leads arrive on WhatsApp, by phone and by word of mouth. The common loss is a le
 
 ## Brand Commitments
 
-- The name is open. "CRM maker" is a working name. Keep the name in one place.
+- The name is **Zapfront**, chosen by the owner on 2026-12-19. One word, capital Z. Keep it in one place in the code. "CRM maker" was the working name.
 - Simple English. Short sentences. No jargon: say "leads" and "stages", explain anything harder.
 
 ## Evidence on Hand
