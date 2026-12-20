@@ -52,10 +52,16 @@ export const asVisitor = <T>(id: string, work: (db: PoolClient) => Promise<T>): 
     return work(db)
   })
 
-// One lead for the people who are looking at this CRM now. live.ts checks who they are.
-export const readLead = (id: string, record: string): Promise<CrmRecord | null> =>
+// For our own programs, which work for a CRM and for nobody in particular. No person is checked here.
+export const insideCrm = <T>(id: string, work: (db: PoolClient) => Promise<T>): Promise<T> =>
   transaction(async (db) => {
     await limitTo(db, id, 'crm_app')
+    return work(db)
+  })
+
+// One lead for the people who are looking at this CRM now. live.ts checks who they are.
+export const readLead = (id: string, record: string): Promise<CrmRecord | null> =>
+  insideCrm(id, async (db) => {
     const { rows } = await db.query<CrmRecord>('select id, stage_id as "stageId", data from records where id = $1 and workspace_id = $2', [record, id])
     return rows[0] ?? null
   })

@@ -1,0 +1,254 @@
+import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
+import { personWithCrm, teammate } from '../test/people.ts'
+import { match, perform, sweep } from './automate.ts'
+import { pool } from './db.ts'
+import { asVisitor } from './workspace.ts'
+
+type Owner = Awaited<ReturnType<typeof personWithCrm>>
+const created = { type: 'created' }
+const errors = spyOn(console, 'error').mockImplementation(() => {})
+afterAll(() => errors.mockRestore())
+
+// The outside world: email and web addresses.
+let emails: { to: string; subject: string; text: string }[] = []
+let calls: { url: string; body: any }[] = []
+let down = false
+const world = {
+  email: async (mail: (typeof emails)[0]) => void (down ? fail('no answer') : emails.push(mail)),
+  call: async (url: string, body: unknown) => void (down ? fail('no answer') : calls.push({ url, body })),
+}
+const fail = (message: string): never => {
+  throw new Error(message)
+}
+beforeEach(async () => {
+  emails = []
+  calls = []
+  down = false
+  await pool.query('delete from automations')
+  await pool.query('delete from events')
+})
+
+// What the worker does: look at each event, then do what is waiting.
+async function work() {
+  const { rows } = await pool.query<{ id: string }>('select id from events order by id')
+  for (const { id } of rows) await match(id)
+  while (await perform(world));
+}
+const add = async (owner: Owner, trigger: object, action: object, object = owner.students.id) => {
+  const made = await owner.call('POST', `crm/${owner.crm}/automations`, { objectId: object, trigger, action })
+  expect(made).toMatchObject({ status: 201 })
+  return made.body.id as string
+}
+const see = async (owner: Owner) => (await owner.call('GET', `crm/${owner.crm}/automations`)).body
+const newLead = async (owner: Owner, data: object = {}, stage = 0) =>
+  (await owner.call('POST', `crm/${owner.crm}/records`, { objectId: owner.students.id, stageId: owner.students.stages[stage]!.id, data: { [owner.name]: 'Meena', [owner.phone]: '98222 41714', ...data } })).body
+const move = (owner: Owner, lead: string, stage: number) => owner.call('PATCH', `crm/${owner.crm}/records/${lead}`, { stageId: owner.students.stages[stage]!.id })
+const lead = async (owner: Owner, id: string) => (await owner.list()).find((r) => r.id === id)
+const daysAgo = (id: string, days: number) => pool.query(`update records set updated_at = now() - $2 * interval '1 day' where id = $1`, [id, days])
+const onSince = (id: string, days: number) => pool.query(`update automations set since = now() - $2 * interval '1 day' where id = $1`, [id, days])
+
+test('owners make, switch off and delete rules, and the team can look', async () => {
+  const owner = await personWithCrm()
+  const member = await teammate(owner, 'member')
+  const action = { type: 'assign', fieldId: owner.teacher, userId: member.id }
+  const id = await add(owner, created, action)
+  const rule = { id, objectId: owner.students.id, trigger: created, action, enabled: true }
+  expect(await see(owner)).toMatchObject({ rules: [rule], runs: [] })
+  expect((await member.call('GET', `crm/${owner.crm}/automations`)).body.rules).toHaveLength(1)
+
+  const path = `crm/${owner.crm}/automations/${id}`
+  for (const [method, where, body] of [['POST', `crm/${owner.crm}/automations`, rule], ['PATCH', path, { enabled: false }], ['DELETE', path]] as const) {
+    expect((await member.call(method, where, body)).status).toBe(403)
+  }
+  expect((await owner.call('PATCH', path, { enabled: false })).status).toBe(204)
+  expect((await see(owner)).rules[0].enabled).toBe(false)
+  await newLead(owner)
+  await work()
+  expect((await see(owner)).runs).toEqual([])
+  expect((await owner.call('DELETE', path)).status).toBe(204)
+  expect((await see(owner)).rules).toEqual([])
+})
+
+test('a rule that does not fit the CRM or the team is refused', async () => {
+  const owner = await personWithCrm()
+  const other = await personWithCrm()
+  const email = { type: 'email', userId: owner.id }
+  const tries = [
+    [created, { type: 'assign', fieldId: owner.teacher, userId: other.id }], // not on the team
+    [created, { type: 'assign', fieldId: owner.phone, userId: owner.id }], // not a person field
+    [created, { type: 'emailAssigned', fieldId: other.teacher }],
+    [{ type: 'moved', stageId: other.students.stages[0]!.id }, email],
+    [{ type: 'quiet', days: 0, stageId: null }, email],
+    [{ type: 'quiet', days: 1.5, stageId: null }, email],
+    [created, { type: 'call', url: 'http://example.com/hook' }],
+    [created, { type: 'call', url: 'https://user:pass@example.com/' }],
+    [created, { type: 'call', url: 'file:///etc/passwd' }],
+    [created, { type: 'shout' }],
+  ]
+  for (const [trigger, action] of tries) {
+    const { status, body } = await owner.call('POST', `crm/${owner.crm}/automations`, { objectId: owner.students.id, trigger, action })
+    expect([status, typeof body.message]).toEqual([400, 'string'])
+  }
+  expect((await owner.call('POST', `crm/${owner.crm}/automations`, { objectId: other.students.id, trigger: created, action: email })).status).toBe(400)
+  expect((await other.call('GET', `crm/${owner.crm}/automations`)).status).toBe(404)
+})
+
+test('a lead from the website is given to a teammate once, though Kafka repeats itself', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  await add(owner, created, { type: 'assign', fieldId: owner.teacher, userId: asha.id })
+  const id = crypto.randomUUID()
+  await asVisitor(owner.crm, (db) => db.query('insert into records (id, workspace_id, object_id, data) values ($1, $2, $3, $4)', [id, owner.crm, owner.students.id, { [owner.name]: 'Visitor' }]))
+  await work()
+  await work()
+  expect((await lead(owner, id)).data[owner.teacher]).toBe(asha.id)
+  expect((await see(owner)).runs).toMatchObject([{ status: 'done', message: `Given to ${asha.name}`, name: 'Visitor' }])
+})
+
+test('a new lead that already has someone stays with them', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  await add(owner, created, { type: 'assign', fieldId: owner.teacher, userId: asha.id })
+  const { id } = await newLead(owner, { [owner.teacher]: owner.id })
+  await work()
+  expect((await lead(owner, id)).data[owner.teacher]).toBe(owner.id)
+  expect((await see(owner)).runs[0]).toMatchObject({ status: 'skipped' })
+})
+
+test('moving to the chosen stage sends one email with what is needed to call', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'viewer')
+  const { id } = await newLead(owner)
+  await add(owner, { type: 'moved', stageId: owner.students.stages[1]!.id }, { type: 'email', userId: asha.id })
+  await move(owner, id, 2)
+  await work()
+  expect(emails).toEqual([])
+  await move(owner, id, 1)
+  // Saving something else in that stage is not a move.
+  await owner.call('PATCH', `crm/${owner.crm}/records/${id}`, { data: { [owner.fee]: 5 } })
+  await work()
+  expect(emails).toHaveLength(1)
+  expect(emails[0]).toMatchObject({ to: asha.email, subject: 'Meena is now at Demo' })
+  for (const part of ['Meena', '98222 41714', `/w/${owner.crm}?object=${owner.students.id}`, 'Coaching CRM']) expect(emails[0]!.text).toContain(part)
+})
+
+test('a lead that nobody changes is reported once, and again only after a new change', async () => {
+  const owner = await personWithCrm()
+  const [old, fresh, elsewhere] = [await newLead(owner), await newLead(owner), await newLead(owner, {}, 2)]
+  const rule = await add(owner, { type: 'quiet', days: 3, stageId: owner.students.stages[0]!.id }, { type: 'email', userId: owner.id })
+  await daysAgo(old.id, 10)
+  await daysAgo(elsewhere.id, 10)
+  await daysAgo(fresh.id, 2)
+  const quiet = async () => {
+    await sweep()
+    while (await perform(world));
+  }
+  // Just switched on, so nothing about the past.
+  await quiet()
+  expect(emails).toHaveLength(0)
+  await onSince(rule, 4)
+  await quiet()
+  await quiet()
+  expect(emails.map((e) => e.subject)).toEqual(['Meena has been waiting for 3 days'])
+  await daysAgo(old.id, 5)
+  await quiet()
+  // The rule was switched on 4 days ago, so a change before that is still the same silence.
+  expect(emails).toHaveLength(1)
+  await daysAgo(old.id, 3.5)
+  await quiet()
+  expect(emails).toHaveLength(2)
+})
+
+test('what a rule does is not a change by a person', async () => {
+  const owner = await personWithCrm()
+  const { id } = await newLead(owner)
+  await onSince(await add(owner, { type: 'quiet', days: 3, stageId: null }, { type: 'assign', fieldId: owner.teacher, userId: owner.id }), 9)
+  await pool.query('delete from records where id <> $1 and workspace_id = $2', [id, owner.crm])
+  await daysAgo(id, 5)
+  for (let i = 0; i < 3; i++) {
+    await sweep()
+    while (await perform(world));
+  }
+  expect((await lead(owner, id)).data[owner.teacher]).toBe(owner.id)
+  expect((await see(owner)).runs).toHaveLength(1)
+})
+
+test('many leads at once make one email, to whoever has them', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  await add(owner, created, { type: 'emailAssigned', fieldId: owner.teacher })
+  for (const [name, who] of [['A', asha.id], ['B', asha.id], ['C', owner.id], ['D', undefined]] as const) await newLead(owner, { [owner.name]: name, ...(who && { [owner.teacher]: who }) })
+  await work()
+  expect(emails.map((e) => [e.to, e.subject]).sort()).toEqual([[asha.email, '2 new leads in Students'], [owner.email, 'New lead: C']].sort())
+  expect((await see(owner)).runs.map((r: any) => [r.name, r.status]).sort()).toEqual([['A', 'done'], ['B', 'done'], ['C', 'done'], ['D', 'skipped']])
+})
+
+test('someone who left the team gets nothing, and the page says so', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  await add(owner, created, { type: 'email', userId: asha.id })
+  await owner.call('DELETE', `crm/${owner.crm}/members/${asha.id}`)
+  await newLead(owner)
+  await work()
+  expect(emails).toEqual([])
+  const { rules, runs } = await see(owner)
+  expect(runs[0]).toMatchObject({ status: 'failed' })
+  expect(rules[0].problem).toContain('team')
+})
+
+test('when email is down it tries again later, and in the end says that it failed', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await newLead(owner)
+  down = true
+  await work()
+  const run = async () => (await see(owner)).runs[0]
+  expect(await run()).toMatchObject({ status: 'waiting' })
+  // Nothing more until the wait is over.
+  expect(await perform(world)).toBe(0)
+  const waited = () => pool.query('update automation_runs set next_try = now()')
+  for (let i = 0; i < 3; i++) {
+    await waited()
+    await perform(world)
+  }
+  expect((await run()).status).toBe('waiting')
+  await waited()
+  await perform(world)
+  expect(await run()).toMatchObject({ status: 'failed' })
+
+  down = false
+  await newLead(owner)
+  await work()
+  expect(emails).toHaveLength(1)
+})
+
+test('a web address gets the lead with names people can read', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'call', url: 'https://example.com/hook?key=1' })
+  await newLead(owner, { [owner.fee]: 2500, [owner.teacher]: owner.id })
+  await work()
+  expect(calls).toMatchObject([
+    {
+      url: 'https://example.com/hook?key=1',
+      body: { when: 'created', crm: 'Coaching CRM', list: 'Students', lead: { stage: 'Enquiry', fields: { 'Student name': 'Meena', 'Monthly fee': 2500, Phone: '98222 41714', Teacher: owner.personName } } },
+    },
+  ])
+  expect((await see(owner)).runs[0]).toMatchObject({ status: 'done', message: 'Sent to example.com' })
+})
+
+test('a deleted lead and a rule switched off in the meantime are skipped', async () => {
+  const owner = await personWithCrm()
+  const rule = await add(owner, created, { type: 'email', userId: owner.id })
+  const { id } = await newLead(owner)
+  const events = await pool.query<{ id: string }>('select id from events')
+  for (const event of events.rows) await match(event.id)
+  await owner.call('DELETE', `crm/${owner.crm}/records/${id}`)
+  await perform(world)
+  expect((await see(owner)).runs[0]).toMatchObject({ status: 'skipped', name: null })
+
+  await newLead(owner)
+  for (const event of (await pool.query<{ id: string }>('select id from events')).rows) await match(event.id)
+  await owner.call('PATCH', `crm/${owner.crm}/automations/${rule}`, { enabled: false })
+  await perform(world)
+  expect(emails).toEqual([])
+})

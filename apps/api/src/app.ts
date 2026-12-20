@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { auth } from './auth.ts'
+import { automations } from './automations.ts'
 import { builds } from './builds.ts'
 import { crm } from './crm.ts'
 import { pool } from './db.ts'
@@ -25,6 +26,7 @@ app.all('/api/auth/*', (c) => auth.handler(c.req.raw))
 app.route('/api/crm', crm)
 app.route('/api/crm', team)
 app.route('/api/crm', ownSite)
+app.route('/api/crm', automations)
 app.route('/api/join', join)
 app.route('/api/builds', builds)
 app.route('/api/site', publicSite)

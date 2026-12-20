@@ -67,6 +67,19 @@ test('a lead from the website is told too', async () => {
   expect((await board.about(id)).record.data).toEqual({ [owner.name]: 'Visitor' })
 })
 
+test('a rule gives a new lead to a teammate, and everyone sees that live', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  const action = { type: 'assign', fieldId: owner.teacher, userId: asha.id }
+  expect((await owner.call('POST', `crm/${owner.crm}/automations`, { objectId: owner.students.id, trigger: { type: 'created' }, action })).status).toBe(201)
+  const board = await watch(asha, owner.crm, 1)
+  const id = crypto.randomUUID()
+  await asVisitor(owner.crm, (db) =>
+    db.query('insert into records (id, workspace_id, object_id, data) values ($1, $2, $3, $4)', [id, owner.crm, owner.students.id, { [owner.name]: 'Visitor' }]),
+  )
+  await board.about(id, (t) => t.record.data[owner.teacher] === asha.id)
+})
+
 test('without a sign-in, a place on the team, or our own page, nobody gets in', async () => {
   const owner = await personWithCrm()
   const none = 1006 // the connection was refused, so it never opened
