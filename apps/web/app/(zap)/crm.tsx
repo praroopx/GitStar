@@ -16,7 +16,7 @@ import { type Carried, glide } from './board/glide'
 import { Icon } from './board/icons'
 import { Planner } from './board/planner'
 import { Table } from './board/table'
-import { merge, type Update, useUpdates } from './board/updates'
+import { keepFresh, merge, type Update, useUpdates } from './board/updates'
 import { kindClass } from './kinds'
 import { RecordForm } from './record-form'
 
@@ -53,6 +53,8 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
   // The calendar can narrow the page to the leads of one day. Without any, that day is over and all come back.
   const ofDay = day ? leadsOn(object, records, day) : []
   const visible = ofDay.length ? ofDay : records
+  // Or the filter would come back by itself with the next lead on that day.
+  if (day && !ofDay.length) setDay(undefined)
   const address = (to: CrmObject, asBoard: boolean) => `/w/${id}?object=${to.id}${asBoard ? '' : '&view=table'}`
 
   useEffect(() => {
@@ -70,50 +72,75 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
 
   const now = useRef({ records, moving })
   useEffect(() => void (now.current = { records, moving }))
-  // News about a card whose move is still being saved. It waits, so the card doesn't jump back.
-  const held = useRef(new Map<string, Update>())
-  // News that arrives while the list is loading, because the list may be older.
-  const during = useRef<Update[]>(undefined)
+  // Cards that got news while your own move was being saved. That news can be older or newer than the move,
+  // so the list is loaded again afterwards, and the card doesn't jump back and forth.
+  const unsure = useRef(new Set<string>())
   const recount = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(recount.current), [])
+  // Numbers of other kinds and names of people come with the page. Once a second is enough.
+  const refreshSoon = () =>
+    void (recount.current ??= setTimeout(() => {
+      recount.current = undefined
+      router.refresh()
+    }, 1000))
 
-  const live = useUpdates(id, {
-    async ready() {
-      const missed: Update[] = (during.current = [])
-      const result = await send<CrmRecord[]>('GET', `crm/${id}/records?object=${object.id}`)
-      if (during.current === missed) during.current = undefined
-      if (!('data' in result)) return
-      const fresh = missed.reduce(merge, result.data)
-      const { moving, records } = now.current
-      const next = fresh.map((r) => (moving.includes(r.id) && records.find((own) => own.id === r.id)) || r)
-      if (JSON.stringify(next) !== JSON.stringify(records)) glide(() => setRecords(next))
+  const [current, setCurrent] = useState(false)
+  const [fresh] = useState(() =>
+    keepFresh(
+      async () => {
+        const result = await send<CrmRecord[]>('GET', `crm/${id}/records?object=${object.id}`)
+        return 'data' in result ? result.data : undefined
+      },
+      (list) => {
+        const { moving, records } = now.current
+        const next = list.map((r) => (moving.includes(r.id) && records.find((own) => own.id === r.id)) || r)
+        if (JSON.stringify(next) !== JSON.stringify(records)) glide(() => setRecords(next))
+        forgetUndo(next)
+        setCurrent(true)
+      },
+    ),
+  )
+  useEffect(
+    () => () => {
+      fresh.stop()
+      clearTimeout(recount.current)
+      recount.current = undefined
+    },
+    [fresh],
+  )
+
+  const connected = useUpdates(id, {
+    ready() {
+      setCurrent(false)
+      fresh.load()
     },
     update(news) {
-      if (news.object !== object.id) {
-        // Another kind of lead: only its number on this page changes. Once a second is enough.
-        recount.current ??= setTimeout(() => {
-          recount.current = undefined
-          router.refresh()
-        }, 1000)
-        return
-      }
-      during.current?.push(news)
-      if (now.current.moving.includes(news.id)) held.current.set(news.id, news)
+      if (news.object !== object.id) return refreshSoon()
+      fresh.hear(news)
+      if (now.current.moving.includes(news.id)) unsure.current.add(news.id)
       else show(news)
     },
     // The server decides what this person may see now.
     refused: () => router.refresh(),
   })
+  const live = connected && current
 
   function show(news: Update) {
-    if (merge(now.current.records, news) === now.current.records) return
+    const next = merge(now.current.records, news)
+    if (next === now.current.records) return
     const focused = document.activeElement?.id === news.id
     glide(() => setRecords((all) => merge(all, news)))
     // A card in another stage is a new element, so the keyboard would lose its place.
     if (focused) focus(news.id, news.record?.stageId)
     document.querySelector(`[data-card="${news.id}"]`)?.animate([{ outline: '2px solid var(--ink)', outlineOffset: '2px' }, { outline: '2px solid transparent', outlineOffset: '2px' }], { duration: 2000, easing: 'ease-in' })
-    // Undo would now take back what someone else did.
-    setNote((note) => (note?.at?.id === news.id && note.at.stageId !== news.record?.stageId ? undefined : note))
+    forgetUndo(next)
+    // Someone who joined after this page was opened has no name here yet.
+    const unknown = object.fields.some((f) => f.type === 'person' && news.record?.data[f.id] && !people.some((p) => p.id === news.record!.data[f.id]))
+    if (unknown) refreshSoon()
+  }
+
+  // Undo must not take back what someone else did since.
+  function forgetUndo(all: CrmRecord[]) {
+    setNote((note) => (note?.at && all.find((r) => r.id === note.at!.id)?.stageId !== note.at.stageId ? undefined : note))
   }
 
   // After the form saved or deleted `form`, show the new records and put the keyboard back where it was.
@@ -151,18 +178,15 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
     if (!carried.box) focus(record.id, stageId)
     const result = await send('PATCH', `crm/${id}/records/${record.id}`, { stageId })
     setMoving((ids) => ids.filter((moved) => moved !== record.id))
-    const news = held.current.get(record.id)
-    held.current.delete(record.id)
+    if (unsure.current.delete(record.id)) fresh.load()
     if ('data' in result) {
       const { id: card, stageId: before } = record
       const undo = () => before && move({ ...record, stageId }, before, { id: card }, true)
       setNote({ text: `${nameOf(record)} is now at ${object.stages.find((s) => s.id === stageId)!.name}.`, undo: undoing ? undefined : undo, at: { id: card, stageId } })
-      if (news) show(news)
       return router.refresh()
     }
     put(stageId, record.stageId, { id: record.id })
     setNote({ text: `Could not move ${nameOf(record)}. ${result.message}`, bad: true })
-    if (news) show(news)
   }
 
   const empty = `No ${object.plural.toLowerCase()} yet.${canEdit ? ' Add the first one.' : ''}`

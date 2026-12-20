@@ -11,6 +11,9 @@ export function useDrag(board: RefObject<HTMLElement | null>, layer: RefObject<H
   const [lifted, setLifted] = useState<string>()
   const [over, setOver] = useState<string>()
   const stop = useRef<() => void>(undefined)
+  // A card can change while it is in the air, so the drop uses what is true at the end and not at the start.
+  const latest = useRef(drop)
+  useEffect(() => void (latest.current = drop))
   useEffect(() => () => stop.current?.(), [])
 
   function press(event: PointerEvent, card: HTMLElement) {
@@ -67,7 +70,7 @@ export function useDrag(board: RefObject<HTMLElement | null>, layer: RefObject<H
       }
       if (dropped && stage && stage !== home) {
         rest()
-        drop(carried, stage)
+        latest.current(carried, stage)
       } else glide(rest, carried)
       // The browser still sends a click for this press, and that must not open the card.
       const swallow = (click: Event) => {

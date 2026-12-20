@@ -5,7 +5,7 @@ import { env, pool } from './db.ts'
 import { type Change, channel, connectRedis } from './events.ts'
 import { isId, readLead } from './workspace.ts'
 
-type Seat = { crm: string; session: string }
+type Seat = { crm: string; session: string; user: string }
 // Everyone who looks at one CRM through this server. `listening` is done when Redis will tell us about it,
 // and `telling` keeps the news in order.
 type Room = { seats: Set<ServerWebSocket<Seat>>; listening: Promise<unknown>; telling: Promise<void> }
@@ -13,6 +13,7 @@ export type News = { id: string; object: string; record: CrmRecord | null }
 
 const NO_ACCESS = 4403
 const TRY_AGAIN = 1013
+const PER_PERSON = 20 // open boards, counted on each server
 
 // Which of these sign-ins are still valid and belong to someone on the team.
 async function allowed(crm: string, sessions: string[]): Promise<Set<string>> {
@@ -27,6 +28,7 @@ async function allowed(crm: string, sessions: string[]): Promise<Set<string>> {
 // Tells browsers about changes. Any number of these can run, each with its own people.
 export function startLive(port: number) {
   const rooms = new Map<string, Room>()
+  const open = new Map<string, number>() // how many boards each person has open
   const redis = connectRedis()
 
   redis.on('message', (_, message: string) => {
@@ -42,10 +44,12 @@ export function startLive(port: number) {
   })
 
   async function tell(room: Room, { crm, object, record }: Change) {
+    // Who is here now. Someone who comes in while we ask loads a list that already has this change.
+    const seats = [...room.seats]
     try {
-      const [may, lead] = await Promise.all([allowed(crm, [...room.seats].map((seat) => seat.data.session)), readLead(crm, record)])
+      const [may, lead] = await Promise.all([allowed(crm, seats.map((seat) => seat.data.session)), readLead(crm, record)])
       const news = JSON.stringify({ id: record, object, record: lead } satisfies News)
-      for (const seat of room.seats) {
+      for (const seat of seats) {
         if (may.has(seat.data.session)) seat.send(news)
         else seat.close(NO_ACCESS, 'No access')
       }
@@ -68,14 +72,20 @@ export function startLive(port: number) {
       const session = await auth.api.getSession({ headers: request.headers })
       if (!session) return new Response('Please sign in again.', { status: 401 })
       if (!crm || !isId(crm) || !(await allowed(crm, [session.session.id])).size) return new Response('Not found', { status: 404 })
-      if (!server.upgrade(request, { data: { crm, session: session.session.id } })) return new Response('This address is for WebSockets', { status: 426 })
+      const user = session.user.id
+      if ((open.get(user) ?? 0) >= PER_PERSON) return new Response('Too many open boards', { status: 429 })
+      if (!server.upgrade(request, { data: { crm, session: session.session.id, user } })) return new Response('This address is for WebSockets', { status: 426 })
     },
     websocket: {
       // Bun asks "still there?" before this runs out, which also keeps the web app from closing a quiet connection.
       idleTimeout: 60,
       maxPayloadLength: 1024,
+      // Someone too slow to keep up is let go, instead of quietly missing news. They connect again and load their list.
+      backpressureLimit: 1024 * 1024,
+      closeOnBackpressureLimit: true,
       async open(seat) {
-        const { crm } = seat.data
+        const { crm, user } = seat.data
+        open.set(user, (open.get(user) ?? 0) + 1)
         let room = rooms.get(crm)
         if (!room) rooms.set(crm, (room = { seats: new Set(), listening: redis.subscribe(channel(crm)), telling: Promise.resolve() }))
         room.seats.add(seat)
@@ -84,7 +94,10 @@ export function startLive(port: number) {
         seat.send(READY)
       },
       close(seat) {
-        const { crm } = seat.data
+        const { crm, user } = seat.data
+        const left = open.get(user)! - 1
+        if (left) open.set(user, left)
+        else open.delete(user)
         const room = rooms.get(crm)
         room?.seats.delete(seat)
         if (room?.seats.size !== 0) return

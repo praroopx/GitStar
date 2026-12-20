@@ -12,6 +12,30 @@ export function merge(all: CrmRecord[], { id, record }: Pick<Update, 'id' | 'rec
   return JSON.stringify(known) === JSON.stringify(record) ? all : all.map((r) => (r === known ? record : r))
 }
 
+// Loads the list, and again until it works. News that arrives meanwhile is added, because the list may be older.
+export function keepFresh(get: () => Promise<CrmRecord[] | undefined>, show: (list: CrmRecord[]) => void, retry = 3000) {
+  let news: Update[] | undefined
+  let timer: ReturnType<typeof setTimeout>
+  async function load() {
+    clearTimeout(timer)
+    const missed: Update[] = (news = [])
+    const list = await get()
+    // A newer load has started, or the page was left.
+    if (news !== missed) return
+    if (!list) return void (timer = setTimeout(load, retry))
+    news = undefined
+    show(missed.reduce(merge, list))
+  }
+  return {
+    load,
+    hear: (update: Update) => void news?.push(update),
+    stop() {
+      news = undefined
+      clearTimeout(timer)
+    },
+  }
+}
+
 type Hear = {
   ready: () => void // connected, also after being away: load the list again
   update: (update: Update) => void

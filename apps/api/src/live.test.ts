@@ -89,6 +89,38 @@ test('someone who is removed or signs out hears nothing more', async () => {
   expect(JSON.stringify(boards.map((board) => board.told))).not.toContain('Secret')
 })
 
+test('someone who opens the board while a change is being told stays, and hears the next one', async () => {
+  const owner = await personWithCrm()
+  const joins = await teammate(owner, 'member')
+  const board = await watch(owner, owner.crm)
+  const [lead] = await owner.list()
+  // Holding on to the leads keeps the server busy with the first change.
+  const db = await pool.connect()
+  await db.query('begin')
+  await db.query('lock table records in access exclusive mode')
+  await pool.query(`insert into events (workspace_id, object_id, record_id, kind) values ($1, $2, $3, 'update')`, [owner.crm, owner.students.id, lead.id])
+  while (!(await pool.query(`select 1 from pg_locks where not granted and relation = 'records'::regclass`)).rowCount) await Bun.sleep(5)
+  const late = await watch(joins, owner.crm)
+  await db.query('commit')
+  db.release()
+  await board.about(lead.id)
+
+  await owner.call('PATCH', `crm/${owner.crm}/records/${lead.id}`, { stageId: owner.students.stages[2]!.id })
+  expect((await late.about(lead.id, (t) => t.record.stageId === owner.students.stages[2]!.id)).record.id).toBe(lead.id)
+})
+
+test('one person can not fill a server with connections', async () => {
+  const owner = await personWithCrm()
+  const boards = await Promise.all(Array.from({ length: 20 }, () => watch(owner, owner.crm)))
+  expect(await (await watch(owner, owner.crm)).closed()).toBe(1006)
+  boards[0]!.socket.close()
+  await boards[0]!.closed()
+  // The place is free again, and others were never in the way.
+  const free = async (who: { cookie: string }) => (await watch(who, owner.crm)).told[0]
+  expect(await free(await teammate(owner, 'viewer'))).toEqual({ ready: true })
+  while (!(await free(owner))) await Bun.sleep(5)
+})
+
 test('events wait when Kafka can not be reached, and are sent once', async () => {
   // Its own events only, so the worker of this file is stopped for a moment.
   await stopWorker()
