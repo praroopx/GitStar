@@ -132,9 +132,14 @@ export async function startWorker(): Promise<() => Promise<void>> {
     // Changes sent before automations existed have no event number.
     again('Kafka', () => read('automations', async ({ event }) => event && match(event))),
     again('Postgres', () => every(MINUTE, sweep)),
-    again('Postgres', () => every(1000, async () => {
-      while (!signal.aborted && (await perform()));
-    })),
+    // Side by side, so a slow web address only holds up one of them.
+    ...Array.from({ length: 4 }, () =>
+      again('Postgres', () =>
+        every(1000, async () => {
+          while (!signal.aborted && (await perform()));
+        }),
+      ),
+    ),
   ]
   return async () => {
     stopping.abort()

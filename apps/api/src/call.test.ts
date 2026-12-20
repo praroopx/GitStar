@@ -22,6 +22,15 @@ test('a name that leads inside our own network is refused, also when only one of
   }
 })
 
+test('a name that does not exist is refused in the same words, so nobody can ask which names we have inside', async () => {
+  const unknown = () => Promise.reject(Object.assign(new Error('x'), { code: 'ENOTFOUND' }))
+  await expect(call('https://kafka/', {}, unknown)).rejects.toThrow('kafka is not a public address')
+})
+
+test('a name server that never answers is not waited for', async () => {
+  await expect(call('https://hook.example/', {}, () => new Promise(() => {}), 30)).rejects.toThrow('did not answer')
+})
+
 test('sends JSON to the address that was checked, and does not follow it elsewhere', async () => {
   const seen: unknown[] = []
   const server = Bun.serve({

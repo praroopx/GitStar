@@ -21,16 +21,33 @@ export function isPublic(address: string): boolean {
   return isIP(address) === 6 && outside.check(address, 'ipv6') && !inside.check(address, 'ipv6')
 }
 
-const find = (name: string): Promise<{ address: string }[]> => lookup(name, { all: true })
+type Resolve = (name: string) => Promise<{ address: string }[]>
+const find: Resolve = (name) => lookup(name, { all: true })
+
+// The addresses of a name. None when it does not exist.
+async function addressesOf(name: string, resolve: Resolve, timeout: number): Promise<string[]> {
+  if (isIP(name)) return [name]
+  const late = Promise.withResolvers<never>()
+  const timer = setTimeout(late.reject, timeout)
+  try {
+    return (await Promise.race([resolve(name), late.promise])).map(({ address }) => address)
+  } catch (error) {
+    if (['ENOTFOUND', 'ENODATA'].includes((error as { code?: string } | undefined)?.code ?? '')) return []
+    throw new Error(`${name} did not answer`)
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 // Thrown when trying again can't help.
 export class Pointless extends Error {}
 
 // Sends `body` as JSON to a web address someone typed. It must not reach anything of our own.
-export async function call(url: string, body: unknown, resolve = find): Promise<void> {
+export async function call(url: string, body: unknown, resolve = find, timeout = TIMEOUT): Promise<void> {
   const target = new URL(url)
   const name = target.hostname.replace(/^\[|\]$/g, '')
-  const addresses = isIP(name) ? [name] : (await resolve(name).catch(() => Promise.reject(new Error(`${name} was not found`)))).map((a) => a.address)
+  const addresses = await addressesOf(name, resolve, timeout)
+  // The same words for a name that does not exist. Otherwise anyone could ask which names we have inside.
   if (target.protocol !== 'https:' || !addresses.length || !addresses.every(isPublic)) throw new Pointless(`${name} is not a public address`)
   await post(target, addresses[0]!, body)
 }

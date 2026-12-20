@@ -7,7 +7,20 @@ import { insideCrm } from './workspace.ts'
 
 const TRIES = 5 // after 1, 5, 25 and 125 minutes
 const AT_ONCE = 50
-const EMAILED_A_DAY = 200 // leads, for one CRM
+const IN_ONE_EMAIL = 5000 // of which the first 50 are listed
+const EMAILS_A_DAY = 200 // for one CRM
+
+// When a silence began. As a number, because how Postgres writes a date depends on its settings.
+const silence = `'quiet since ' || extract(epoch from greatest(r.updated_at, a.since))`
+
+// Not now, but nothing went wrong either, so it doesn't count as a try.
+class Later extends Error {
+  seconds: number
+  constructor(message: string, seconds: number) {
+    super(message)
+    this.seconds = seconds
+  }
+}
 
 // Is there a rule for this event? Then a run is noted, to be done by `perform`. Asking twice is harmless.
 export async function match(event: string): Promise<void> {
@@ -27,10 +40,10 @@ export async function match(event: string): Promise<void> {
 export async function sweep(): Promise<void> {
   await pool.query(
     `insert into automation_runs (workspace_id, automation_id, record_id, key)
-     select a.workspace_id, a.id, r.id, 'quiet since ' || greatest(r.updated_at, a.since)
+     select a.workspace_id, a.id, r.id, ${silence}
      from automations a join records r on r.workspace_id = a.workspace_id and r.object_id = a.object_id
      where a.enabled and a.trigger->>'type' = 'quiet'
-       and not exists (select 1 from automation_runs u where u.automation_id = a.id and u.record_id = r.id and u.key = 'quiet since ' || greatest(r.updated_at, a.since))
+       and not exists (select 1 from automation_runs u where u.automation_id = a.id and u.record_id = r.id and u.key = ${silence})
        and (a.trigger->>'stageId' is null or r.stage_id::text = a.trigger->>'stageId')
        and greatest(r.updated_at, a.since) < now() - (a.trigger->>'days')::int * interval '1 day'
      on conflict do nothing`,
@@ -45,17 +58,23 @@ type Result = { status: 'done' | 'skipped'; message: string }
 
 const skipped = (message: string): Result => ({ status: 'skipped', message })
 
-// Does what is waiting for one rule, and returns how many runs that were. A run is taken for a minute first,
-// so when we stop in the middle it is tried again, and two workers never do the same one together.
+// Does what is waiting for one rule, and returns how many runs that were. The CRM that waited longest for its turn goes first,
+// so nobody can keep the others waiting. A run is taken for a minute, so when we stop in the middle it is tried again,
+// and two workers never do the same one together.
 export async function perform(world: World = { email: sendMail, call }): Promise<number> {
   const { rows: todos } = await pool.query<Todo & { rule: string }>(
-    `update automation_runs set tries = tries + 1, next_try = now() + interval '1 minute' * power(5, tries)
+    `with next as (
+       select a.id, a.action->>'type' like 'email%' as email from automations a
+       where exists (select 1 from automation_runs u where u.automation_id = a.id and u.status = 'waiting' and u.next_try <= now())
+       order by (select max(b.worked_at) from automations b where b.workspace_id = a.workspace_id), a.worked_at, a.action->>'type' <> 'assign', a.created_at
+       limit 1 for update of a skip locked
+     ), turn as (update automations set worked_at = clock_timestamp() where id in (select id from next))
+     update automation_runs set tries = tries + 1, next_try = now() + interval '1 minute' * power(5, tries)
      where id in (
-       select id from automation_runs where status = 'waiting' and next_try <= now()
-         and automation_id = (select automation_id from automation_runs where status = 'waiting' and next_try <= now() order by next_try, id limit 1)
-       order by id limit $1 for update skip locked)
+       select id from automation_runs where automation_id = (select id from next) and status = 'waiting' and next_try <= now()
+       order by id limit (select case when email then $1::int else $2 end from next) for update skip locked)
      returning id, record_id as record, tries, automation_id as rule`,
-    [AT_ONCE],
+    [IN_ONE_EMAIL, AT_ONCE],
   )
   if (!todos.length) return 0
 
@@ -73,8 +92,18 @@ export async function perform(world: World = { email: sendMail, call }): Promise
     return todos.length
   }
 
+  // `still`: is it still silent, or still in that stage? After a wait, the reason for a run can be gone.
   const { leads, people } = await insideCrm(crm, async (db) => ({
-    leads: (await db.query<CrmRecord>('select id, stage_id as "stageId", data from records where workspace_id = $1 and id = any($2)', [crm, todos.map((t) => t.record)])).rows,
+    leads: (
+      await db.query<CrmRecord & { todo: string; still: boolean }>(
+        `select u.id as todo, r.id, r.stage_id as "stageId", r.data,
+           case a.trigger->>'type' when 'quiet' then u.key = ${silence} and (a.trigger->>'stageId' is null or r.stage_id::text = a.trigger->>'stageId')
+             when 'moved' then r.stage_id::text is not distinct from a.trigger->>'stageId' else true end as still
+         from automation_runs u join automations a on a.id = u.automation_id join records r on r.id = u.record_id
+         where u.workspace_id = $1 and u.id = any($2) order by u.id`,
+        [crm, todos.map((t) => t.id)],
+      )
+    ).rows,
     people: (await db.query<Person>('select u.id, u.name, u.email from members m join "user" u on u.id = m.user_id where m.workspace_id = $1', [crm])).rows,
   }))
   const problem = problemOf(rule, blueprint, people)
@@ -82,10 +111,12 @@ export async function perform(world: World = { email: sendMail, call }): Promise
     await finish(todos, { status: 'failed', message: problem })
     return todos.length
   }
+  const leadOf = new Map(leads.map((lead) => [lead.todo, lead]))
+  await finish(todos.filter((todo) => !leadOf.has(todo.id)), skipped('The lead was deleted'))
+  await finish(todos.filter((todo) => leadOf.get(todo.id)?.still === false), skipped('Someone changed the lead in the meantime'))
+  const found = todos.flatMap((todo) => (leadOf.get(todo.id)?.still ? [{ todo, lead: leadOf.get(todo.id)! }] : []))
   const job: Job = { crm, crmName, rule, object: blueprint.objects.find((o) => o.id === rule.objectId)!, people, world }
-  const found = todos.flatMap((todo) => leads.filter((lead) => lead.id === todo.record).map((lead) => ({ todo, lead })))
-  await finish(todos.filter((todo) => !found.some((f) => f.todo === todo)), skipped('The lead was deleted'))
-  if (found.length) await act[rule.action.type](job, found)
+  if (found.length) await act[rule.action.type](job, found, todos[0]!.rule)
   return todos.length
 }
 
@@ -95,16 +126,26 @@ async function finish(todos: Todo[], { status, message }: { status: 'done' | 'sk
   if (todos.length) await pool.query('update automation_runs set status = $2, message = $3 where id = any($1)', [todos.map((t) => t.id), status, message.slice(0, 300)])
 }
 
+const postpone = (todos: Todo[], { message, seconds }: Later) =>
+  pool.query(`update automation_runs set tries = tries - 1, next_try = now() + $3 * interval '1 second', message = $2 where id = any($1)`, [todos.map((t) => t.id), message, seconds])
+
 // Runs one piece of work for these leads and notes how it went. What failed stays waiting until it had all its tries.
-async function attempt(found: Found, work: () => Promise<Result>) {
+// Returns if it worked.
+async function attempt(found: Found, work: () => Promise<Result>): Promise<boolean> {
   const todos = found.map((f) => f.todo)
   try {
     await finish(todos, await work())
+    return true
   } catch (error) {
+    if (error instanceof Later) {
+      await postpone(todos, error)
+      return false
+    }
     const message = error instanceof Error ? error.message : 'Something went wrong'
     const last = (todo: Todo) => error instanceof Pointless || todo.tries >= TRIES
     await finish(todos.filter(last), { status: 'failed', message })
     await pool.query('update automation_runs set message = $2 where id = any($1)', [todos.filter((t) => !last(t)).map((t) => t.id), message.slice(0, 300)])
+    return false
   }
 }
 
@@ -134,19 +175,28 @@ const act = {
 
   async emailAssigned(job: Job, found: Found) {
     const { fieldId } = job.rule.action as Extract<Action, { type: 'emailAssigned' }>
+    // Another rule is about to give some of these leads to someone. That person should get the email.
+    const { rows } = await pool.query<{ record: string }>(
+      `select u.record_id as record from automation_runs u join automations a on a.id = u.automation_id
+       where u.workspace_id = $1 and u.status = 'waiting' and a.enabled and a.action->>'type' = 'assign' and u.record_id = any($2)`,
+      [job.crm, found.map((f) => f.lead.id)],
+    )
+    const soon = new Set(rows.map((r) => r.record))
+    await postpone(found.filter((f) => soon.has(f.lead.id)).map((f) => f.todo), new Later('The lead is being given to someone first', 5))
+    found = found.filter((f) => !soon.has(f.lead.id))
     for (const [userId, theirs] of Map.groupBy(found, ({ lead }) => lead.data[fieldId])) {
       const person = job.people.find((p) => p.id === userId)
       await attempt(theirs, async () => (person ? email(job, person, theirs) : skipped('Nobody has this lead, so there was no one to email')))
     }
   },
 
-  async call({ rule, object, crmName, people, world }: Job, found: Found) {
+  async call({ rule, object, crmName, people, world }: Job, found: Found, ruleId: string) {
     const { url } = rule.action as Extract<Action, { type: 'call' }>
     const readable = (data: Data) =>
       Object.fromEntries(
         object.fields.filter((f) => data[f.id] !== undefined).map((f) => [f.name, f.type === 'person' ? (people.find((p) => p.id === data[f.id])?.name ?? 'Former teammate') : data[f.id]]),
       )
-    await Promise.all(
+    const worked = await Promise.all(
       found.map((one) =>
         attempt([one], async () => {
           const { id, data } = one.lead
@@ -155,28 +205,32 @@ const act = {
         }),
       ),
     )
+    // Nobody answers there now, so the other leads need not all find that out.
+    if (!worked.includes(true)) await pool.query(`update automation_runs set next_try = now() + interval '5 minutes' where automation_id = $1 and status = 'waiting' and next_try <= now()`, [ruleId])
   },
 }
 
 const stageOf = (object: CrmObject, { stageId }: CrmRecord) => object.stages.find((s) => s.id === stageId)?.name ?? null
 
-async function email({ crm, crmName, rule, object, world }: Job, person: Person, found: Found): Promise<Result> {
-  const { rows } = await pool.query<{ sent: number }>(
-    `select count(*)::int as sent from automation_runs u join automations a on a.id = u.automation_id
-     where u.workspace_id = $1 and u.status = 'done' and a.action->>'type' like 'email%' and u.created_at > now() - interval '24 hours'`,
-    [crm],
-  )
-  if (rows[0]!.sent >= EMAILED_A_DAY) throw new Pointless(`Not sent: this CRM already emailed about ${EMAILED_A_DAY} leads today`)
+// Anyone can fill in the form on a website. What they type must not look like something we wrote: no lines of their own,
+// and no links. Mail programs also make a link of a name with a dot in it, so only an email field keeps those.
+const tidy = (value: unknown, keepDots = false) => {
+  const text = String(value).replace(/[\s\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()
+  const safe = keepDots ? text : text.replaceAll('://', ' ').replace(/\.(?=[\p{L}\p{N}])/gu, '. ')
+  return safe.length > 100 ? `${safe.slice(0, 99).toWellFormed()}…` : safe
+}
 
+async function email({ crm, crmName, rule, object, world }: Job, person: Person, found: Found): Promise<Result> {
   const title = object.fields[0]!
   const contacts = object.fields.filter((f) => f.type === 'phone' || f.type === 'email')
-  const leads = found.map(({ lead }) => {
-    const lines = contacts.filter((f) => lead.data[f.id] !== undefined).map((f) => `${f.name}: ${lead.data[f.id]}`)
+  const leads = found.slice(0, AT_ONCE).map(({ lead }) => {
+    const lines = contacts.filter((f) => lead.data[f.id] !== undefined).map((f) => `${f.name}: ${tidy(lead.data[f.id], f.type === 'email')}`)
     const stage = stageOf(object, lead)
-    return [String(lead.data[title.id]), ...(stage ? [`Stage: ${stage}`] : []), ...lines].join('\n')
+    return [tidy(lead.data[title.id]), ...(stage ? [`Stage: ${stage}`] : []), ...lines].join('\n')
   })
+  if (found.length > AT_ONCE) leads.push(`and ${found.length - AT_ONCE} more`)
   const { trigger } = rule
-  const one = found.length === 1 ? String(found[0]!.lead.data[title.id]) : undefined
+  const one = found.length === 1 ? tidy(found[0]!.lead.data[title.id]) : undefined
   const many = `${found.length} leads in ${object.plural}`
   const stage = 'stageId' in trigger ? object.stages.find((s) => s.id === trigger.stageId)?.name : undefined
   const subject =
@@ -185,7 +239,7 @@ async function email({ crm, crmName, rule, object, world }: Job, person: Person,
       : trigger.type === 'moved'
         ? `${one ? `${one} is` : `${many} are`} now at ${stage}`
         : `${one ? `${one} has` : `${many} have`} been waiting for ${trigger.days} ${trigger.days === 1 ? 'day' : 'days'}`
-  const text = `Hello ${person.name},
+  const text = `Hello ${tidy(person.name)},
 
 ${subject}.
 
@@ -194,8 +248,20 @@ ${leads.join('\n\n')}
 Open the list: ${new URL(`/w/${crm}?object=${object.id}`, env('BETTER_AUTH_URL'))}
 
 You get this because of an automation in ${crmName}. An owner can switch it off on the Automations page.`
-  await world.email({ to: person.email, subject, text }).catch((error) => {
+
+  // Counted before sending and in one step, so two at once can't both be the last one.
+  const { rowCount } = await pool.query(
+    `update workspaces set
+       emailed = case when emailed_since > now() - interval '24 hours' then emailed + 1 else 1 end,
+       emailed_since = case when emailed_since > now() - interval '24 hours' then emailed_since else now() end
+     where id = $1 and (emailed < $2 or emailed_since <= now() - interval '24 hours')`,
+    [crm, EMAILS_A_DAY],
+  )
+  // Later they all go into one email, so nothing is lost.
+  if (!rowCount) throw new Later(`Today’s ${EMAILS_A_DAY} emails are used up`, 3600)
+  await world.email({ to: person.email, subject, text }).catch(async (error) => {
     console.error('An email could not be sent:', error instanceof Error ? error.message : error)
+    await pool.query('update workspaces set emailed = greatest(emailed - 1, 0) where id = $1', [crm])
     throw new Error('The email could not be sent')
   })
   return { status: 'done', message: `Emailed ${person.name}` }

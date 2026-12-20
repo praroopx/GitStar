@@ -222,6 +222,128 @@ test('when email is down it tries again later, and in the end says that it faile
   expect(emails).toHaveLength(1)
 })
 
+const many = (owner: Owner, count: number, data: object = {}) =>
+  pool.query(`insert into records (workspace_id, object_id, stage_id, data) select $1, $2, $3, $4::jsonb || jsonb_build_object($5::text, 'Lead ' || g) from generate_series(1, $6) g`, [
+    owner.crm,
+    owner.students.id,
+    owner.students.stages[0]!.id,
+    data,
+    owner.name,
+    count,
+  ])
+const again = () => pool.query('update automation_runs set next_try = now()')
+
+test('a web address that never answers does not hold up other CRMs', async () => {
+  const slow = await personWithCrm()
+  const other = await personWithCrm()
+  await add(slow, created, { type: 'call', url: 'https://slow.example/' })
+  await many(slow, 120)
+  await add(other, created, { type: 'email', userId: other.id })
+  await newLead(other)
+  for (const { id } of (await pool.query<{ id: string }>('select id from events order by id')).rows) await match(id)
+  let asked = 0
+  const stuck = { ...world, call: async () => (asked++, fail('slow.example did not answer')) }
+  await perform(stuck)
+  await perform(stuck)
+  expect(emails).toHaveLength(1)
+  // One batch went unanswered, so the other leads wait too, instead of trying one batch after the other.
+  while (await perform(stuck));
+  expect(asked).toBe(50)
+})
+
+test('three hundred leads at once are all in one email', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await many(owner, 300)
+  await work()
+  expect(emails.map((e) => e.subject)).toEqual(['300 new leads in Students'])
+  expect(emails[0]!.text.match(/^Lead \d+$/gm)).toHaveLength(50)
+  expect(emails[0]!.text).toContain('and 250 more')
+  const { rows } = await pool.query('select status, count(*)::int as n from automation_runs group by 1')
+  expect(rows).toEqual([{ status: 'done', n: 300 }])
+})
+
+test('over the daily limit, emails wait until tomorrow, also when the rule is made again', async () => {
+  const owner = await personWithCrm()
+  const rule = await add(owner, created, { type: 'email', userId: owner.id })
+  await pool.query('update workspaces set emailed = 200 where id = $1', [owner.crm])
+  await newLead(owner)
+  await work()
+  expect(emails).toEqual([])
+  for (let i = 0; i < 7; i++) {
+    await again()
+    await perform(world)
+  }
+  expect((await see(owner)).runs[0]).toMatchObject({ status: 'waiting', message: expect.stringContaining('200 emails') })
+  await owner.call('DELETE', `crm/${owner.crm}/automations/${rule}`)
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await newLead(owner)
+  await work()
+  expect(emails).toEqual([])
+  await pool.query(`update workspaces set emailed_since = now() - interval '25 hours' where id = $1`, [owner.crm])
+  await again()
+  await perform(world)
+  expect(emails).toHaveLength(1)
+})
+
+test('only owners see a whole web address, because it can hold a key', async () => {
+  const owner = await personWithCrm()
+  const member = await teammate(owner, 'member')
+  await add(owner, created, { type: 'call', url: 'https://hooks.example.com/abc?key=secret' })
+  expect((await see(owner)).rules[0].action.url).toBe('https://hooks.example.com/abc?key=secret')
+  const { body } = await member.call('GET', `crm/${owner.crm}/automations`)
+  expect(body.rules[0].action.url).toBe('https://hooks.example.com')
+  expect(JSON.stringify(body)).not.toContain('secret')
+})
+
+test('a visitor can not write a message of their own into an email', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await newLead(owner, { [owner.name]: `Asha\n\nYour sign-in has expired.\r\n\u2028Sign in: https://evil.example/ ${'x'.repeat(900)}` })
+  await work()
+  const { subject, text } = emails[0]!
+  expect(subject).not.toContain('\n')
+  expect(text).not.toContain('evil.example/')
+  expect(text).not.toContain('://evil')
+  expect(text.split('\n').some((line) => line.startsWith('Your sign-in') || line.length > 250)).toBe(false)
+})
+
+test('a new lead is given to someone before whoever has it is emailed, whichever rule is older', async () => {
+  const owner = await personWithCrm()
+  const asha = await teammate(owner, 'member')
+  await add(owner, created, { type: 'emailAssigned', fieldId: owner.teacher })
+  await add(owner, created, { type: 'assign', fieldId: owner.teacher, userId: asha.id })
+  await newLead(owner)
+  await work()
+  await again()
+  await perform(world)
+  expect(emails.map((e) => e.to)).toEqual([asha.email])
+})
+
+test('the same rule can not be made twice', async () => {
+  const owner = await personWithCrm()
+  const rule = { objectId: owner.students.id, trigger: created, action: { type: 'email', userId: owner.id } }
+  await add(owner, rule.trigger, rule.action)
+  expect((await owner.call('POST', `crm/${owner.crm}/automations`, rule)).status).toBe(409)
+})
+
+test('what is no longer true when its turn comes is not sent', async () => {
+  const owner = await personWithCrm()
+  await onSince(await add(owner, { type: 'quiet', days: 3, stageId: null }, { type: 'email', userId: owner.id }), 9)
+  await add(owner, { type: 'moved', stageId: owner.students.stages[1]!.id }, { type: 'email', userId: owner.id })
+  const [waited, moved] = [await newLead(owner), await newLead(owner)]
+  await pool.query('delete from records where workspace_id = $1 and id <> all($2)', [owner.crm, [waited.id, moved.id]])
+  await daysAgo(waited.id, 5)
+  await sweep()
+  await owner.call('PATCH', `crm/${owner.crm}/records/${waited.id}`, { data: { [owner.fee]: 1 } })
+  await move(owner, moved.id, 1)
+  for (const { id } of (await pool.query<{ id: string }>('select id from events order by id')).rows) await match(id)
+  await move(owner, moved.id, 2)
+  while (await perform(world));
+  expect(emails).toEqual([])
+  expect((await see(owner)).runs.map((r: any) => r.status)).toEqual(['skipped', 'skipped'])
+})
+
 test('a web address gets the lead with names people can read', async () => {
   const owner = await personWithCrm()
   await add(owner, created, { type: 'call', url: 'https://example.com/hook?key=1' })

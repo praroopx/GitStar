@@ -7,9 +7,13 @@ create table automations (
   action jsonb not null,
   enabled boolean not null default true,
   since timestamptz not null default now(), -- when it was switched on: nothing before this counts
+  worked_at timestamptz not null default 'epoch', -- when the worker last did something for it, so that everyone gets a turn
   created_at timestamptz not null default now()
 );
 create index on automations (workspace_id);
+
+-- Emails sent in the day that began at emailed_since. Here and not in the rules, so making a rule again doesn't start the count again.
+alter table workspaces add column emailed int not null default 0, add column emailed_since timestamptz not null default now();
 
 -- One thing to do for one lead, and how it went.
 create table automation_runs (
@@ -25,7 +29,7 @@ create table automation_runs (
   created_at timestamptz not null default now(),
   unique (automation_id, record_id, key)
 );
-create index on automation_runs (next_try) where status = 'waiting';
+create index on automation_runs (automation_id, next_try) where status = 'waiting';
 create index on automation_runs (workspace_id, id desc);
 
 grant select, insert, update (enabled, since), delete on automations to crm_app;
