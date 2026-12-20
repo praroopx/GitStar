@@ -30,6 +30,7 @@ export async function sweep(): Promise<void> {
      select a.workspace_id, a.id, r.id, 'quiet since ' || greatest(r.updated_at, a.since)
      from automations a join records r on r.workspace_id = a.workspace_id and r.object_id = a.object_id
      where a.enabled and a.trigger->>'type' = 'quiet'
+       and not exists (select 1 from automation_runs u where u.automation_id = a.id and u.record_id = r.id and u.key = 'quiet since ' || greatest(r.updated_at, a.since))
        and (a.trigger->>'stageId' is null or r.stage_id::text = a.trigger->>'stageId')
        and greatest(r.updated_at, a.since) < now() - (a.trigger->>'days')::int * interval '1 day'
      on conflict do nothing`,
