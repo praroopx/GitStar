@@ -1,9 +1,8 @@
-import type { Action, Rule } from './automations.ts'
-import { problemOf } from './automations.ts'
 import type { Blueprint, CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
 import { env, pool } from './db.ts'
 import { type Mail, sendMail } from './mail.ts'
+import { type Action, problemOf, type Rule } from './rule.ts'
 import { insideCrm } from './workspace.ts'
 
 const TRIES = 5 // after 1, 5, 25 and 125 minutes

@@ -14,6 +14,7 @@ import { Account, Crms } from './top'
 const pages = [
   { path: '', label: 'Leads', icon: 'M4.5 4.5h4v15h-4zM10.5 4.5h4v9.5h-4zM16.5 4.5h3.5v12h-3.5z' },
   { path: '/site', label: 'Website', icon: 'M3.5 5.5h17v13h-17zM3.5 9.5h17M6.2 7.5h.1M8.7 7.5h.1' },
+  { path: '/automations', label: 'Automations', icon: 'M13 3.5 5.5 13.5h5.5L10 20.5l7.5-10H12z' },
   { path: '/team', label: 'Team', icon: 'M9 11a3.25 3.25 0 1 0 0-6.5A3.25 3.25 0 0 0 9 11ZM3 19c.6-3 2.9-4.75 6-4.75S14.4 16 15 19M15.5 4.9a3.25 3.25 0 0 1 0 5.8M17.4 14.8c1.9.6 3.1 2 3.6 4.2' },
 ]
 
