@@ -89,7 +89,7 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
                                            └─> activity history
 ```
 
-1. The API saves the record and an event row in one database transaction.
+1. The API saves the record, and a trigger adds an event row in the same database transaction.
 2. A small relay sends event rows to Kafka. Nothing is lost if Kafka is down for a while.
 3. Three separate readers handle live updates, automations and history.
 
@@ -120,15 +120,15 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | `builds` | One run of the agent: the description, each step, and the result. Only its maker can read it |
 | `sites` | The website of one workspace: its sections, its address, and whether it is published |
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
-| `events` | Every change: who, what, before and after. Feeds Kafka and history |
+| `events` | Every change: who, when, what kind, which record. Feeds Kafka. The old and new values are added when something reads them |
 | `templates` | A saved blueprint, without any customer records |
 
-All customers' records share one table, with an index on `data`. Two people editing different fields of one record both keep their change. On the same field, the last one wins, and history shows both.
+All customers' records share one table, with an index on `data`. Two people editing different fields of one record both keep their change. On the same field, the last one wins.
 
 ## Safety
 
 - **Keeping businesses apart:** Postgres row-level security on every table with a `workspace_id`, plus tests where workspace A tries to read workspace B. These tests come before any live updates.
-- **WebSocket:** the server checks membership before joining a workspace's channel.
+- **WebSocket:** the server checks the sign-in, the page it comes from and the team when a browser connects, and the sign-in and team again for every message. Kafka and Redis only carry ids.
 - **Text typed by users and leads is untrusted.** The AI can only return allowed changes, and a person approves them.
 - **Public form:** rate limit and a hidden spam-trap field.
 - **Automations:** email goes only to teammates, so it can't send spam. The web address action blocks internal AWS addresses.
@@ -145,7 +145,7 @@ Evenings are rough guesses at about 2 hours each.
 | 2 (built, not yet tried by 3 owners) | Type a business, get a CRM, add records and drag them on the board | none | 8 |
 | 3 (done) | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
 | 4 (built) | A long description becomes a website and a CRM. The agent checks and fixes itself, and website forms bring in leads | none | 8 |
-| 5 | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
+| 5 (done) | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
 | 6 | The automations | automation worker | 6 |
 | 7 | Change by typing, undo, templates, own name and logo | none | 5 |
 | 8 | Running on AWS with a public link | none | 5 |

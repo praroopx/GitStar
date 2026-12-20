@@ -2,7 +2,7 @@
 
 > Type how your business runs. Get a website that brings in leads, and a CRM that keeps them.
 
-**Status:** step 4 of 8 is built. An agent makes the website and the CRM from one long description, checks them against your words and fixes its own mistakes. Publish the website, and its forms fill your board. See the [design](docs/design.md).
+**Status:** step 5 of 8 is built. An agent makes the website and the CRM from one long description, checks them against your words and fixes its own mistakes. Publish the website, and its forms fill your board. Everyone who has the board open sees each change at once. See the [design](docs/design.md).
 
 ![The agent finds and fixes a mistake while it builds](docs/screenshots/frost/08-building.png)
 
@@ -31,6 +31,8 @@ bun run migrate
 bun run dev
 ```
 
+`bun run dev` starts four programs: the web app, the API, a worker and the WebSocket server for live updates. Without Kafka or Redis everything still works, but not live.
+
 Open http://localhost:3000. To stop, press Ctrl+C and run `docker compose down`. Your data is kept.
 
 ## Check it
@@ -40,7 +42,7 @@ bun run typecheck
 bun run test
 ```
 
-Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings. The tests need Postgres running. They use their own temporary database, so your data is safe.
+Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings. The tests need Postgres, Kafka and Redis running, as `docker compose up -d --wait` starts them. They use their own temporary database and Kafka topic, so your data is safe.
 
 ## What's inside
 
@@ -48,9 +50,19 @@ Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings
 |---|---|---|
 | `apps/web` | Next.js pages. Passes `/api/*` on to the API | http://localhost:3000 |
 | `apps/api` | Hono API. Better Auth does sign-in, and an AI designs the CRM and the website. Change its port with `API_PORT` | http://127.0.0.1:4000/health |
+| `apps/api/src/worker.ts` | Sends each change from Postgres to Kafka, and from there to Redis | |
+| `apps/api/src/live.ts` | WebSocket server. Tells open boards about changes. You can run several behind a load balancer. Change its port with `LIVE_PORT` | through the web app, at `/live` |
 | Postgres | Stores users, builds, websites, CRMs and their records, and keeps each CRM's data apart | `127.0.0.1:5452` |
+| Kafka | Carries "this lead changed" to whoever needs it | `127.0.0.1:9452` |
+| Redis | Tells every WebSocket server at once | `127.0.0.1:6452` |
 
 `bun run migrate` updates the sign-in tables to match `apps/api/src/auth.ts`, then runs each new file in `apps/api/migrations` once.
+
+## How live updates work
+
+![Asha moves Kabir, and Bala sees it in another browser, on another server](docs/screenshots/step-5/01-two-browsers.png)
+
+Every change of a lead leaves an event in Postgres, in the same step as the change. The worker sends it through Kafka to Redis, and every WebSocket server that has that CRM open loads the lead and tells its browsers. Only ids travel through Kafka and Redis. Before each message the server checks again who is signed in and on the team. A browser that was away loads its list again when it is back, so it can't miss anything. The plan, with the reasons, is in [docs/plans](docs/plans/2026-12-20-step-5-live-updates.md).
 
 ## How a build works
 
@@ -78,6 +90,7 @@ Every request for a CRM goes through `inWorkspace` in `apps/api/src/workspace.ts
 - Put a load balancer or nginx in front that adds the visitor's real address to `x-forwarded-for`. Until then, all visitors share one sign-in limit (10 tries a minute), and anyone who fakes that header gets past it.
 - Use paid AI plans, or read the AI note in the [design](docs/design.md). On Google's free plan, people may read what your users type.
 - That same proxy matters for the website forms. Until it adds the address, all visitors share one limit of 10 forms in 10 minutes.
+- Give Kafka and Redis a password and keep them off the internet. In `docker-compose.yml` only this machine can reach them.
 - Verify emails. Until then, someone can sign up with an email they don't own.
 
 This repo began as GitStar, an earlier idea. Its notes are in [docs/old-gitstar](docs/old-gitstar/design.md).

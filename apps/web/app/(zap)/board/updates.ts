@@ -46,7 +46,7 @@ export function useUpdates(crm: string, hear: Hear): boolean {
         setLive(false)
         if (code === NO_ACCESS) return latest.current.refused()
         // Waits longer each time, and never the same for everyone, so a server that comes back is not stormed.
-        timer = setTimeout(open, Math.min(30_000, 1000 * 2 ** tries++) * (0.5 + Math.random() / 2))
+        timer = setTimeout(open, Math.min(10_000, 1000 * 2 ** tries++) * (0.5 + Math.random() / 2))
       }
     }
     // Back from sleep or from a place without internet: don't sit out the wait.
