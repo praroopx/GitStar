@@ -8,6 +8,13 @@ export function day(date: string) {
   return `${Number(day)} ${months[Number(month) - 1]} ${year}`
 }
 
+// shortcut: Indian time for everyone. Use the browser's own when there are owners elsewhere.
+export function moment(at: string) {
+  const india = new Date(Date.parse(at) + 5.5 * 3_600_000).toISOString()
+  const hour = Number(india.slice(11, 13))
+  return `${day(india).slice(0, -5)}, ${hour % 12 || 12}:${india.slice(14, 16)} ${hour < 12 ? 'am' : 'pm'}`
+}
+
 export function show(field: Field, value: Value | undefined, people: Teammate[]): string {
   if (value === undefined) return ''
   if (field.type === 'checkbox') return value ? 'Yes' : 'No'

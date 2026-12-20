@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Run, SavedRule } from '../../../../../../api/src/rule'
 import type { CrmObject, Teammate } from '../../../../../../api/src/blueprint'
 import { send } from '../../../../api'
 // First, so the styles of this page win over it.
 import shell from '../../../board/shell.module.css'
 import { initials } from '../../../board/dates'
+import { moment } from '../../../format'
 import css from './automations.module.css'
 import { NewRule } from './new-rule'
 import { sentence } from './sentence'
@@ -20,14 +22,18 @@ export function Automations({ id, me, owner, objects, people, rules, runs }: Pro
   const [busy, setBusy] = useState<string>()
   const [sure, setSure] = useState<string>()
   const [problem, setProblem] = useState<string>()
+  const title = useRef<HTMLHeadingElement>(null)
 
   async function change(rule: SavedRule, method: 'PATCH' | 'DELETE', body?: object) {
+    if (busy) return
     setBusy(rule.id)
     setProblem(undefined)
     const result = await send(method, `crm/${id}/automations/${rule.id}`, body)
     setBusy(undefined)
     setSure(undefined)
     if ('message' in result) setProblem(result.message)
+    // The button that was pressed is gone with the rule.
+    if (method === 'DELETE') title.current!.focus()
     router.refresh()
   }
 
@@ -40,7 +46,7 @@ export function Automations({ id, me, owner, objects, people, rules, runs }: Pro
 
       <div className={css.lists}>
         <section aria-labelledby="rules">
-          <h2 id="rules">{rules.length ? `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}` : 'Rules'}</h2>
+          <h2 id="rules" ref={title} tabIndex={-1}>{rules.length ? `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}` : 'Rules'}</h2>
           {problem && (
             <p role="alert" className={css.bad}>
               {problem}
@@ -63,28 +69,32 @@ export function Automations({ id, me, owner, objects, people, rules, runs }: Pro
                     </p>
                     {rule.problem && rule.enabled && <p className={css.bad}>This rule can’t work now. {rule.problem}</p>}
                   </div>
+                  {/* The keys keep the two pairs of buttons apart. Otherwise React makes the switch into "Yes, delete" and never moves the focus. */}
                   {owner ? (
                     sure === rule.id ? (
-                      <div className={css.sure} role="group" aria-label="Confirm delete">
+                      <div key="sure" className={css.sure} role="group" aria-label="Confirm delete">
                         <button type="button" className={css.yes} onClick={() => change(rule, 'DELETE')} disabled={!!busy} autoFocus>
                           Yes, delete
                         </button>
-                        <button type="button" className={css.text} onClick={() => setSure(undefined)} disabled={!!busy}>
+                        <button type="button" className={css.text} onClick={() => {
+                            flushSync(() => setSure(undefined))
+                            document.getElementById(`delete-${rule.id}`)?.focus()
+                          }} disabled={!!busy}>
                           Keep
                         </button>
                       </div>
                     ) : (
-                      <div className={css.sure}>
+                      <div key="actions" className={css.sure}>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={rule.enabled}
                           aria-label={`When ${when}, ${then}`}
                           className={css.switch}
+                          aria-busy={busy === rule.id || undefined}
                           onClick={() => change(rule, 'PATCH', { enabled: !rule.enabled })}
-                          disabled={!!busy}
                         />
-                        <button type="button" className={css.text} aria-label={`Delete the rule: when ${when}, ${then}`} onClick={() => setSure(rule.id)} disabled={!!busy}>
+                        <button type="button" id={`delete-${rule.id}`} className={css.text} aria-label={`Delete the rule: when ${when}, ${then}`} onClick={() => setSure(rule.id)} disabled={!!busy}>
                           Delete
                         </button>
                       </div>
@@ -122,6 +132,3 @@ export function Automations({ id, me, owner, objects, people, rules, runs }: Pro
     </div>
   )
 }
-
-// shortcut: Indian time for everyone, so the server and the browser print the same. Use the browser's own time when there are owners elsewhere.
-const moment = (at: string) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })

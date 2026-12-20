@@ -120,7 +120,8 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | `builds` | One run of the agent: the description, each step, and the result. Only its maker can read it |
 | `sites` | The website of one workspace: its sections, its address, and whether it is published |
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
-| `events` | Every change: who, when, what kind, which record. Feeds Kafka. The old and new values are added when something reads them |
+| `events` | Every change: who, when, what kind, which record, and from which stage to which. Feeds Kafka. The old and new values are added when something reads them |
+| `automations`, `automation_runs` | A rule: one "when", one "then". And each time it did something for a lead, with how it went |
 | `templates` | A saved blueprint, without any customer records |
 
 All customers' records share one table, with an index on `data`. Two people editing different fields of one record both keep their change. On the same field, the last one wins.
@@ -146,7 +147,7 @@ Evenings are rough guesses at about 2 hours each.
 | 3 (done) | Teammates, roles, many workspaces, and the keep-apart tests passing | none | 4 |
 | 4 (built) | A long description becomes a website and a CRM. The agent checks and fixes itself, and website forms bring in leads | none | 8 |
 | 5 (done) | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
-| 6 | The automations | automation worker | 6 |
+| 6 (done) | The automations | automation worker | 6 |
 | 7 | Change by typing, undo, templates, own name and logo | none | 5 |
 | 8 | Running on AWS with a public link | none | 5 |
 
