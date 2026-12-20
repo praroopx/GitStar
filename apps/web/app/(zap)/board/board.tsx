@@ -36,7 +36,11 @@ export function Board({ crm, object, records, people, canEdit, empty, moving, fo
   const layer = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLDivElement>(null)
   const find = (id?: string) => records.find((r) => r.id === id)
-  const { lifted, over, press } = useDrag(board, layer, (card, stageId) => onMove(find(card.id)!, stageId, card))
+  const { lifted, over, press } = useDrag(board, layer, (card, stageId) => {
+    // Someone may have deleted it while it was in the air.
+    const record = find(card.id)
+    if (record) onMove(record, stageId, card)
+  })
 
   const columns = stages.map((stage, index) => {
     const cards = records.filter((r) => r.stageId === stage.id)
@@ -143,7 +147,7 @@ export function Board({ crm, object, records, people, canEdit, empty, moving, fo
           stages={stages}
           current={choosing.record.stageId}
           from={choosing.from}
-          onPick={(stageId) => onMove(choosing.record, stageId, { id: choosing.record.id })}
+          onPick={(stageId) => onMove(find(choosing.record.id) ?? choosing.record, stageId, { id: choosing.record.id })}
           onClose={() => setChoosing(undefined)}
         />
       )}

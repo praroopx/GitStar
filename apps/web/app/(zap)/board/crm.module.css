@@ -190,8 +190,22 @@
 }
 
 .look,
-.limit {
+.limit,
+.away {
   color: var(--soft);
+}
+
+/* Connecting takes a moment on every page. Only a longer silence is worth words. */
+.away {
+  margin-right: auto;
+  animation: show 0s 5s backwards;
+}
+
+@keyframes show {
+  from {
+    visibility: hidden;
+    position: absolute;
+  }
 }
 
 .look {

@@ -1,0 +1,71 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CrmRecord } from '../../../../api/src/blueprint'
+
+// One lead as it is now, or null when it was deleted. Sent by live.ts in the API.
+export type Update = { id: string; object: string; record: CrmRecord | null }
+
+// Returns the same list when there is nothing new, such as for your own change coming back.
+export function merge(all: CrmRecord[], { id, record }: Pick<Update, 'id' | 'record'>): CrmRecord[] {
+  const known = all.find((r) => r.id === id)
+  if (!record) return known ? all.filter((r) => r !== known) : all
+  if (!known) return [record, ...all]
+  return JSON.stringify(known) === JSON.stringify(record) ? all : all.map((r) => (r === known ? record : r))
+}
+
+type Hear = {
+  ready: () => void // connected, also after being away: load the list again
+  update: (update: Update) => void
+  refused: () => void // no longer on the team, or signed out
+}
+
+const NO_ACCESS = 4403
+
+// Hears about every change in this CRM while the page is open, and connects again by itself. Returns if it is connected now.
+export function useUpdates(crm: string, hear: Hear): boolean {
+  const [live, setLive] = useState(false)
+  const latest = useRef(hear)
+  useEffect(() => void (latest.current = hear))
+
+  useEffect(() => {
+    let socket: WebSocket
+    let timer: ReturnType<typeof setTimeout>
+    let tries = 0
+    let over = false
+
+    function open() {
+      socket = new WebSocket(`${window.location.origin.replace(/^http/, 'ws')}/live/${crm}`)
+      socket.onmessage = ({ data }) => {
+        const news = JSON.parse(data)
+        if (!news.ready) return latest.current.update(news)
+        tries = 0
+        setLive(true)
+        latest.current.ready()
+      }
+      socket.onclose = ({ code }) => {
+        if (over) return
+        setLive(false)
+        if (code === NO_ACCESS) return latest.current.refused()
+        // Waits longer each time, and never the same for everyone, so a server that comes back is not stormed.
+        timer = setTimeout(open, Math.min(30_000, 1000 * 2 ** tries++) * (0.5 + Math.random() / 2))
+      }
+    }
+    // Back from sleep or from a place without internet: don't sit out the wait.
+    function now() {
+      if (document.visibilityState !== 'visible' || socket.readyState !== WebSocket.CLOSED) return
+      clearTimeout(timer)
+      open()
+    }
+
+    open()
+    window.addEventListener('online', now)
+    document.addEventListener('visibilitychange', now)
+    return () => {
+      over = true
+      clearTimeout(timer)
+      socket.close()
+      window.removeEventListener('online', now)
+      document.removeEventListener('visibilitychange', now)
+    }
+  }, [crm])
+  return live
+}

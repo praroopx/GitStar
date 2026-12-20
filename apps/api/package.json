@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --watch src/index.ts",
+    "dev": "bun run --parallel --no-exit-on-error dev:*",
+    "dev:api": "bun --watch src/index.ts",
+    "dev:worker": "bun --watch src/worker.ts",
+    "dev:live": "bun --watch src/live.ts",
     "migrate": "bun src/migrate.ts",
     "check:keys": "bun scripts/check-keys.ts",
     "typecheck": "tsc",

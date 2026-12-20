@@ -16,6 +16,7 @@ export const channel = (crm: string) => `crm:${crm}`
 export function connectRedis() {
   const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6452', { maxRetriesPerRequest: null })
   redis.on('error', (error) => warn('Redis', error))
+  redis.on('ready', () => down.delete('Redis'))
   return redis
 }
 

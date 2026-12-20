@@ -16,6 +16,7 @@ import { type Carried, glide } from './board/glide'
 import { Icon } from './board/icons'
 import { Planner } from './board/planner'
 import { Table } from './board/table'
+import { merge, type Update, useUpdates } from './board/updates'
 import { kindClass } from './kinds'
 import { RecordForm } from './record-form'
 
@@ -31,7 +32,8 @@ type Props = {
   loaded: CrmRecord[]
 }
 
-type Note = { text: string; undo?: () => void; bad?: boolean }
+// `at` is where a card was put, as long as Undo can take it back.
+type Note = { text: string; undo?: () => void; at?: Pick<CrmRecord, 'id' | 'stageId'>; bad?: boolean }
 
 const LIMIT = 500
 
@@ -65,6 +67,54 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
     const timer = setTimeout(() => setNote(undefined), 8000)
     return () => clearTimeout(timer)
   }, [note])
+
+  const now = useRef({ records, moving })
+  useEffect(() => void (now.current = { records, moving }))
+  // News about a card whose move is still being saved. It waits, so the card doesn't jump back.
+  const held = useRef(new Map<string, Update>())
+  // News that arrives while the list is loading, because the list may be older.
+  const during = useRef<Update[]>(undefined)
+  const recount = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(recount.current), [])
+
+  const live = useUpdates(id, {
+    async ready() {
+      const missed: Update[] = (during.current = [])
+      const result = await send<CrmRecord[]>('GET', `crm/${id}/records?object=${object.id}`)
+      if (during.current === missed) during.current = undefined
+      if (!('data' in result)) return
+      const fresh = missed.reduce(merge, result.data)
+      const { moving, records } = now.current
+      const next = fresh.map((r) => (moving.includes(r.id) && records.find((own) => own.id === r.id)) || r)
+      if (JSON.stringify(next) !== JSON.stringify(records)) glide(() => setRecords(next))
+    },
+    update(news) {
+      if (news.object !== object.id) {
+        // Another kind of lead: only its number on this page changes. Once a second is enough.
+        recount.current ??= setTimeout(() => {
+          recount.current = undefined
+          router.refresh()
+        }, 1000)
+        return
+      }
+      during.current?.push(news)
+      if (now.current.moving.includes(news.id)) held.current.set(news.id, news)
+      else show(news)
+    },
+    // The server decides what this person may see now.
+    refused: () => router.refresh(),
+  })
+
+  function show(news: Update) {
+    if (merge(now.current.records, news) === now.current.records) return
+    const focused = document.activeElement?.id === news.id
+    glide(() => setRecords((all) => merge(all, news)))
+    // A card in another stage is a new element, so the keyboard would lose its place.
+    if (focused) focus(news.id, news.record?.stageId)
+    document.querySelector(`[data-card="${news.id}"]`)?.animate([{ outline: '2px solid var(--ink)', outlineOffset: '2px' }, { outline: '2px solid transparent', outlineOffset: '2px' }], { duration: 2000, easing: 'ease-in' })
+    // Undo would now take back what someone else did.
+    setNote((note) => (note?.at?.id === news.id && note.at.stageId !== news.record?.stageId ? undefined : note))
+  }
 
   // After the form saved or deleted `form`, show the new records and put the keyboard back where it was.
   function change(form: CrmRecord | 'new', next: (records: CrmRecord[]) => CrmRecord[], focusOn: string, stageId?: string | null) {
@@ -101,14 +151,18 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
     if (!carried.box) focus(record.id, stageId)
     const result = await send('PATCH', `crm/${id}/records/${record.id}`, { stageId })
     setMoving((ids) => ids.filter((moved) => moved !== record.id))
+    const news = held.current.get(record.id)
+    held.current.delete(record.id)
     if ('data' in result) {
       const { id: card, stageId: before } = record
       const undo = () => before && move({ ...record, stageId }, before, { id: card }, true)
-      setNote({ text: `${nameOf(record)} is now at ${object.stages.find((s) => s.id === stageId)!.name}.`, undo: undoing ? undefined : undo })
+      setNote({ text: `${nameOf(record)} is now at ${object.stages.find((s) => s.id === stageId)!.name}.`, undo: undoing ? undefined : undo, at: { id: card, stageId } })
+      if (news) show(news)
       return router.refresh()
     }
     put(stageId, record.stageId, { id: record.id })
     setNote({ text: `Could not move ${nameOf(record)}. ${result.message}`, bad: true })
+    if (news) show(news)
   }
 
   const empty = `No ${object.plural.toLowerCase()} yet.${canEdit ? ' Add the first one.' : ''}`
@@ -146,7 +200,8 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
             </button>
           )}
           <div className={css.tools}>
-            {records.length >= LIMIT && <p className={css.limit}>Showing the newest {LIMIT}.</p>}
+            {!live && <p className={css.away}>Not live right now. Connecting…</p>}
+          {records.length >= LIMIT && <p className={css.limit}>Showing the newest {LIMIT}.</p>}
             {object.stages.length > 0 && (
               <nav aria-label="Show as" className={shell.seg}>
                 <Link href={address(object, true)} aria-current={board ? 'page' : undefined}>
