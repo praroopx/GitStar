@@ -42,7 +42,7 @@ export async function person() {
     const text = await response.text()
     return { status: response.status, body: text ? JSON.parse(text) : undefined }
   }
-  return { id: user.id, name: account.name, email: account.email, call }
+  return { id: user.id, name: account.name, email: account.email, cookie, call }
 }
 export type Person = Awaited<ReturnType<typeof person>>
 

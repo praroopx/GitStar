@@ -2,7 +2,7 @@ import { createMiddleware } from 'hono/factory'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { auth } from './auth.ts'
-import type { Role } from './blueprint.ts'
+import type { CrmRecord, Role } from './blueprint.ts'
 import { transaction } from './db.ts'
 
 export const isId = (text: string) => z.uuid().safeParse(text).success
@@ -39,7 +39,7 @@ export function inWorkspace<T>(userId: string, id: string, needs: Role, work: (d
     const role = rows[0]?.role
     if (!role) throw new Refused(404, 'This CRM was not found, or you no longer have access to it.')
     if (power[role] < power[needs]) throw new Refused(403, needs === 'owner' ? 'Only an owner can do this.' : 'You can look at this CRM, but not change it.')
-    await limitTo(db, id, 'crm_app')
+    await limitTo(db, id, 'crm_app', userId)
     return work(db, role)
   })
 }
@@ -52,9 +52,18 @@ export const asVisitor = <T>(id: string, work: (db: PoolClient) => Promise<T>): 
     return work(db)
   })
 
-// Both end with the transaction, so nothing stays switched on for the next request on this connection.
-async function limitTo(db: PoolClient, id: string, role: 'crm_app' | 'crm_visitor') {
-  await db.query(`select set_config('app.workspace_id', $1, true)`, [id])
+// One lead for the people who are looking at this CRM now. live.ts checks who they are.
+export const readLead = (id: string, record: string): Promise<CrmRecord | null> =>
+  transaction(async (db) => {
+    await limitTo(db, id, 'crm_app')
+    const { rows } = await db.query<CrmRecord>('select id, stage_id as "stageId", data from records where id = $1 and workspace_id = $2', [record, id])
+    return rows[0] ?? null
+  })
+
+// All end with the transaction, so nothing stays switched on for the next request on this connection.
+async function limitTo(db: PoolClient, id: string, role: 'crm_app' | 'crm_visitor', userId = '') {
+  // The user is only for events, which note who made a change (see 004_events.sql).
+  await db.query(`select set_config('app.workspace_id', $1, true), set_config('app.user_id', $2, true)`, [id, userId])
   await db.query(`set local role ${role}`)
 }
 

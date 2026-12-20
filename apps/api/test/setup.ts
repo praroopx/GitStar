@@ -9,6 +9,7 @@ await admin.connect()
 await admin.query(`create database ${name}`)
 url.pathname = name
 process.env.DATABASE_URL = url.href
+process.env.KAFKA_TOPIC = name
 
 const { migrate } = await import('../src/migrate.ts')
 const { pool } = await import('../src/db.ts')

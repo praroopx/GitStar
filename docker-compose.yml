@@ -15,5 +15,40 @@ services:
       interval: 2s
       retries: 15
 
+  # Carries "this lead changed" between our programs. Only ids, so nothing is lost with it: events wait in Postgres.
+  kafka:
+    image: apache/kafka-native:4.1.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: APP://:9452,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: APP://127.0.0.1:9452
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: APP:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: APP
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      # There is one broker, so one copy of everything
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "127.0.0.1:9452:9452"
+    healthcheck:
+      test: nc -z 127.0.0.1 9452
+      interval: 2s
+      retries: 15
+
+  # Tells every WebSocket server about a change
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "127.0.0.1:6452:6379"
+    healthcheck:
+      test: redis-cli ping
+      interval: 2s
+      retries: 15
+
 volumes:
   postgres-data:
