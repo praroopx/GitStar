@@ -31,7 +31,8 @@ every minute ──────────> leads that nobody changed for N day
 | When does "nobody changed it" begin? | At the last change by a person, or when the rule was switched on, whichever is later. It fires once, and again only after a new change | Switching on a rule must not send a flood about old leads |
 | Can rules set each other off without end? | No. No action moves a lead, and what a rule does is not counted as a change by a person | Keeps it simple to understand |
 | A new lead that already has someone? | It stays with that person | The rule fills a gap, it doesn't take leads away |
-| Who can get email? | Only people on the team at that moment. At most 200 leads a day for one CRM | It can't be used to send spam |
+| Who can get email? | Only people on the team at that moment. At most 200 emails a day for one CRM. After that they wait, and go out together in one email | It can't be used to send spam, and no lead is forgotten |
+| What if one CRM has thousands of leads waiting? | CRMs take turns, and four rules are worked on at the same time | One slow web address must not hold up everyone |
 | Where may a web address point? | Only to public https addresses. The address is looked up, checked, and then that exact address is called. Other servers it points on to are not followed | Otherwise a rule could reach our own machines |
 | What is sent to a web address? | The lead with readable names, as JSON | It works with tools such as Zapier and Google Apps Script |
 | Email service | Any, through `SMTP_URL`. On your own computer, Mailpit catches every email and shows it at http://localhost:8452 | No account needed to build and try it |
