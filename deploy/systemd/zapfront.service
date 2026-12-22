@@ -1,0 +1,11 @@
+[Unit]
+Description=Brings Zapfront online
+Wants=network-online.target
+After=docker.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zapfront/deploy/run.sh
+Restart=on-failure
+RestartSec=60

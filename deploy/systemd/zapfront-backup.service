@@ -1,0 +1,8 @@
+[Unit]
+Description=Saves the database of Zapfront
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zapfront/deploy/backup.sh
+Restart=on-failure
+RestartSec=600

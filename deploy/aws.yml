@@ -1,0 +1,241 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Zapfront online. One machine, its address, a firewall, a place for backups, a budget and an alarm.
+
+# Upload this file at AWS under CloudFormation, in the region Mumbai (ap-south-1). README.md says what to do before and after.
+# Deleting the stack removes all of it, except the backups.
+
+Parameters:
+  Domain:
+    Type: String
+    Description: The address of the website, without https, such as zapfront.example
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$'
+  Email:
+    Type: String
+    Description: Where AWS writes to when the bill grows or the website stops
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+  MonthlyBudget:
+    Type: Number
+    Description: In dollars. You get an email at half of it, at 80% and at all of it. It warns, it does not stop anything.
+    Default: 30
+    MinValue: 1
+  MachineType:
+    Type: String
+    Description: t4g.medium has 4 GB of memory, t4g.small has 2 GB and costs half
+    Default: t4g.medium
+    AllowedValues: [t4g.small, t4g.medium]
+  System:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Description: Leave this as it is
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+
+Resources:
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Zapfront - only the website can be reached, there is no SSH
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: 'http, which leads to https' }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https over HTTP/3 }
+
+  Machine:
+    Type: AWS::EC2::Instance
+    # A change that needs a new machine leaves the old one, with its data, for you to delete.
+    UpdateReplacePolicy: Retain
+    DeletionPolicy: Delete
+    Properties:
+      ImageId: !Ref System
+      InstanceType: !Ref MachineType
+      IamInstanceProfile: !Ref MachineProfile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      # Under long heavy load it gets slower, not more expensive.
+      CreditSpecification: { CPUCredits: standard }
+      # One step, so the machine itself can use its AWS role, and the app in its containers can't.
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 30, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags: [{ Key: Name, Value: Zapfront }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          printf 'REGION=%s\nBUCKET=%s\nSITE=https://%s\n' '${AWS::Region}' '${Backups}' '${Domain}' > /etc/zapfront
+          dnf install -y -q git
+          git clone -q https://github.com/praroopx/crm-maker /opt/zapfront
+          bash /opt/zapfront/deploy/start.sh
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      Tags: [{ Key: Name, Value: Zapfront }]
+
+  AddressOfMachine:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Machine
+
+  Backups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }]
+      LifecycleConfiguration:
+        Rules:
+          - { Id: two-weeks, Status: Enabled, ExpirationInDays: 14, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 } }
+
+  MachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Action: sts:AssumeRole, Principal: { Service: ec2.amazonaws.com } }]
+      # Lets AWS Systems Manager run updates here, which is why no SSH is needed.
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore']
+      Policies:
+        - PolicyName: zapfront
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/zapfront/env'
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Backups.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${Backups.Arn}/*'
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition: { StringEquals: { 'cloudwatch:namespace': Zapfront } }
+
+  MachineProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref MachineRole]
+
+  # The only thing that GitHub can do here: bring one version of main online.
+  Update:
+    Type: AWS::SSM::Document
+    Properties:
+      DocumentType: Command
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: '2.2'
+        description: Brings one version of Zapfront online
+        parameters:
+          version: { type: String, description: The commit, allowedPattern: '^[0-9a-f]{40}$' }
+        mainSteps:
+          - action: aws:runShellScript
+            name: update
+            inputs: { timeoutSeconds: '900', runCommand: ['/opt/zapfront/deploy/run.sh {{ version }}'] }
+
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal: { Federated: !Ref GitHub }
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # With GitHub's own numbers, so another repo that takes over this name gets nothing.
+                token.actions.githubusercontent.com:sub: repo:praroopx@284313855/crm-maker@1503077423:ref:refs/heads/main
+      Policies:
+        - PolicyName: update
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${Update}'
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Machine}'
+              - Effect: Allow
+                Action: ssm:GetCommandInvocation
+                Resource: '*'
+
+  Mails:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref Email }]
+
+  Stopped:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Zapfront is not well. The website does not answer, or its worker stopped, the disk is almost full, or there is no new backup. The machine's log says which one (journalctl -u zapfront-alive).
+      Namespace: Zapfront
+      MetricName: Alive
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref Mails]
+      OKActions: [!Ref Mails]
+
+  Frozen:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The machine of Zapfront does not answer AWS, so AWS restarts it.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{ Name: InstanceId, Value: !Ref Machine }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      AlarmActions: [!Ref Mails, !Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:reboot']
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudget, Unit: USD }
+        # What it would cost without free credits, so their end is no surprise.
+        CostTypes: { IncludeCredit: false, IncludeRefund: false }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
+
+Outputs:
+  Address:
+    Description: Point the domain here, with an A record
+    Value: !Ref Address
+  GitHubRole:
+    Description: For the variable AWS_ROLE of the repo at GitHub
+    Value: !GetAtt GitHubRole.Arn
+  Machine:
+    Description: For the variable AWS_MACHINE of the repo at GitHub
+    Value: !Ref Machine
+  Update:
+    Description: For the variable AWS_UPDATE of the repo at GitHub
+    Value: !Ref Update
+  Backups:
+    Description: The bucket with the backups
+    Value: !Ref Backups

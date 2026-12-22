@@ -61,7 +61,7 @@ export function startLive(port: number) {
   }
 
   const server = Bun.serve<Seat>({
-    hostname: '127.0.0.1',
+    hostname: process.env.HOST ?? '127.0.0.1', // as in index.ts
     port,
     async fetch(request, server) {
       const { pathname } = new URL(request.url)

@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const config: NextConfig = {
+  // A folder with only what the server needs, for the Dockerfile.
+  output: 'standalone',
   // These two stop `next dev` from writing an AGENTS.md file into the project.
   agentRules: false,
   experimental: {

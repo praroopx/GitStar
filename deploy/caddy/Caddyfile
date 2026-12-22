@@ -1,0 +1,26 @@
+# https certificates come and renew by themselves. Caddy also throws away an x-forwarded-for that a visitor made up and writes
+# their real address, which the limits for sign-in, forms and demos count on. So nothing may stand in front of it.
+(program) {
+	reverse_proxy {args[0]} {args[1]} {
+		header_down -X-Powered-By
+		# During an update a program is gone for some seconds. Visitors wait instead of seeing an error.
+		lb_try_duration 20s
+	}
+}
+
+{$SITE} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# Our own pages show an owner's website in a frame. Nobody else may.
+		Content-Security-Policy "frame-ancestors 'self'"
+		-Server
+	}
+	# Not through the website: Next.js would pass on what a visitor claims.
+	import program /api/* api:4000
+	import program /live/* live:4001
+	import program /health api:4000
+	import program * web:3000
+}

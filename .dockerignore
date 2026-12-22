@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+**/*.tsbuildinfo
+.git
+.claude
+.superpowers
+.impeccable
+docs
+deploy

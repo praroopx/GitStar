@@ -1,0 +1,6 @@
+[Unit]
+Description=Tells AWS that Zapfront works
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zapfront/deploy/alive.sh
