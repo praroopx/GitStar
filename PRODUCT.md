@@ -26,7 +26,7 @@ Leads arrive on WhatsApp, by phone and by word of mouth. The common loss is a le
 
 ## Capabilities and Constraints
 
-- Works today: describe a business and get a website and a CRM that the agent checked itself, or start from a ready template. Board, table and calendar. Teammates by invite link with three roles. Live updates. Automations that give a lead to someone, email the team or call a web address. Changing the CRM by typing, with a preview, a history and a way back. Own name and logo. A demo without an account.
+- Works today: describe a business and get a website and a CRM that the agent checked itself, or start from a ready template. Board, table and calendar. Teammates invited by email or with a link, as owner, member or viewer. Live updates. Automations that give a lead to someone, email the team or call a web address. Changing the CRM by typing, with a preview, a history and a way back. Own name and logo. A demo without an account.
 - Not there: sending messages or email to leads, payments, photos, calls, editing the website by hand, mobile app. It is not on a public server yet.
 - A build takes from under a minute to a few minutes.
 - The website starts unpublished. Only the owner publishes it.

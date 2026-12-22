@@ -14,9 +14,8 @@ export async function get<T>(path: string, signIn = '/sign-in'): Promise<T | und
   return response.json()
 }
 
-export async function getPerson(signIn = '/sign-in') {
-  const session = await get<{ user: { id: string; name: string; email: string } } | null>('auth/get-session')
-  return session?.user ?? redirect(signIn)
-}
+export const findPerson = async () => (await get<{ user: { id: string; name: string; email: string } } | null>('auth/get-session'))?.user
+
+export const getPerson = async (signIn = '/sign-in') => (await findPerson()) ?? redirect(signIn)
 
 export const getCrms = async () => (await get<CrmName[]>('crm')) ?? []

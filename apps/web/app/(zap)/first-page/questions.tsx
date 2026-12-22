@@ -23,7 +23,7 @@ const questions = {
   'Will my website go online by itself?': 'No. At first only you and the people on your team can see it. It becomes public when you, the owner, publish it, and you can take it offline again.',
   'Do I need an account?': 'Not to look around a demo. To make your own you sign up with your name, email and a password, so that your leads stay yours.',
   'What does it cost?': `${BRAND} is free while it is being tested.`,
-  'Can my staff use it too?': 'Yes. Send them an invite link. You choose who can change leads and who can only look. They see each change at once, and can get an email when a lead needs them.',
+  'Can my staff use it too?': 'Yes. Invite them by email or with a link. You choose who can change leads and who can only look. They see each change at once, and can get an email when a lead needs them.',
   'What happens to what I write?':
     'Your description, and the changes you type, go to AI services that build from them and check the result. The leads you add later, with their names and phone numbers, are never sent to an AI.',
 }

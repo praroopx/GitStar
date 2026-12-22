@@ -191,7 +191,7 @@ test('signed out people get nothing', async () => {
     ['GET', 'crm'], ['POST', 'crm'], ['POST', 'crm/draft'], ['GET', `crm/${id}`],
     ['GET', `crm/${id}/records`], ['POST', `crm/${id}/records`], ['PATCH', `crm/${id}/records/x`], ['DELETE', `crm/${id}/records/x`],
     ['GET', `crm/${id}/team`], ['POST', `crm/${id}/invites`], ['DELETE', `crm/${id}/invites/x`], ['PATCH', `crm/${id}/members/x`], ['DELETE', `crm/${id}/members/x`],
-    ['GET', 'join/x'], ['POST', 'join/x'],
+    ['POST', 'join/x'],
   ] as const) {
     expect([path, (await app.request(`/api/${path}`, { method })).status]).toEqual([path, 401])
   }

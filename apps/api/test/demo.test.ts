@@ -157,6 +157,12 @@ test('a guest cannot make our server call another address', async () => {
   expect(await visitor.call('POST', `crm/${visitor.crm}/automations`, rule)).toEqual({ status: 403, body: { message: expect.stringContaining('demo') } })
 })
 
+test('a guest can make an invite link, but sends no email', async () => {
+  const visitor = await guest()
+  expect(await visitor.call('POST', `crm/${visitor.crm}/invites`, { role: 'member', emails: ['someone@example.com'] })).toEqual({ status: 403, body: { message: expect.stringContaining('demo') } })
+  await invite(visitor, 'member')
+})
+
 test('a guest cannot use up an invite that was meant for a person with an account', async () => {
   const [visitor, owner, friend] = [await guest(), await personWithCrm(), await person()]
   const link = await invite(owner, 'member')

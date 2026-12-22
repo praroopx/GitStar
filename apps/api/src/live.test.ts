@@ -48,7 +48,9 @@ test('a card that someone moves is told to a teammate on another server, and to 
   const joined = owner.students.stages[2]!.id
 
   await owner.call('PATCH', `crm/${owner.crm}/records/${kabir.id}`, { stageId: joined })
-  expect(await viewer.about(kabir.id)).toEqual({ id: kabir.id, object: owner.students.id, record: { ...kabir, stageId: joined } })
+  // News of the lead being made may still come first, with the old stage.
+  const moved = await viewer.about(kabir.id, (t) => t.record?.stageId === joined)
+  expect(moved).toEqual({ id: kabir.id, object: owner.students.id, record: { ...kabir, stageId: joined } })
 
   await owner.call('DELETE', `crm/${owner.crm}/records/${kabir.id}`)
   expect(await viewer.about(kabir.id, (t) => t.record === null)).toEqual({ id: kabir.id, object: owner.students.id, record: null })

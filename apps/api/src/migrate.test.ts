@@ -6,9 +6,9 @@ test('running migrations again changes nothing', async () => {
   expect(await migrate()).toEqual([])
   const { rows } = await pool.query(
     `select table_name from information_schema.tables
-     where table_name in ('workspaces', 'blueprints', 'records', 'ai_requests', 'members', 'invites', 'builds', 'sites')`,
+     where table_name in ('workspaces', 'blueprints', 'records', 'ai_requests', 'members', 'invites', 'invite_emails', 'builds', 'sites')`,
   )
-  expect(rows).toHaveLength(8)
+  expect(rows).toHaveLength(9)
 })
 
 test('CRMs made before teams existed keep their owner and records', async () => {

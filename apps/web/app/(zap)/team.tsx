@@ -1,21 +1,19 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type SubmitEvent, useState } from 'react'
+import { useState } from 'react'
 import type { Role } from '../../../api/src/blueprint'
 import { send } from '../api'
-import { day, roles } from './format'
+import { roles } from './format'
+import { InvitePeople, type Waiting } from './invite'
 import css from './team.module.css'
 
 export type TeamMember = { id: string; name: string; email: string; role: Role }
-export type Invite = { id: string; role: Role; expiresAt: string }
 
-type Props = { id: string; crm: string; me: string; role: Role; members: TeamMember[]; invites: Invite[] }
+type Props = { id: string; crm: string; me: string; guest: boolean; focus: boolean; role: Role; members: TeamMember[]; invites: Waiting[]; testInbox: string | null }
 
-export function Team({ id, crm, me, role, members, invites }: Props) {
+export function Team({ id, crm, me, guest, focus, role, members, invites, testInbox }: Props) {
   const router = useRouter()
-  const [link, setLink] = useState<string>()
-  const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -24,25 +22,16 @@ export function Team({ id, crm, me, role, members, invites }: Props) {
   async function act(method: string, path: string, body?: object) {
     setBusy(true)
     setError(undefined)
-    const result = await send<any>(method, `crm/${id}/${path}`, body)
+    const result = await send(method, `crm/${id}/${path}`, body)
     setBusy(false)
     if (!('data' in result)) setError(result.message)
     router.refresh()
-    return 'data' in result ? { data: result.data } : undefined
-  }
-
-  async function invite(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const made = await act('POST', 'invites', Object.fromEntries(new FormData(event.currentTarget)))
-    if (!made) return
-    setLink(`${window.location.origin}/join/${made.data.token}`)
-    setCopied(false)
+    return 'data' in result
   }
 
   async function remove(person: TeamMember) {
     const done = await act('DELETE', `members/${person.id}`)
     setRemoving(undefined)
-    setLink(undefined)
     if (done && person.id === me) window.location.assign('/')
   }
 
@@ -54,6 +43,8 @@ export function Team({ id, crm, me, role, members, invites }: Props) {
           {members.length === 1 ? 'One person' : `${members.length} people`} can open {crm}.
         </p>
       </div>
+
+      {owner && <InvitePeople id={id} crm={crm} guest={guest} focus={focus} testInbox={testInbox} invites={invites} changed={router.refresh} />}
 
       <div className={css.members}>
         <ul className={css.rows}>
@@ -111,73 +102,6 @@ export function Team({ id, crm, me, role, members, invites }: Props) {
           </p>
         )}
       </div>
-
-      {owner && (
-        <section className={css.invite} aria-labelledby="invite">
-          <h2 id="invite">Invite someone</h2>
-          <form onSubmit={invite}>
-            <fieldset>
-              <legend>They will be a</legend>
-              {(['member', 'viewer'] as const).map((key) => (
-                <label key={key}>
-                  <input type="radio" name="role" value={key} defaultChecked={key === 'member'} />
-                  <span>
-                    <strong>{roles[key].name}</strong>, who {roles[key].can}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <button className="button" disabled={busy}>
-              Make invite link
-            </button>
-          </form>
-          {link && (
-            <div className={css.link}>
-              <label>
-                Send this link to one person
-                <input readOnly value={link} onFocus={(event) => event.target.select()} />
-              </label>
-              <button
-                className="button"
-                onClick={() =>
-                  navigator.clipboard.writeText(link).then(
-                    () => setCopied(true),
-                    () => setError('Could not copy. Select the link and copy it yourself.'),
-                  )
-                }
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-              <p>It works once, for 7 days. You can see it only now.</p>
-            </div>
-          )}
-          {invites.length > 0 && (
-            <>
-              <h3>Waiting to be used</h3>
-              <ul className={css.waiting}>
-                {invites.map((waiting) => (
-                  <li key={waiting.id}>
-                    <span>
-                      {roles[waiting.role].name} link, works until {day(waiting.expiresAt)}
-                    </span>
-                    <button
-                      className={css.small}
-                      onClick={() => {
-                        // The link shown above may be this one.
-                        setLink(undefined)
-                        act('DELETE', `invites/${waiting.id}`)
-                      }}
-                      disabled={busy}
-                    >
-                      Cancel link
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
     </div>
   )
 }

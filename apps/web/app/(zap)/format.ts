@@ -25,6 +25,6 @@ export function show(field: Field, value: Value | undefined, people: Teammate[])
 
 export const roles: Record<Role, { name: string; can: string }> = {
   owner: { name: 'Owner', can: 'can do everything, and manage the team' },
-  member: { name: 'Member', can: 'can add, change and delete records' },
-  viewer: { name: 'Viewer', can: 'can only look' },
+  member: { name: 'Member', can: 'can add, change and delete leads' },
+  viewer: { name: 'Viewer', can: 'can look at everything, but not change it' },
 }

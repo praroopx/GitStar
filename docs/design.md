@@ -114,7 +114,8 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 |---|---|
 | `workspaces` | One CRM: its name, and its logo. An agency simply has one for each client, so there is no table for agencies yet |
 | `user`, `members` | Who can open which workspace, as owner, member or viewer |
-| `invites` | Links that let one person join, for 7 days |
+| `invites` | Links that let one person join, for 7 days. We email them, or the owner sends them |
+| `invite_emails` | One row for each invite sent by email, to keep the limit of 50 a day |
 | `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
 | `builds` | One run of the agent: the description, each step, and the result. Only its maker can read it |
 | `sites` | The website of one workspace: its sections, its address, and whether it is published |

@@ -3,7 +3,7 @@ import { isGuest } from './auth.ts'
 import type { CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
 import { env, pool } from './db.ts'
-import { type Mail, sendMail } from './mail.ts'
+import { type Mail, sendMail, tidy } from './mail.ts'
 import { type Action, problemOf, type Rule } from './rule.ts'
 import { insideCrm, newestBlueprint } from './workspace.ts'
 
@@ -228,14 +228,6 @@ const act = {
 }
 
 const stageOf = (object: CrmObject, { stageId }: CrmRecord) => object.stages.find((s) => s.id === stageId)?.name ?? null
-
-// Anyone can fill in the form on a website. What they type must not look like something we wrote: no lines of their own,
-// and no links. Mail programs also make a link of a name with a dot in it, so only an email field keeps those.
-const tidy = (value: unknown, keepDots = false) => {
-  const text = String(value).replace(/[\s\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()
-  const safe = keepDots ? text : text.replaceAll('://', ' ').replace(/\.(?=[\p{L}\p{N}])/gu, '. ')
-  return safe.length > 100 ? `${safe.slice(0, 99).toWellFormed()}…` : safe
-}
 
 async function email({ crm, crmName, rule, object, world }: Job, person: Person, found: Found): Promise<Result> {
   if (isGuest(person.email)) return skipped('Guests get no email')

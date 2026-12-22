@@ -125,6 +125,44 @@
   background: none;
 }
 
+.right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.invite {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.2rem 1rem 0.1rem 0.8rem;
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--lift);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.16s var(--ease);
+}
+
+.invite:hover {
+  background: var(--sheet);
+}
+
+.invite:active {
+  transform: scale(0.97);
+}
+
+.invite svg {
+  width: 1.25rem;
+  margin-top: -0.1rem;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .body {
   min-width: 0;
   min-height: 0;

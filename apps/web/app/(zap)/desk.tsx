@@ -24,7 +24,8 @@ type Props = { person: string; crms: CrmName[]; current: string; fixed?: boolean
 // The frosted window around every page of a CRM: the icons, which CRM it is, who you are, and the page.
 export function Desk({ person, crms, current, fixed, children }: Props) {
   const path = usePathname()
-  const name = crms.find((crm) => crm.id === current)?.name ?? 'Your CRMs'
+  const crm = crms.find((crm) => crm.id === current)
+  const name = crm?.name ?? 'Your CRMs'
   return (
     <div className={`air ${shell.page} ${css.desk} ${fixed ? shell.fixed : ''}`}>
       <a href="#after-bar" className={css.skip}>
@@ -33,7 +34,15 @@ export function Desk({ person, crms, current, fixed, children }: Props) {
       <div className={css.window}>
         <header className={`${top.bar} ${css.top}`}>
           <Crms crms={crms} current={current} name={name} />
-          <Account person={person} />
+          <div className={css.right}>
+            {crm?.role === 'owner' && path !== `/w/${current}/team` && (
+              <Link href={`/w/${current}/team?invite`} className={css.invite}>
+                <Glyph d="M9.5 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 19.5c.6-3.2 3-5 6.5-5s5.9 1.8 6.5 5M18.5 7v6M15.5 10h6" />
+                Invite
+              </Link>
+            )}
+            <Account person={person} />
+          </div>
         </header>
         <nav className={css.rail} aria-label={name}>
           <a href="/" className={css.mark} aria-label={BRAND} title={BRAND}>

@@ -1,7 +1,17 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import { invite, person, personWithCrm, teammate } from '../test/people.ts'
+import { app } from './app.ts'
 import { pool } from './db.ts'
+import * as mail from './mail.ts'
 import { inWorkspace } from './workspace.ts'
+
+// Nothing is really sent. What would be, is in here.
+const post = spyOn(mail, 'sendMail').mockImplementation(async () => {})
+afterEach(() => {
+  post.mockReset()
+  post.mockImplementation(async () => {})
+})
+const linkIn = (text: string) => /\/join\/([\w-]+)/.exec(text)![1]!
 
 test('an invite link says who, what and as what, then lets one person in', async () => {
   const owner = await personWithCrm()
@@ -14,6 +24,88 @@ test('an invite link says who, what and as what, then lets one person in', async
   expect((await asha.call('GET', 'crm')).body).toEqual([{ id: owner.crm, name: 'Coaching CRM', logo: null, role: 'member' }])
   expect((await (await person()).call('POST', `join/${token}`)).status).toBe(404)
   expect((await asha.call('GET', `join/${token}`)).status).toBe(404)
+})
+
+test('several people get an invite by email, each with their own link and the same role', async () => {
+  const owner = await personWithCrm()
+  const [asha, bala] = [await person(), await person()]
+  const made = await owner.call('POST', `crm/${owner.crm}/invites`, { role: 'viewer', emails: [` ${asha.email.toUpperCase()} `, bala.email, asha.email] })
+  expect(made).toEqual({
+    status: 201,
+    body: { already: [], invites: [asha, bala].map(({ email }) => ({ id: expect.any(String), role: 'viewer', email, expiresAt: expect.any(String), token: expect.any(String), sent: true })) },
+  })
+  const mails = post.mock.calls.map(([one]) => one)
+  expect(mails.map((m) => m.to).sort()).toEqual([asha.email, bala.email].sort())
+  const own = mails.find((m) => m.to === asha.email)!
+  expect(own.subject).toBe(`${owner.personName} invited you to Coaching CRM`)
+  expect(own.text).toContain(`${process.env.BETTER_AUTH_URL}/join/`)
+  expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites.map((i: any) => i.email).sort()).toEqual([asha.email, bala.email].sort())
+
+  expect((await asha.call('POST', `join/${linkIn(own.text)}`)).status).toBe(200)
+  expect((await asha.call('GET', 'crm')).body[0].role).toBe('viewer')
+  expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites.map((i: any) => i.email)).toEqual([bala.email])
+})
+
+test('an invite that is sent again replaces the first one, and a teammate gets none', async () => {
+  const owner = await personWithCrm()
+  const member = await teammate(owner, 'member')
+  const asha = await person()
+  const send = (...emails: string[]) => owner.call('POST', `crm/${owner.crm}/invites`, { role: 'member', emails })
+  await send(asha.email)
+  const again = await send(asha.email, member.email)
+  expect([again.status, again.body.already, again.body.invites.length]).toEqual([201, [member.email], 1])
+  const [first, second] = post.mock.calls.map(([one]) => linkIn(one.text)) as [string, string]
+  expect(post).toHaveBeenCalledTimes(2)
+  expect((await asha.call('POST', `join/${first}`)).status).toBe(404)
+  expect((await asha.call('POST', `join/${second}`)).status).toBe(200)
+})
+
+test('when an email cannot be sent, the owner hears it and has the link', async () => {
+  const owner = await personWithCrm()
+  const asha = await person()
+  post.mockImplementation(async () => Promise.reject(new Error('down')))
+  const quiet = spyOn(console, 'error').mockImplementation(() => {})
+  const { status, body } = await owner.call('POST', `crm/${owner.crm}/invites`, { role: 'member', emails: [asha.email] })
+  quiet.mockRestore()
+  expect([status, body.invites[0].sent]).toEqual([201, false])
+  expect((await asha.call('POST', `join/${body.invites[0].token}`)).status).toBe(200)
+})
+
+test('invites by email have limits, and names cannot add anything to the email', async () => {
+  const owner = await personWithCrm()
+  const send = (emails: unknown, role = 'member') => owner.call('POST', `crm/${owner.crm}/invites`, { role, emails })
+  const some = (n: number) => Array.from({ length: n }, () => `${crypto.randomUUID()}@example.com`)
+  expect(await send(['asha@example.com', 'bala at example'])).toEqual({ status: 400, body: { message: '"bala at example" is not an email address.' } })
+  for (const wrong of [[], some(21), 'asha@example.com', [7]]) expect((await send(wrong)).status).toBe(400)
+  expect((await send(['one@demo.invalid'])).status).toBe(400)
+  const viewer = await teammate(owner, 'viewer')
+  expect((await viewer.call('POST', `crm/${owner.crm}/invites`, { role: 'member', emails: some(1) })).status).toBe(403)
+  expect(post).not.toHaveBeenCalled()
+
+  await pool.query(`update "user" set name = $2 where id = $1`, [owner.id, '<a href="https://evil.example">Win</a>\r\nBcc: all@example.com'])
+  expect((await send(some(1))).status).toBe(201)
+  const [{ html, subject }] = post.mock.calls[0]!
+  expect(html).not.toContain('<a href="https://evil.example"')
+  expect(subject).not.toContain('\n')
+
+  // 50 a day. All at once is no way around it.
+  const answers = await Promise.all([send(some(20)), send(some(20)), send(some(20))])
+  expect(answers.map((r) => r.status).sort()).toEqual([201, 201, 429])
+  expect(post).toHaveBeenCalledTimes(41)
+  await pool.query(`update invite_emails set created_at = now() - interval '25 hours' where user_id = $1`, [owner.id])
+  expect((await send(some(1))).status).toBe(201)
+})
+
+test('an owner can invite another owner, and the link shows that before anyone signs in', async () => {
+  const owner = await personWithCrm()
+  const token = await invite(owner, 'owner')
+  const seen = await app.request(`/api/join/${token}`)
+  expect([seen.status, await seen.json()]).toEqual([200, { name: 'Coaching CRM', logo: null, invitedBy: owner.personName, role: 'owner' }])
+  expect((await app.request(`/api/join/${token}`, { method: 'POST' })).status).toBe(401)
+  expect((await app.request('/api/join/nonsense')).status).toBe(404)
+  const second = await person()
+  await second.call('POST', `join/${token}`)
+  expect((await second.call('GET', 'crm')).body[0].role).toBe('owner')
 })
 
 test('two people using one link at the same moment: one gets in', async () => {
@@ -44,7 +136,7 @@ test('old and cancelled links do not work, and the link itself is not stored', a
 
   const cancelled = await invite(owner, 'member')
   const [pending] = (await owner.call('GET', `crm/${owner.crm}/team`)).body.invites
-  expect(pending).toEqual({ id: expect.any(String), role: 'member', expiresAt: expect.any(String) })
+  expect(pending).toEqual({ id: expect.any(String), role: 'member', email: null, expiresAt: expect.any(String) })
   expect((await owner.call('DELETE', `crm/${owner.crm}/invites/${pending.id}`)).status).toBe(204)
   expect((await asha.call('POST', `join/${cancelled}`)).status).toBe(404)
 })
@@ -76,7 +168,7 @@ test('what each role may do', async () => {
   const { members } = (await member.call('GET', `crm/${crm}/team`)).body
   expect(members).toHaveLength(3)
   expect(members).toContainEqual({ id: viewer.id, name: viewer.name, email: viewer.email, role: 'viewer' })
-  for (const role of ['owner', 'boss', undefined]) expect((await owner.call('POST', `crm/${crm}/invites`, { role })).status).toBe(400)
+  for (const role of ['boss', undefined]) expect((await owner.call('POST', `crm/${crm}/invites`, { role })).status).toBe(400)
 })
 
 test('changing a role or removing someone works on their next click', async () => {
