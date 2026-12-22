@@ -20,6 +20,7 @@ export default async function Privacy() {
             <Row name="Your account">Your name and email address. Your password, scrambled so that nobody can read it. For each sign-in, your internet address and which browser it was.</Row>
             <Row name="Your CRMs">The descriptions you wrote, the CRM and website made from them, each change you approved, your logo, your rules, and who you invited.</Row>
             <Row name="Your leads">What you and your team write down, what people send through your website’s forms, and who changed a lead when.</Row>
+            <Row name="Error log">When something goes wrong, the server notes what it was doing and for which internet address. New notes push out old ones.</Row>
             <Row name="Reports">When someone reports a website: what they wrote, and their email address if they left one.</Row>
           </dl>
           <p>
@@ -75,7 +76,7 @@ export default async function Privacy() {
             <Row name="A demo">Deleted after a day, with everything in it. Only a CRM that also has an owner with an account stays.</Row>
             <Row name="A lead">Gone as soon as someone on the team deletes it.</Row>
             <Row name="Everything else">Until you ask us to delete it.</Row>
-            <Row name="Backups">Made each night and kept for 14 days. What was deleted is gone from them after that.</Row>
+            <Row name="Backups">Made each night and before each update, stored apart from the server, and kept for 14 days. What was deleted is gone from them after that.</Row>
           </dl>
         </Part>
 

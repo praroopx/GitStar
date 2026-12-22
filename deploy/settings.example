@@ -1,0 +1,18 @@
+# What the machine at AWS needs to know. Copy this to the parameter /zapfront/env there and fill it in. Never save real keys in this file.
+# One setting on each line, without quotes. A $ in a value is written as $$.
+
+# The same as in your apps/api/.env
+LLM_BASE_URL=https://api.groq.com/openai/v1/
+LLM_API_KEY=
+LLM_MODEL=openai/gpt-oss-120b
+LLM_BACKUP_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_BACKUP_API_KEY=
+LLM_BACKUP_MODEL=gemini-3.8-flash
+DECIDER_API_KEY=
+
+# From Amazon SES, under "SMTP settings". In the password, write + as %2B, / as %2F and = as %3D.
+SMTP_URL=smtps://USER:PASSWORD@email-smtp.ap-south-1.amazonaws.com:465
+MAIL_FROM=Zapfront <hello@YOUR-DOMAIN>
+
+# Where people write to about their data, and where reports of websites go
+CONTACT_EMAIL=

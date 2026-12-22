@@ -6,7 +6,7 @@
 
 A small business owner explains how the business runs, in their own words. An agent makes a website and a CRM from that, checks both against what the owner wrote, and fixes its own mistakes. Leads from the website land on a live board, and simple rules make sure that somebody calls back.
 
-**Status:** 7 of 8 steps are built. What is left is running it on a server with a public link.
+**Status:** all 8 steps are built. What is left is pressing the button at AWS, see [Put it online](#put-it-online).
 
 ## Try it in one minute
 
@@ -171,13 +171,33 @@ The owner keeps the CRM and the leads, sees on the Website page that it was take
 
 Every request for a CRM goes through `inWorkspace` in `apps/api/src/workspace.ts`. It checks the role, then switches to a database role that can see that one CRM only. A new table with a `workspace_id` needs the same three things as in `002_teams.sql`: a grant, row-level security and a policy.
 
-## Before it goes on the internet
+## Put it online
 
-- Put a load balancer or nginx in front that adds the visitor's real address to `x-forwarded-for`. Until then, all visitors share one sign-in limit (10 tries a minute), and anyone who fakes that header gets past it.
-- Use paid AI plans, or read the AI note in the [design](docs/design.md). On Google's free plan, people may read what your users type.
-- That same proxy matters for the website forms. Until it adds the address, all visitors share one limit of 10 forms in 10 minutes, and one of 5 demos an hour.
-- Give Kafka and Redis a password and keep them off the internet. In `docker-compose.yml` only this machine can reach them.
-- Verify emails. Until then, someone can sign up with an email they don't own, and automations would email that person.
-- Set `SMTP_URL` and `MAIL_FROM`, and leave Mailpit out.
+One machine at AWS runs everything, for about $23 a month in Mumbai. `deploy/aws.yml` makes it, and [the plan](docs/plans/2026-12-22-step-8-online.md) says why it looks like this.
+
+1. **AWS account:** make one, and turn on two-step sign-in. Choose the region **Mumbai (ap-south-1)** for everything below.
+2. **Domain:** buy one anywhere.
+3. **Email:** in Amazon SES, add your domain and the DNS records it shows. Then make SMTP credentials, and ask for "production access". Until AWS agrees, emails only reach addresses that you confirmed there. Any other service with SMTP works too.
+4. **Settings:** in Systems Manager, under Parameter Store, make a parameter named `/zapfront/env` of the type **SecureString**. Fill it in like [deploy/settings.example](deploy/settings.example). This is the only place for your keys.
+5. **Images:** GitHub builds them on each push to `main`. Open the packages `crm-maker/api` and `crm-maker/web` once and make them public, so the machine can download them. They hold only what is in this repo.
+6. **The machine:** in CloudFormation, choose "Create stack", upload `deploy/aws.yml` and fill in your domain and email. **From here it costs money.** Confirm the email that AWS sends you, or no alarm reaches you.
+7. **The address:** under "Outputs" is the address. Point your domain there with an A record. The website is up some minutes later. Until then, one email says that it is not well.
+8. **Updates:** copy the other outputs to GitHub, under Settings, Secrets and variables, Actions, Variables: `AWS_ROLE`, `AWS_MACHINE` and `AWS_UPDATE`. From then on each push to `main` goes online after the tests. A version that does not come up is replaced by the one before.
+
+The AI keys decide who reads what people type: on Google's free plan, people at Google may. See the AI note in the [design](docs/design.md).
+
+### When it is online
+
+In the AWS website, choose the machine and then "Connect", "Session Manager". There is no SSH.
+
+| To | Type |
+|---|---|
+| See why it is not well | `sudo journalctl -u zapfront-alive -n 20` |
+| See why an update went back | `sudo journalctl -u zapfront -t zapfront -n 100` |
+| Use new settings | `sudo /opt/zapfront/deploy/run.sh` |
+| See the backups, or put one back | `sudo /opt/zapfront/deploy/restore.sh`, with a name or `newest` |
+| Read reports of websites | `sudo docker exec zapfront-api-1 bun scripts/website.ts reports` |
+
+An email comes when the website stops answering, the disk is almost full or a night passes without a backup.
 
 This repo began as GitStar, an earlier idea. Its notes are in [docs/old-gitstar](docs/old-gitstar/design.md).

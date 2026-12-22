@@ -22,3 +22,61 @@ jobs:
       - run: bun run test
       - run: cp apps/web/.env.example apps/web/.env
       - run: bun run --filter web build
+
+  images:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        part: [api, web]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ${{ matrix.part }}
+          tags: ghcr.io/${{ github.repository }}/${{ matrix.part }}:${{ github.sha }}
+          # Shows the package on the page of this repo
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          push: true
+
+  # Only when there is a machine, see "Put it online" in the README
+  online:
+    needs: images
+    if: vars.AWS_MACHINE != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    concurrency: online
+    env:
+      MACHINE: ${{ vars.AWS_MACHINE }}
+      UPDATE: ${{ vars.AWS_UPDATE }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ap-south-1
+      - name: Bring this version online
+        run: |
+          id=$(aws ssm send-command --document-name "$UPDATE" --instance-ids "$MACHINE" --parameters "version=$GITHUB_SHA" --query Command.CommandId --output text)
+          for _ in $(seq 100); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$MACHINE" --query Status --output text)
+            case "$status" in
+              Pending | InProgress | Delayed) ;;
+              Success) echo 'It is online.'; exit ;;
+              # What went wrong is only on the machine, because everyone can read this log.
+              *) echo "$status. The version before is still online. See \"When it is online\" in the README."; exit 1 ;;
+            esac
+          done
+          echo 'It takes too long.'; exit 1

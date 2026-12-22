@@ -98,7 +98,7 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 - **WebSocket:** teammates on the same board see cards move. Real need.
 - **Redis pub/sub:** needed as soon as there are two WebSocket servers.
 - **Kafka:** three readers of the same events, and a slow automation never slows the others. At this size a Postgres table would also do. It stays because learning it is a goal.
-- **AWS:** one EC2 machine with Docker Compose to start, plus a billing alarm on day 1.
+- **AWS:** one EC2 machine with Docker Compose, made from one file (`deploy/aws.yml`), with a budget that sends emails. With 40 people at once, all of it together used 1.1 GB of memory in a test on our own computer.
 
 ### Automations
 
@@ -152,7 +152,7 @@ Evenings are rough guesses at about 2 hours each.
 | 5 (done) | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
 | 6 (done) | The automations | automation worker | 6 |
 | 7 (built) | Change by typing, undo, templates, own name and logo, a demo without an account, and a new first page | none | 5 |
-| 8 | Running on AWS with a public link | none | 5 |
+| 8 (built, not online yet) | Running on AWS with a public link: containers, https, verified emails, updates that go back by themselves, backups | none | 5 |
 
 About 46 evenings, or 9 weeks at 5 evenings a week.
 

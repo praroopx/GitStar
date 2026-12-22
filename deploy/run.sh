@@ -51,7 +51,8 @@ main() {
 
   if [ -n "$old" ] && [ "$new" != "$old" ]; then ./backup.sh; fi
   if ! up "$new"; then
-    docker compose logs --tail 40 api worker live web caddy || true
+    # To the machine's own log: journalctl -t zapfront. Not to GitHub, whose log everyone can read.
+    docker compose logs --tail 40 api worker live web caddy 2>&1 | logger -t zapfront || true
     if [ -n "$old" ] && [ "$new" != "$old" ]; then
       echo "$new did not come up. Going back to $old."
       # Not the migrations: each one works with the version before it.

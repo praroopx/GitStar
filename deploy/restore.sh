@@ -31,4 +31,5 @@ sql 'alter database restoring rename to crm'
 # The backup may be older than the newest migrations.
 docker compose run --rm -T api bun src/migrate.ts < /dev/null
 docker compose up -d --wait
-echo "$name is back. What was there before is in the database $before."
+echo "$name is back. What was there before is in the database $before. When all is well, delete that one:"
+echo "sudo docker exec zapfront-postgres-1 psql -U crm -d postgres -c 'drop database $before'"
