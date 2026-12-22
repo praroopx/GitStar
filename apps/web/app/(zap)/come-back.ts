@@ -8,3 +8,6 @@ export function comeBack(next: unknown): { path: string; about?: string } | unde
   const about = new URLSearchParams(next.slice('/new?'.length)).get('about') ?? ''
   return { path: `/new?about=${encodeURIComponent(about)}`, about }
 }
+
+// The next page on the way, which has to know it too.
+export const withNext = (page: string, next?: string) => (next ? `${page}${page.includes('?') ? '&' : '?'}${new URLSearchParams({ next })}` : page)

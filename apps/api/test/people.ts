@@ -1,6 +1,22 @@
-import { expect } from 'bun:test'
+import { expect, spyOn } from 'bun:test'
 import { app } from '../src/app.ts'
 import type { Blueprint } from '../src/blueprint.ts'
+import * as mail from '../src/mail.ts'
+
+// Nothing is really sent. What would be, is in here.
+export const post = spyOn(mail, 'sendMail').mockImplementation(async () => {})
+
+// The newest email to this address, about this. Account emails leave after the answer, so that nobody can tell from the time if there was one.
+export async function mailTo(address: string, about = ''): Promise<mail.Mail> {
+  for (let tries = 0; tries < 400; tries++) {
+    const found = post.mock.calls.findLast(([one]) => one.to === address && one.subject.includes(about))
+    if (found) return found[0]
+    await Bun.sleep(5)
+  }
+  throw new Error(`No email "${about}" to ${address}`)
+}
+
+export const linkIn = ({ text }: mail.Mail) => /https?:\/\/\S+/.exec(text)![0]
 
 export const draft = {
   name: 'Coaching CRM',
@@ -30,9 +46,10 @@ export async function person() {
   const account = { name: `Person ${key.slice(0, 4)}`, email: `${key}@example.com`, password: 'correct horse battery' }
   const headers = { 'content-type': 'application/json', origin: process.env.BETTER_AUTH_URL!, 'x-forwarded-for': `2001:db8:${key.slice(0, 4)}:${key.slice(4, 8)}::1` }
   await app.request('/api/auth/sign-up/email', { method: 'POST', headers, body: JSON.stringify(account) })
-  const signIn = await app.request('/api/auth/sign-in/email', { method: 'POST', headers, body: JSON.stringify(account) })
-  const cookie = signIn.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-  const { user } = (await signIn.json()) as { user: { id: string } }
+  // Opening the link in the email signs them in.
+  const opened = await app.request(linkIn(await mailTo(account.email)), { headers: { 'x-forwarded-for': headers['x-forwarded-for'] } })
+  const cookie = opened.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+  const { user } = (await (await app.request('/api/auth/get-session', { headers: { cookie } })).json()) as { user: { id: string } }
   const call = async (method: string, path: string, body?: unknown) => {
     const response = await app.request(`/api/${path}`, {
       method,

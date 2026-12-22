@@ -1,16 +1,15 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { invite, person, personWithCrm, teammate } from '../test/people.ts'
+import { invite, person, personWithCrm, post, teammate } from '../test/people.ts'
 import { app } from './app.ts'
 import { pool } from './db.ts'
-import * as mail from './mail.ts'
 import { inWorkspace } from './workspace.ts'
 
-// Nothing is really sent. What would be, is in here.
-const post = spyOn(mail, 'sendMail').mockImplementation(async () => {})
 afterEach(() => {
   post.mockReset()
   post.mockImplementation(async () => {})
 })
+// Without the emails that made these people's accounts.
+const invites = () => post.mock.calls.map(([one]) => one).filter(({ text }) => text.includes('/join/'))
 const linkIn = (text: string) => /\/join\/([\w-]+)/.exec(text)![1]!
 
 test('an invite link says who, what and as what, then lets one person in', async () => {
@@ -34,7 +33,7 @@ test('several people get an invite by email, each with their own link and the sa
     status: 201,
     body: { already: [], invites: [asha, bala].map(({ email }) => ({ id: expect.any(String), role: 'viewer', email, expiresAt: expect.any(String), token: expect.any(String), sent: true })) },
   })
-  const mails = post.mock.calls.map(([one]) => one)
+  const mails = invites()
   expect(mails.map((m) => m.to).sort()).toEqual([asha.email, bala.email].sort())
   const own = mails.find((m) => m.to === asha.email)!
   expect(own.subject).toBe(`${owner.personName} invited you to Coaching CRM`)
@@ -54,8 +53,8 @@ test('an invite that is sent again replaces the first one, and a teammate gets n
   await send(asha.email)
   const again = await send(asha.email, member.email)
   expect([again.status, again.body.already, again.body.invites.length]).toEqual([201, [member.email], 1])
-  const [first, second] = post.mock.calls.map(([one]) => linkIn(one.text)) as [string, string]
-  expect(post).toHaveBeenCalledTimes(2)
+  const [first, second] = invites().map(({ text }) => linkIn(text)) as [string, string]
+  expect(invites()).toHaveLength(2)
   expect((await asha.call('POST', `join/${first}`)).status).toBe(404)
   expect((await asha.call('POST', `join/${second}`)).status).toBe(200)
 })
@@ -80,18 +79,18 @@ test('invites by email have limits, and names cannot add anything to the email',
   expect((await send(['one@demo.invalid'])).status).toBe(400)
   const viewer = await teammate(owner, 'viewer')
   expect((await viewer.call('POST', `crm/${owner.crm}/invites`, { role: 'member', emails: some(1) })).status).toBe(403)
-  expect(post).not.toHaveBeenCalled()
+  expect(invites()).toEqual([])
 
   await pool.query(`update "user" set name = $2 where id = $1`, [owner.id, '<a href="https://evil.example">Win</a>\r\nBcc: all@example.com'])
   expect((await send(some(1))).status).toBe(201)
-  const [{ html, subject }] = post.mock.calls[0]!
+  const { html, subject } = invites()[0]!
   expect(html).not.toContain('<a href="https://evil.example"')
   expect(subject).not.toContain('\n')
 
   // 50 a day. All at once is no way around it.
   const answers = await Promise.all([send(some(20)), send(some(20)), send(some(20))])
   expect(answers.map((r) => r.status).sort()).toEqual([201, 201, 429])
-  expect(post).toHaveBeenCalledTimes(41)
+  expect(invites()).toHaveLength(41)
   await pool.query(`update invite_emails set created_at = now() - interval '25 hours' where user_id = $1`, [owner.id])
   expect((await send(some(1))).status).toBe(201)
 })

@@ -77,9 +77,9 @@ bun run dev
 
 `bun run dev` starts four programs: the web app, the API, a worker and the WebSocket server for live updates. Without Kafka or Redis everything still works, but not live, and automations wait.
 
-Emails from automations and invites don't leave your computer: read them at http://localhost:8452. To send real ones, put the `SMTP_URL` of any email service in `apps/api/.env`.
+Emails don't leave your computer: read them at http://localhost:8452. **Making an account sends one too**, with the link that lets you in. To send real ones, put the `SMTP_URL` of any email service in `apps/api/.env`.
 
-Open http://localhost:3000. To stop, press Ctrl+C and run `docker compose down`. Your data is kept.
+Open http://localhost:3000, make an account, and open the link in the test inbox. To stop, press Ctrl+C and run `docker compose down`. Your data is kept.
 
 ## Check it
 

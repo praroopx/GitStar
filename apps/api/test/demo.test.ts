@@ -6,7 +6,7 @@ import type { Blueprint, CrmRecord } from '../src/blueprint.ts'
 import { pool } from '../src/db.ts'
 import { forgetGuests } from '../src/start.ts'
 import { templates } from '../src/templates.ts'
-import { draft, invite, type Person, person, personWithCrm } from './people.ts'
+import { draft, invite, type Person, person, personWithCrm, post } from './people.ts'
 
 // A small local server plays the AI: it always has one change to offer.
 let aiStatus = 200
@@ -69,6 +69,7 @@ test('one press gives a visitor a CRM and signs them in as a guest', async () =>
   const { body } = await one.call('GET', `crm/${one.crm}`)
   expect([body.name, body.role, body.people]).toEqual(['Naya Look CRM', 'owner', [{ id: one.id, name: 'Guest' }]])
   expect((await one.call('GET', `crm/${one.crm}/site`)).body).toMatchObject({ published: false, site: { title: 'Naya Look Salon' } })
+  expect(post.mock.calls.filter(([mail]) => mail.to === one.email)).toEqual([])
   // Each demo is on its own.
   const two = await guest()
   expect((await two.call('GET', `crm/${one.crm}`)).status).toBe(404)

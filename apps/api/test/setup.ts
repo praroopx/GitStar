@@ -13,6 +13,9 @@ process.env.KAFKA_TOPIC = name
 
 const { migrate } = await import('../src/migrate.ts')
 const { pool } = await import('../src/db.ts')
+const { MAILS_A_DAY } = await import('../src/mail.ts')
+// The tests make more people in a day than a new website gets.
+MAILS_A_DAY.account = 100_000
 await migrate()
 
 afterAll(async () => {

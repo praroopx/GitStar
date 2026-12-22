@@ -34,3 +34,16 @@ test('CRMs made before teams existed keep their owner and records', async () => 
     { user_id: 'b', role: 'owner', name: 'Two', records: 3 },
   ])
 })
+
+test('everyone who had an account before emails were checked can still sign in', async () => {
+  const sql = await Bun.file(`${import.meta.dir}/../migrations/011_verified_emails.sql`).text()
+  const upgrade = transaction(async (db) => {
+    await db.query('create schema before_links')
+    await db.query('set local search_path to before_links')
+    await db.query('create table "user" (id int, "emailVerified" boolean not null)')
+    await db.query('insert into "user" values (1, false), (2, true)')
+    await db.query(sql)
+    throw { rows: (await db.query('select "emailVerified" from "user"')).rows }
+  })
+  expect(await upgrade.catch((thrown) => thrown.rows ?? thrown)).toEqual([{ emailVerified: true }, { emailVerified: true }])
+})

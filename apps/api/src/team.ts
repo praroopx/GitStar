@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
-import { html } from 'hono/html'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import type { Role } from './blueprint.ts'
 import { logoOf } from './brand.ts'
 import { isGuest } from './auth.ts'
 import { env, pool, transaction } from './db.ts'
-import { type Mail, sendMail, tidy } from './mail.ts'
+import { letter, type Mail, sendMail, testInbox, tidy } from './mail.ts'
 import { inLockedTeam, inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
 
 export type TeamMember = { id: string; name: string; email: string; role: Role }
@@ -15,8 +14,6 @@ export type Invite = { id: string; role: Role; email: string | null; expiresAt: 
 
 const AT_ONCE = 20
 const EMAILS_A_DAY = 50
-// Without a mail service, emails only arrive in Mailpit from docker-compose.yml (see mail.ts).
-const testInbox = process.env.SMTP_URL ? null : 'http://localhost:8452'
 
 const fingerprint = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -120,26 +117,13 @@ const may: Record<Role, string> = {
 function inviteMail(to: string, from: { name: string; crm: string }, role: Role, token: string): Mail {
   const [name, crm] = [tidy(from.name), tidy(from.crm)]
   const link = new URL(`/join/${token}`, env('BETTER_AUTH_URL')).href
-  const subject = `${name} invited you to ${crm}`
-  const small = `The link works once, for 7 days. If you don’t know ${name}, ignore this email.`
-  return {
+  return letter({
     to,
-    subject,
-    text: `${subject}.\n\n${may[role]}\n\nJoin: ${link}\n\n${small}`,
-    // Mail programs know only styles written on the element itself.
-    html: String(html`<!doctype html>
-<html lang="en">
-  <body style="margin:0;padding:32px 20px;background:#ffffff;color:#111111;font:16px/1.5 'Instrument Sans',Helvetica,Arial,sans-serif">
-    <div style="max-width:480px;margin:0 auto">
-      <p style="margin:0 0 32px;font-weight:700">Zapfront</p>
-      <h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;font-weight:600">${subject}</h1>
-      <p style="margin:0 0 28px">${may[role]}</p>
-      <p style="margin:0 0 28px"><a href="${link}" style="display:inline-block;padding:13px 22px;border-radius:6px;background:#0c5a4a;color:#ffffff;font-weight:600;text-decoration:none">Join ${crm}</a></p>
-      <p style="margin:0;color:#555555;font-size:14px">${small}</p>
-    </div>
-  </body>
-</html>`),
-  }
+    subject: `${name} invited you to ${crm}`,
+    about: may[role],
+    button: { words: `Join ${crm}`, href: link },
+    small: `The link works once, for 7 days. If you don’t know ${name}, ignore this email.`,
+  })
 }
 
 team.delete('/:crm/invites/:invite', async (c) => {

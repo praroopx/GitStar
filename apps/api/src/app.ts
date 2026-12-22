@@ -6,6 +6,7 @@ import { builds } from './builds.ts'
 import { changes } from './changes.ts'
 import { crm } from './crm.ts'
 import { pool } from './db.ts'
+import { testInbox } from './mail.ts'
 import { ownSite, publicSite } from './sites.ts'
 import { start } from './start.ts'
 import { join, team } from './team.ts'
@@ -23,8 +24,11 @@ app.get('/health', async (c) => {
   }
 })
 
-// sign-up/email, sign-in/email, sign-out and get-session ("who am I")
+// sign-up/email, sign-in/email, sign-out, get-session ("who am I"), and the links in account emails
 app.all('/api/auth/*', (c) => auth.handler(c.req.raw))
+
+// Where to look for emails while no mail service is set up. Null when there is one.
+app.get('/api/test-inbox', (c) => c.json({ testInbox }))
 
 app.route('/api/crm', crm)
 app.route('/api/crm', team)
