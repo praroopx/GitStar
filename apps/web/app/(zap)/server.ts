@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Role } from '../../../api/src/blueprint'
 
-export type CrmName = { id: string; name: string; role: Role }
+export type CrmName = { id: string; name: string; role: Role; logo: string | null }
 
 // Asks the API as the signed-in person. Undefined means it was not found.
 export async function get<T>(path: string, signIn = '/sign-in'): Promise<T | undefined> {
@@ -15,7 +15,7 @@ export async function get<T>(path: string, signIn = '/sign-in'): Promise<T | und
 }
 
 export async function getPerson(signIn = '/sign-in') {
-  const session = await get<{ user: { id: string; name: string } } | null>('auth/get-session')
+  const session = await get<{ user: { id: string; name: string; email: string } } | null>('auth/get-session')
   return session?.user ?? redirect(signIn)
 }
 

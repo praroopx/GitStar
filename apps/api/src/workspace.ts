@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
-import { auth } from './auth.ts'
+import { auth, isGuest } from './auth.ts'
 import { type Blueprint, type CrmRecord, type Role, visible, visibleLead } from './blueprint.ts'
 import { transaction } from './db.ts'
 
@@ -16,12 +16,13 @@ export class Refused extends Error {
   }
 }
 
-export type SignedIn = { Variables: { userId: string } }
+export type SignedIn = { Variables: { userId: string; guest: boolean } }
 
 export const signedIn = createMiddleware<SignedIn>(async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers })
   if (!session) return c.json({ message: 'Please sign in again.' }, 401)
   c.set('userId', session.user.id)
+  c.set('guest', isGuest(session.user.email))
   await next()
 })
 

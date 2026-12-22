@@ -28,12 +28,12 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
   return (
     <Desk person={person.name} crms={crms} current={id} fixed>
       <div className={shell.main}>
-        {/* A guest can also be on the team of a real business, and that CRM is not deleted. */}
-        {crm.role === 'owner' && isGuest(person) && <DemoNote />}
+        {isGuest(person) && <DemoNote />}
         <Crm
           key={object.id}
           id={id}
           canEdit={crm.role !== 'viewer'}
+          owner={crm.role === 'owner'}
           people={crm.people}
           objects={objects}
           object={object}

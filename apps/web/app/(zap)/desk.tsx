@@ -8,7 +8,8 @@ import { BRAND } from '../brand'
 import shell from './board/shell.module.css'
 import top from './top.module.css'
 import css from './desk.module.css'
-import { Account, Crms, type Named } from './top'
+import type { CrmName } from './server'
+import { Account, Crms } from './top'
 
 const pages = [
   { path: '', label: 'Leads', icon: 'M4.5 4.5h4v15h-4zM10.5 4.5h4v9.5h-4zM16.5 4.5h3.5v12h-3.5z' },
@@ -18,7 +19,7 @@ const pages = [
   { path: '/setup', label: 'Setup', icon: 'M3.5 7.5h9.5M18 7.5h2.5M15.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM3.5 16.5H6M11 16.5h9.5M8.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z' },
 ]
 
-type Props = { person: string; crms: Named[]; current: string; fixed?: boolean; children: ReactNode }
+type Props = { person: string; crms: CrmName[]; current: string; fixed?: boolean; children: ReactNode }
 
 // The frosted window around every page of a CRM: the icons, which CRM it is, who you are, and the page.
 export function Desk({ person, crms, current, fixed, children }: Props) {

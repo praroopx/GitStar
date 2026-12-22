@@ -7,10 +7,8 @@ import type { CrmName } from './server'
 import { SignOut } from './sign-out'
 import css from './top.module.css'
 
-export type Named = CrmName & { logo?: string | null }
-
 // The bar on the pages outside a CRM: go to one, see who you are, sign out. Inside a CRM, see desk.tsx.
-export function Top({ person, crms }: { person: string; crms: Named[] }) {
+export function Top({ person, crms }: { person: string; crms: CrmName[] }) {
   return (
     <header className={css.bar}>
       <a href="#after-bar" className={css.skip}>
@@ -48,7 +46,7 @@ export function Account({ person }: { person: string }) {
   )
 }
 
-export function Crms({ crms, current, name }: { crms: Named[]; current?: string; name: string }) {
+export function Crms({ crms, current, name }: { crms: CrmName[]; current?: string; name: string }) {
   const [find, setFind] = useState('')
   const found = crms.filter((crm) => crm.name.toLowerCase().includes(find.trim().toLowerCase()))
   const open = crms.find((crm) => crm.id === current)

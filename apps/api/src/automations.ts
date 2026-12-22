@@ -48,6 +48,8 @@ automations.get('/:crm/automations', async (c) => {
 automations.post('/:crm/automations', async (c) => {
   const id = c.req.param('crm')
   const body = Rule.safeParse(await c.req.json().catch(() => null))
+  // Anyone can be a guest, so anyone could make our server call any address.
+  if (c.get('guest') && body.data?.action.type === 'call') throw new Refused(403, 'A demo cannot send leads to another address. Make an account, it is free, and do it there.')
   return inWorkspace(c.get('userId'), id, 'owner', async (db) => {
     const { blueprint, people } = await about(db, id)
     const problem = body.success ? problemOf(body.data, blueprint, people) : body.error.issues[0]?.path.includes('days') ? 'Enter a whole number of days, from 1 to 365.' : 'Please fill in the whole rule.'

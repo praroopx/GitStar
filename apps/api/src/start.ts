@@ -95,9 +95,9 @@ async function fromOwn(userId: string, id: string): Promise<NewCrm & { from: str
   return { name, records: [], ...withNewIds(blueprint, site), from: name }
 }
 
-// "+2" in a date field is the day after tomorrow.
+// "+2" in a date field is the day after tomorrow, in India.
 function withDates(draft: Draft): Draft {
-  const day = (days: string) => new Date(Date.now() + Number(days) * 86_400_000).toISOString().slice(0, 10)
+  const day = (days: string) => new Date(Date.now() + (Number(days) * 24 + 5.5) * HOUR).toISOString().slice(0, 10)
   return {
     ...draft,
     objects: draft.objects.map((object) => {
@@ -130,13 +130,15 @@ start.post('/demo', tooBig, async (c) => {
   const body = z.object({ template: z.string() }).safeParse(await c.req.json().catch(() => null))
   const template = templates.find((t) => t.id === body.data?.template)
   if (!template) throw notFound()
+  const user = (await auth.api.getSession({ headers: c.req.raw.headers }))?.user
+  // It would sign them out, and their own CRMs would seem to be gone.
+  if (user && !isGuest(user.email)) throw new Refused(409, 'You are signed in, so make a new CRM from a ready one instead.')
   if (!visitorMayTry(c)) return c.json({ message: 'You opened many demos. Please try again in an hour.' }, 429)
   if (!(await demoIsLeft())) return c.json({ message: 'There were too many demos today. Please try again tomorrow, or make an account. It is free.' }, 429)
 
   // Someone who opens a second demo stays the same guest, or the first one, in another tab, would stop working.
   // Not when they are an old guest, because the new demo would be deleted with them.
-  const user = (await auth.api.getSession({ headers: c.req.raw.headers }))?.user
-  const isRecent = user && isGuest(user.email) && user.createdAt.getTime() > Date.now() - 12 * HOUR
+  const isRecent = user && user.createdAt.getTime() > Date.now() - 12 * HOUR
   const guest = isRecent ? { id: user.id, cookies: [] } : await newGuest(c.req.raw.headers)
   const id = crypto.randomUUID()
   await transaction((db) => createDemo(db, guest.id, id, template))

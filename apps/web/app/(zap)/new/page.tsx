@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: PageProps<'/new'>): Pro
 export default async function New({ searchParams }: PageProps<'/new'>) {
   const query = await searchParams
   const about = one(query.about).slice(0, 10_000)
-  const signIn = about ? `/sign-in?next=${encodeURIComponent(`/new?about=${encodeURIComponent(about)}`)}` : '/sign-in?next=/new'
+  const signIn = about ? `/sign-in?next=${encodeURIComponent(`/new?about=${encodeURIComponent(about)}`)}` : one(query.start) === 'ready' ? `/sign-in?next=${encodeURIComponent('/new?start=ready')}` : '/sign-in?next=/new'
   const person = await getPerson(signIn)
   const from = one(query.from)
   const ready = one(query.start) === 'ready'

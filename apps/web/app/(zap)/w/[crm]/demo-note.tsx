@@ -1,7 +1,7 @@
 import css from './demo-note.module.css'
 
-// Who opens a demo gets an account with such an address (GUESTS in the API's auth.ts). The session has it, the type of getPerson does not say so.
-export const isGuest = (person: object) => 'email' in person && String(person.email).endsWith('@demo.invalid')
+// Who opens a demo gets an account with such an address (GUESTS in the API's auth.ts).
+export const isGuest = (person: { email: string }) => person.email.endsWith('@demo.invalid')
 
 // A new account starts empty, so this must not sound as if the demo is kept.
 export const DemoNote = () => (

@@ -25,7 +25,7 @@ type Props = {
   id: string
   canEdit: boolean
   // Only an owner can change the CRM itself.
-  owner?: boolean
+  owner: boolean
   people: Teammate[]
   objects: CrmObject[]
   object: CrmObject
@@ -40,7 +40,7 @@ type Note = { text: string; undo?: () => void; at?: Pick<CrmRecord, 'id' | 'stag
 
 const LIMIT = 500
 
-export function Crm({ id, canEdit, owner = canEdit, people, objects, object, counts, board, folds, loaded }: Props) {
+export function Crm({ id, canEdit, owner, people, objects, object, counts, board, folds, loaded }: Props) {
   const router = useRouter()
   const [records, setRecords] = useState(loaded)
   const [open, setOpen] = useState<CrmRecord | 'new'>()

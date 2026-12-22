@@ -5,6 +5,7 @@ import { comeBack } from './come-back'
 test('goes back to an invite, or to the description with its text', () => {
   assert.deepEqual(comeBack('/join/aB_9-x'), { path: '/join/aB_9-x' })
   assert.deepEqual(comeBack('/new'), { path: '/new', about: '' })
+  assert.deepEqual(comeBack('/new?start=ready'), { path: '/new?start=ready', about: '' })
   const about = 'सलून & spa, 100% + "home" visits?\nसोमवार #1'
   const path = `/new?about=${encodeURIComponent(about)}`
   assert.deepEqual(comeBack(path), { path, about })

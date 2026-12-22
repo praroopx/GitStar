@@ -24,7 +24,7 @@ function tones(style: Site['style'], sections: PublicSection[]) {
   return sections.map((section, i) => (before = before === 'paper' ? wish(section, i) : 'paper'))
 }
 
-export function SiteView({ site, forms, slug, logo, preview = false }: SiteProps & { logo?: string | null }) {
+export function SiteView({ site, forms, slug, logo, preview = false }: SiteProps) {
   const [first, ...others] = site.sections
   const hasHero = first?.kind === 'hero'
   const hero = hasHero ? first : { heading: site.title, text: '', items: [] }

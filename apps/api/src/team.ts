@@ -108,6 +108,8 @@ join.get('/:token', async (c) => {
 })
 
 join.post('/:token', async (c) => {
+  // They are deleted after a day, and the link works only once.
+  if (c.get('guest')) throw new Refused(403, 'You are in a demo. Sign in or make an account to use this invite.')
   const id = await transaction(async (db) => {
     // Locked, so a second person with the same link waits, and then finds it gone.
     const { rows } = await db.query<{ id: string; crm: string; role: Role }>(

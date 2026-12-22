@@ -16,6 +16,8 @@ type Turn = keyof typeof PER_DAY
 // Someone who tries a demo has fewer, for both together. All guests also share a limit, because anyone can become a new one.
 const GUEST_HAS = 3
 const GUESTS_SHARE = 40
+const GUEST_CRMS = 5
+const GUEST_LEADS = 500 // in one CRM
 const columns = 'id, stage_id as "stageId", data'
 
 export const crm = new Hono<SignedIn>()
@@ -65,6 +67,12 @@ export async function createCrm(db: PoolClient, userId: string, { id, name, blue
     const mine = await db.query('select 1 from members where workspace_id = $1 and user_id = $2', [id, userId])
     if (!mine.rowCount) throw new Refused(409, 'This design cannot be saved. Please design it again.')
     return false
+  }
+  // Locked, so ten at once can't all be the last one.
+  const person = await db.query<{ email: string }>('select email from "user" where id = $1 for update', [userId])
+  if (isGuest(person.rows[0]!.email)) {
+    const { rowCount: has } = await db.query('select 1 from members where user_id = $1', [userId])
+    if (has! >= GUEST_CRMS) throw new Refused(409, `A demo has room for ${GUEST_CRMS} CRMs. Make an account, it is free, and go on there.`)
   }
   await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
   await db.query('insert into blueprints (workspace_id, version, definition, user_id, lines) values ($1, 1, $2, $3, $4)', [id, blueprint, userId, JSON.stringify([from])])
@@ -162,6 +170,9 @@ crm.post('/:crm/records', async (c) => {
     const { blueprint, people } = await details(db, id)
     const object = blueprint.objects.find((o) => o.id === body?.objectId)
     if (!body || !object || !hasStage(object, body.stageId)) return c.json({ message: 'This record does not fit your CRM. Please reload the page.' }, 400)
+    if (c.get('guest') && (await db.query('select 1 from records where workspace_id = $1 limit $2', [id, GUEST_LEADS])).rowCount === GUEST_LEADS) {
+      throw new Refused(409, `A demo has room for ${GUEST_LEADS} leads. Make an account, it is free, and go on there.`)
+    }
     const checked = checkData(object, body.data, people.map((p) => p.id))
     if ('errors' in checked) return c.json({ message: 'Please check the marked fields.', fields: checked.errors }, 400)
     const { rows } = await db.query<CrmRecord>(

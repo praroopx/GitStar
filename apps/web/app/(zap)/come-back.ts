@@ -3,7 +3,7 @@
 export function comeBack(next: unknown): { path: string; about?: string } | undefined {
   if (typeof next !== 'string') return undefined
   if (/^\/join\/[\w-]+$|^\/build\/[0-9a-f-]{36}$/.test(next)) return { path: next }
-  if (next === '/new') return { path: next, about: '' }
+  if (next === '/new' || next === '/new?start=ready') return { path: next, about: '' }
   if (!next.startsWith('/new?about=')) return undefined
   const about = new URLSearchParams(next.slice('/new?'.length)).get('about') ?? ''
   return { path: `/new?about=${encodeURIComponent(about)}`, about }

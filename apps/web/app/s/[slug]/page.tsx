@@ -5,7 +5,7 @@ import css from '../site.module.css'
 import type { PublicSite } from '../types'
 
 // Visitors have no account, so no cookie is passed on. Next.js asks only once for the title and the page.
-async function getSite(slug: string): Promise<PublicSite & { logo: string | null }> {
+async function getSite(slug: string): Promise<PublicSite> {
   const response = await fetch(`${process.env.API_URL}/api/site/${encodeURIComponent(slug)}`, { cache: 'no-store' })
   if (response.status === 404) notFound()
   if (!response.ok) throw new Error(`The API answered ${response.status} for a public site`)

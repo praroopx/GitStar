@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, setSystemTime, test } from 'bun:test'
 import { app } from '../src/app.ts'
 import { type Blueprint, type CrmRecord, Draft, toBlueprint } from '../src/blueprint.ts'
 import { checkBuild } from '../src/check.ts'
@@ -15,6 +15,8 @@ const said: Record<string, string> = {
   bakery: 'Bakery in Gariahat, Kolkata, since 2011, 8 am to 9 pm, every day. All eggless. 1 kg is for about 10 people. Nolen gur 1,100, chocolate 1,000, mango 1,000, vanilla and fruit 900. Order 2 days before, pay half. Boxes from 40 boxes.',
   repairs: 'Repairs in South Bengaluru, 9 am to 7 pm, Monday to Saturday. Visit 250. AC service 1,200, washing machine drum 2,650, fridge compressor 4,200, microwave door 950. Contracts with 2 checks a year, 1,500 a year for each machine.',
 }
+
+afterEach(() => void setSystemTime())
 
 test('there are six, in this order, and each is a different shop', () => {
   expect(templates.map((t) => t.id)).toEqual(['coaching', 'salon', 'gym', 'clinic', 'bakery', 'repairs'])
@@ -76,13 +78,16 @@ test('everyone can see what there is to start from', async () => {
 test.each(templates)('a CRM made from $id has every lead, with dates around today, and its website', async ({ id: template, draft, site }) => {
   const owner = await person()
   const id = crypto.randomUUID()
+  // One in the morning in India, when it is still yesterday in UTC
+  setSystemTime(new Date(new Date().setUTCHours(19, 30, 0, 0)))
   expect(await make(owner, template, id)).toEqual({ status: 201, body: { id } })
   // Such as with a double click
   expect(await make(owner, template, id)).toEqual({ status: 200, body: { id } })
   expect((await owner.call('GET', 'crm')).body).toEqual([{ id, name: draft.name, logo: null, role: 'owner' }])
 
   const lists = await leadsOf(owner, id)
-  const today = Date.parse(new Date().toISOString().slice(0, 10))
+  const tomorrow = Date.parse(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)) // which has begun in India
+  setSystemTime()
   for (const { name, samples } of draft.objects) {
     const { leads } = lists.find((l) => l.list === name)!
     expect(leads).toHaveLength(samples.length)
@@ -90,7 +95,7 @@ test.each(templates)('a CRM made from $id has every lead, with dates around toda
       const lead = leads.find((one) => one.Phone === values.find((v) => v.field === 'Phone')!.value)!
       expect(lead.stage).toBe(stage)
       // As people read it: 2500 for "2500", and how many days from today for a date.
-      const read = (value: unknown) => (/^\d{4}-\d\d-\d\d$/.test(String(value)) ? String((Date.parse(String(value)) - today) / 86_400_000) : String(value))
+      const read = (value: unknown) => (/^\d{4}-\d\d-\d\d$/.test(String(value)) ? String((Date.parse(String(value)) - tomorrow) / 86_400_000) : String(value))
       for (const { field, value } of values) if (value) expect([field, read(lead[field])]).toEqual([field, value.replace(/^\+/, '')])
     }
   }

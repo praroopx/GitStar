@@ -126,11 +126,42 @@ test('a guest who opens another shop keeps the first one', async () => {
   // Not when that guest is almost a day old, because the new demo would be deleted with it.
   await pool.query(`update "user" set "createdAt" = now() - interval '13 hours' where id = $1`, [visitor.id])
   expect((await ask('clinic', { cookie: visitor.cookie })).headers.getSetCookie().length).toBeGreaterThan(0)
-  // Someone with an account of their own gets a guest account all the same, so a demo is always deleted.
+})
+
+test('someone with an account of their own stays signed in, and gets no demo', async () => {
   const owner = await person()
-  const third = await ask('clinic', { cookie: owner.cookie })
-  expect([third.status, third.headers.getSetCookie().length > 0]).toEqual([201, true])
+  const refused = await ask('clinic', { cookie: owner.cookie })
+  expect([refused.status, refused.headers.getSetCookie(), await refused.json()]).toEqual([409, [], { message: expect.stringContaining('signed in') }])
   expect((await owner.call('GET', 'crm')).body).toEqual([])
+})
+
+test('a guest has room to try things, but not to fill the disk', async () => {
+  const visitor = await guest('gym')
+  const more = () => visitor.call('POST', 'crm/from-template', { id: crypto.randomUUID(), template: 'gym' })
+  const answers = await Promise.all(Array.from({ length: 6 }, more))
+  expect(answers.map((r) => r.status).sort()).toEqual([201, 201, 201, 201, 409, 409])
+  expect((await visitor.call('POST', 'crm', { id: crypto.randomUUID(), draft })).status).toBe(409)
+
+  const [list] = ((await visitor.call('GET', `crm/${visitor.crm}`)).body.blueprint as Blueprint).objects
+  const lead = { objectId: list!.id, stageId: list!.stages[0]!.id, data: { [list!.fields[0]!.id]: 'Asha' } }
+  await pool.query('insert into records (workspace_id, object_id, stage_id, data) select $1, $2, $3, $4 from generate_series(1, 480)', [visitor.crm, lead.objectId, lead.stageId, lead.data])
+  expect((await visitor.call('POST', `crm/${visitor.crm}/records`, lead)).status).toBe(201)
+  await pool.query('insert into records (workspace_id, object_id, stage_id, data) select $1, $2, $3, $4 from generate_series(1, 20)', [visitor.crm, lead.objectId, lead.stageId, lead.data])
+  expect(await visitor.call('POST', `crm/${visitor.crm}/records`, lead)).toEqual({ status: 409, body: { message: expect.stringContaining('demo') } })
+})
+
+test('a guest cannot make our server call another address', async () => {
+  const visitor = await guest('gym')
+  const [list] = ((await visitor.call('GET', `crm/${visitor.crm}`)).body.blueprint as Blueprint).objects
+  const rule = { objectId: list!.id, trigger: { type: 'created' }, action: { type: 'call', url: 'https://example.com/leads' } }
+  expect(await visitor.call('POST', `crm/${visitor.crm}/automations`, rule)).toEqual({ status: 403, body: { message: expect.stringContaining('demo') } })
+})
+
+test('a guest cannot use up an invite that was meant for a person with an account', async () => {
+  const [visitor, owner, friend] = [await guest(), await personWithCrm(), await person()]
+  const link = await invite(owner, 'member')
+  expect(await visitor.call('POST', `join/${link}`)).toEqual({ status: 403, body: { message: expect.stringContaining('account') } })
+  expect((await friend.call('POST', `join/${link}`)).status).toBe(200)
 })
 
 test('a demo that does not exist, or that another website asks for, is refused', async () => {
@@ -221,10 +252,9 @@ test('after a day a guest is gone, with the CRMs that nobody else owns', async (
   const [old, kept, young] = [await guest(), await guest('gym'), await guest()]
   const owner = await personWithCrm()
   const friend = await person()
-  // A real owner in a guest's CRM, a guest in a real CRM, and a real member who is not an owner
+  // A real owner in a guest's CRM, and a real member who is not an owner
   await friend.call('POST', `join/${await invite(kept, 'member')}`)
   expect((await kept.call('PATCH', `crm/${kept.crm}/members/${friend.id}`, { role: 'owner' })).status).toBe(204)
-  await old.call('POST', `join/${await invite(owner, 'member')}`)
   await friend.call('POST', `join/${await invite(old, 'member')}`)
   await old.call('POST', `crm/${old.crm}/template`, { name: 'Mine' })
   const { slug } = (await old.call('GET', `crm/${old.crm}/site`)).body
@@ -246,17 +276,4 @@ test('after a day a guest is gone, with the CRMs that nobody else owns', async (
   expect((await young.call('GET', `crm/${young.crm}`)).status).toBe(200)
   // Coming back with the old cookie simply starts a new demo.
   expect((await ask('salon', { cookie: old.cookie })).status).toBe(201)
-})
-
-test('two guests who own a CRM together: it goes with the last of them', async () => {
-  const [one, two] = [await guest(), await guest()]
-  await two.call('POST', `join/${await invite(one, 'member')}`)
-  await one.call('PATCH', `crm/${one.crm}/members/${two.id}`, { role: 'owner' })
-  const age = (id: string) => pool.query(`update "user" set "createdAt" = now() - interval '25 hours' where id = $1`, [id])
-  await age(one.id)
-  await forgetGuests()
-  expect((await two.call('GET', `crm/${one.crm}`)).status).toBe(200)
-  await age(two.id)
-  await forgetGuests()
-  expect((await pool.query('select 1 from workspaces where id = $1', [one.crm])).rowCount).toBe(0)
 })
