@@ -1,0 +1,150 @@
+/* The same street after closing time. Light is on only where a rule is working. */
+.night {
+  padding-top: clamp(4rem, 8vw, 7.5rem);
+  overflow: clip;
+  background: var(--night);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem clamp(2rem, 6vw, 6rem);
+}
+
+.head h2 {
+  color: var(--marigold);
+}
+
+.head p {
+  max-width: 48ch;
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+/* The house over the shops. Two classes, because the page clears lists and the order of two style files can change. */
+.night .windows {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.night .windows li {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border: 8px solid var(--bottle-deep);
+  /* Dark glass with a cross in it. */
+  background:
+    linear-gradient(var(--bottle-deep) 0 0) center / 6px 100% no-repeat,
+    linear-gradient(var(--bottle-deep) 0 0) center 40% / 100% 6px no-repeat,
+    #0a3a36;
+}
+
+.night .windows li:not(:empty) {
+  grid-column: span 5;
+  min-height: 15rem;
+  padding: 1.35rem 1.5rem 1.15rem;
+  color: #16241d;
+  background: var(--marigold-pale);
+}
+
+.night .windows li:nth-child(4) {
+  grid-column: span 1;
+}
+
+.night .windows li:nth-child(5) {
+  grid-column: span 4;
+  background: var(--marigold);
+}
+
+.night .windows li:nth-child(7) {
+  grid-column: span 2;
+}
+
+.night .windows p:first-child {
+  max-width: 34ch;
+  font-size: clamp(1.1875rem, 1rem + 0.62vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.night .did {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.night .did time {
+  font-size: 2rem;
+  white-space: nowrap;
+}
+
+.night .did span {
+  line-height: 1.3;
+}
+
+.night .did b {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.closed {
+  display: grid;
+  grid-template-columns: 5fr 3.5fr 6fr;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.closed > div {
+  --stripes: 11;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  container-type: inline-size;
+}
+
+.closed > :nth-child(2) {
+  --stripes: 7;
+}
+
+.closed > :nth-child(3) {
+  --stripes: 13;
+}
+
+.closed > div > :first-child {
+  --stripe: calc(100cqw / var(--stripes));
+}
+
+.closed > div > :last-child {
+  min-height: clamp(110px, 13vw, 190px);
+  margin-top: -20px;
+}
+
+.closed > div > :last-child > * {
+  place-content: center;
+  padding-top: 1rem;
+}
+
+.closed span {
+  font-size: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+@media (max-width: 960px) {
+  .head,
+  .night .windows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .night .windows li:not(:empty) {
+    grid-column: auto;
+    min-height: 0;
+  }
+
+  .night .windows li:empty {
+    display: none;
+  }
+}

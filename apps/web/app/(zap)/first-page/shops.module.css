@@ -1,0 +1,382 @@
+/* A street of six shops under a flat sky. They stand wall to wall on one pavement, and no two are built the same. */
+.shops {
+  background: var(--sky);
+}
+
+.frame {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(3.5rem, 7vw, 6rem);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem clamp(2rem, 6vw, 6rem);
+  width: 100%;
+}
+
+.head p {
+  max-width: 52ch;
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+/* Two classes where the page clears an element, because the order of two style files can change.
+   Without the walk it is a list that goes sideways, by finger, wheel or Tab. */
+.frame .track {
+  --edge-of-page: max(var(--pad), calc((100cqw - 1440px) / 2 + var(--pad)));
+  position: relative;
+  display: flex;
+  align-items: end;
+  margin-top: auto;
+  padding: clamp(1.5rem, 3vw, 2.5rem) var(--edge-of-page) 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--edge-of-page);
+  scrollbar-color: var(--bottle) transparent;
+  /* The pavement: a kerb, and the stones behind it. */
+  border-bottom: 14px solid var(--steel-line);
+  background: linear-gradient(var(--steel) 0 0) bottom / 100% 26px no-repeat;
+}
+
+.shop {
+  --wall: var(--marigold);
+  --paint: var(--ink);
+  container-type: inline-size;
+  flex: none;
+  width: min(var(--w), 88cqw);
+  padding-bottom: 26px;
+  scroll-snap-align: start;
+}
+
+.shop > * {
+  background: var(--wall);
+}
+
+.shop .name {
+  padding: 1.35rem 1.5rem 1.1rem;
+  color: var(--paint);
+  font-size: clamp(1.75rem, var(--letters, 6.4cqw), 8rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+/* Whole stripes only: an odd number, so both ends match. */
+.shade > * {
+  --stripe: calc(100cqw / var(--stripes));
+}
+
+.front {
+  display: grid;
+  grid-template-columns: var(--plan);
+  align-items: end;
+  gap: 14px;
+  padding: 1.25rem 1.5rem 0;
+}
+
+.pane {
+  align-self: stretch;
+  padding: 0.85rem 1rem 0.9rem;
+  color: #16241d;
+  background: var(--sheet);
+}
+
+.pane h4 {
+  font-size: var(--t-18);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.pane ol {
+  margin-top: 0.5rem;
+}
+
+.pane li {
+  padding: 0.2rem 0 0.05rem;
+  border-top: 1px solid rgb(22 36 29 / 0.18);
+  font-size: var(--t-16);
+  line-height: 1.3;
+}
+
+/* The door. Its shutter goes up while the demo starts, and comes down again if that fails. */
+.door {
+  display: grid;
+  align-self: stretch;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.way {
+  display: grid;
+  place-content: center;
+  min-height: var(--way, 150px);
+  color: var(--bottle);
+  background: var(--marigold-pale);
+}
+
+.way > span {
+  font-size: 1.75rem;
+}
+
+.way > :last-child {
+  --slat: 18px;
+}
+
+.door:has([aria-busy='true']) .way > :last-child {
+  transform: translateY(calc(-100% + 14px));
+}
+
+.shops .open {
+  min-height: 48px;
+  width: 100%;
+  padding: 0.5rem 0.6rem 0.35rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--on-open, #ffffff);
+  background: var(--open, var(--bottle));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* What the button says when a demo did not open, or takes long. */
+.door p {
+  padding: 0.7rem 0.75rem 0.55rem;
+  color: #16241d;
+  background: #ffffff;
+  line-height: 1.3;
+}
+
+.shops .open:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Bright Steps: long and low, with a signboard over everything. */
+.coaching {
+  --w: 880px;
+  --stripes: 23;
+  --plan: 1fr 1fr 1fr 150px;
+}
+
+.shop.coaching .name {
+  color: var(--marigold);
+  background: var(--bottle);
+}
+
+/* The salon: arched windows, and the door comes first. */
+.salon {
+  --w: 600px;
+  --letters: 12cqw;
+  --stripes: 13;
+  --plan: 140px 1fr 1fr;
+  --wall: var(--rose);
+}
+
+.shop.salon .name {
+  padding-top: 2rem;
+}
+
+.salon .door {
+  order: -1;
+}
+
+.salon .pane {
+  padding-top: 3.25rem;
+  border-radius: 110px 110px 0 0;
+  text-align: center;
+}
+
+/* The gym: heavy letters, small windows. */
+.gym {
+  --w: 780px;
+  --letters: 17cqw;
+  --way: 90px;
+  --stripes: 31;
+  --plan: 1.25fr 1fr 170px;
+  --wall: var(--bottle);
+  --paint: var(--marigold);
+  --open: var(--marigold);
+  --on-open: #16241d;
+}
+
+.shop.gym .name {
+  padding-block: 2.25rem 1.4rem;
+}
+
+.gym ol {
+  columns: 2;
+  column-gap: 1rem;
+}
+
+.gym li {
+  break-inside: avoid;
+}
+
+/* The clinic: narrow, under a gable. */
+.clinic {
+  --w: 490px;
+  --letters: 12cqw;
+  --stripes: 11;
+  --plan: 1fr 170px;
+  --wall: var(--whitewash);
+  --paint: var(--bottle);
+}
+
+.shop.clinic .name {
+  padding-top: 6.5rem;
+  clip-path: polygon(0 4.75rem, 50% 0, 100% 4.75rem, 100% 100%, 0 100%);
+  text-align: center;
+}
+
+.clinic .pane {
+  background: #dcf0f6;
+}
+
+/* The bakery: a round top and one deep awning. */
+.bakery {
+  --w: 600px;
+  --letters: 10.6cqw;
+  --stripes: 9;
+  --plan: 1fr 1fr 140px;
+  --wall: var(--marigold-pale);
+}
+
+.shop.bakery .name {
+  padding-top: 3.75rem;
+  border-radius: 50% 50% 0 0 / 5.5rem 5.5rem 0 0;
+  color: var(--bottle);
+  text-align: center;
+}
+
+/* The repair shop: mostly a big roller door. */
+.repairs {
+  --w: 800px;
+  --letters: 8cqw;
+  --stripes: 25;
+  --plan: 250px 1fr 1fr;
+  --wall: var(--night);
+  --paint: var(--sky);
+  --open: var(--sky);
+  --on-open: #16241d;
+  --focus: #ffb71b;
+}
+
+.repairs .door {
+  order: -1;
+}
+
+/* Three windows leave no room beside them for the door. */
+@container (max-width: 700px) {
+  .coaching .front {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .coaching .door {
+    --way: 90px;
+    grid-column: 1 / -1;
+  }
+}
+
+/* A shop on a phone: the windows stand on each other, and the stages run on like a sentence. */
+@container (max-width: 480px) {
+  .shop .front {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 1rem 1rem 0;
+  }
+
+  .shop .name {
+    padding-inline: 1rem;
+  }
+
+  .front .door {
+    order: 0;
+  }
+
+  .pane ol {
+    columns: auto;
+    margin-top: 0.3rem;
+  }
+
+  .pane li {
+    display: inline;
+    padding: 0;
+    border: 0;
+    line-height: 1.5;
+  }
+
+  .pane li + li::before {
+    content: ', ';
+  }
+
+  .way {
+    min-height: 96px;
+  }
+}
+
+/* A big screen has a lot of sky, so the shops are built bigger. */
+@media (min-width: 1700px) and (min-height: 960px) {
+  .shops {
+    --big: 1.3;
+  }
+
+  .shop {
+    zoom: var(--big);
+  }
+}
+
+@media (max-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .way > :last-child {
+    transition: transform 1.1s var(--roll);
+  }
+}
+
+/* The page scrolls down and the street goes by. One pixel down is one pixel along, so nobody has to scroll more than there is to see. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 861px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+    .shops {
+      /* All shops together, and the space at both ends. */
+      --street: calc(4150px * var(--big, 1) + 2 * max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad))));
+      height: max(100svh, calc(100svh + var(--street) - 100vw));
+      view-timeline: --walk block;
+    }
+
+    .frame {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: clamp(2.5rem, 9svh, 6rem);
+      overflow: clip;
+    }
+
+    .frame .track {
+      width: max-content;
+      min-width: 100%;
+      overflow: visible;
+      animation: walk linear both;
+      animation-timeline: --walk;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+@media (min-width: 861px) and (min-height: 860px) {
+  .shops h2 {
+    font-size: clamp(3rem, 1rem + 3.4vw, 4.75rem);
+  }
+}
+
+@keyframes walk {
+  to {
+    transform: translateX(calc(100cqw - 100%));
+  }
+}
