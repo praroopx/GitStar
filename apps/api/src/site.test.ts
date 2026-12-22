@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import coaching from '../test/coaching.json' with { type: 'json' }
-import { Draft, toBlueprint } from './blueprint.ts'
-import { DraftSite, siteFormat, toSite } from './site.ts'
+import { Draft, formatOf, toBlueprint } from './blueprint.ts'
+import { DraftSite, toSite } from './site.ts'
 
 const { blueprint } = toBlueprint(Draft.parse(coaching.crm))
 const draft = () => DraftSite.parse(structuredClone(coaching.site))
@@ -30,5 +30,5 @@ test('a form that does not fit the CRM is refused', () => {
 test('only plain colours and known styles get through', () => {
   for (const colour of ['red', '#fff', '#12345g', 'url(https://x)', '#123456;background:red']) expect(DraftSite.safeParse({ ...draft(), colour }).success).toBe(false)
   expect(DraftSite.safeParse({ ...draft(), style: 'hacked' }).success).toBe(false)
-  expect(JSON.stringify(siteFormat)).not.toMatch(/maxLength|maxItems|pattern/)
+  expect(JSON.stringify(formatOf(DraftSite))).not.toMatch(/maxLength|maxItems|pattern/)
 })

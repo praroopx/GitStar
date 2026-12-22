@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { AiError } from './ai.ts'
 import type { Draft } from './blueprint.ts'
 import { build, type Step } from './build.ts'
-import { giveDesignBack, noDesignsLeft, takeDesign } from './crm.ts'
+import { giveTurnBack, noneLeft, takeTurn } from './crm.ts'
 import { pool, transaction } from './db.ts'
 import type { DraftSite } from './site.ts'
 import { isId, Refused, type SignedIn, signedIn } from './workspace.ts'
@@ -52,13 +52,13 @@ builds.post('/', async (c) => {
   let design: string | undefined
   try {
     const refused = await transaction(async (db) => {
-      design = await takeDesign(db, userId)
+      design = await takeTurn(db, userId, 'design')
       const { rows } = await db.query<{ id: string }>(`select id from builds where user_id = $1 and status = 'working'`, [userId])
       if (rows[0]) {
-        if (design) await giveDesignBack(design, db)
+        if (design) await giveTurnBack(design, db)
         return c.json({ id: rows[0].id, message: 'You already have a build running. Please wait until it is finished.' }, 409)
       }
-      if (!design) return c.json({ message: noDesignsLeft }, 429)
+      if (!design) return c.json({ message: noneLeft('design') }, 429)
       await db.query('insert into builds (id, user_id, description) values ($1, $2, $3)', [id, userId, description])
     })
     if (refused) {
@@ -88,7 +88,7 @@ async function run(id: string, description: string, design: string) {
   } catch (error) {
     const reason = error instanceof AiError ? error.reason : 'other'
     if (reason === 'other') log(error)
-    if (reason === 'busy') await giveDesignBack(design)
+    if (reason === 'busy') await giveTurnBack(design)
     await saving
     await pool.query(`update builds set status = 'failed', message = $2 where id = $1`, [id, problems[reason]])
   }

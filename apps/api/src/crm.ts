@@ -3,13 +3,14 @@ import { bodyLimit } from 'hono/body-limit'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { AiError, draftCrm } from './ai.ts'
-import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, type Teammate, toBlueprint } from './blueprint.ts'
+import { checkData, type CrmObject, type CrmRecord, Draft, type Teammate, toBlueprint, visibleLead } from './blueprint.ts'
 import { pool, transaction } from './db.ts'
 import { DraftSite, type Site, toSite } from './site.ts'
 import { saveSite } from './sites.ts'
-import { inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
+import { inWorkspace, isId, newestBlueprint, Refused, type SignedIn, signedIn } from './workspace.ts'
 
-const DESIGNS_PER_DAY = 10
+const PER_DAY = { design: 10, change: 30 }
+type Turn = keyof typeof PER_DAY
 const columns = 'id, stage_id as "stageId", data'
 
 export const crm = new Hono<SignedIn>()
@@ -17,32 +18,28 @@ export const crm = new Hono<SignedIn>()
 crm.use(signedIn)
 crm.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) }))
 
-export const noDesignsLeft = `You have used your ${DESIGNS_PER_DAY} designs for today. Please try again tomorrow.`
+export const noneLeft = (kind: Turn) => `You have used your ${PER_DAY[kind]} ${kind}s for today. Please try again tomorrow.`
 
-// Uses up one of today's designs, if there is one left.
-export async function takeDesign(db: PoolClient, userId: string): Promise<string | undefined> {
+// Uses up one of today's questions to the AI, if there is one left. Designs and typed changes are counted apart.
+export async function takeTurn(db: PoolClient, userId: string, kind: Turn): Promise<string | undefined> {
   // Locks this person's row, so ten requests at once can't all slip under the limit.
   await db.query('select 1 from "user" where id = $1 for update', [userId])
   const { rows } = await db.query<{ id: string }>(
-    `insert into ai_requests (user_id)
-     select $1 where (select count(*) from ai_requests where user_id = $1 and created_at > now() - interval '24 hours') < $2
+    `insert into ai_requests (user_id, kind)
+     select $1, $3 where (select count(*) from ai_requests where user_id = $1 and kind = $3 and created_at > now() - interval '24 hours') < $2
      returning id`,
-    [userId, DESIGNS_PER_DAY],
+    [userId, PER_DAY[kind], kind],
   )
   return rows[0]?.id
 }
 
-export const giveDesignBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])
+export const giveTurnBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])
 
 async function details(db: PoolClient, id: string) {
-  const crm = await db.query<{ name: string; blueprint: Blueprint }>(
-    `select w.name, b.definition as blueprint
-     from workspaces w join blueprints b on b.workspace_id = w.id
-     where w.id = $1 order by b.version desc limit 1`,
-    [id],
-  )
+  const crm = await db.query<{ name: string }>('select name from workspaces where id = $1', [id])
+  const { version, blueprint } = await newestBlueprint(db, id)
   const people = await db.query<Teammate>('select u.id, u.name from members m join "user" u on u.id = m.user_id where m.workspace_id = $1 order by u.name', [id])
-  return { ...crm.rows[0]!, people: people.rows }
+  return { ...crm.rows[0]!, version, blueprint, people: people.rows }
 }
 
 const hasStage = (object: CrmObject, stageId: unknown) =>
@@ -62,8 +59,8 @@ crm.post('/draft', async (c) => {
   if (!body.success) return c.json({ message: 'Describe your business in 1 to 2,000 characters.' }, 400)
 
   const userId = c.get('userId')
-  const design = await transaction((db) => takeDesign(db, userId))
-  if (!design) return c.json({ message: noDesignsLeft }, 429)
+  const design = await transaction((db) => takeTurn(db, userId, 'design'))
+  if (!design) return c.json({ message: noneLeft('design') }, 429)
 
   try {
     // The id makes saving this design twice, such as with a double click, one CRM.
@@ -71,7 +68,7 @@ crm.post('/draft', async (c) => {
   } catch (error) {
     if (!(error instanceof AiError)) throw error
     if (error.reason === 'unclear') return c.json({ message: 'I could not design a CRM from that. Try adding who your customers are and what happens with them.' }, 422)
-    await giveDesignBack(design)
+    await giveTurnBack(design)
     return c.json({ message: 'The AI is busy right now. Please try again in a minute.' }, 503)
   }
 })
@@ -97,7 +94,7 @@ crm.post('/', async (c) => {
       return false
     }
     await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
-    await db.query('insert into blueprints (workspace_id, version, definition) values ($1, 1, $2)', [id, blueprint])
+    await db.query(`insert into blueprints (workspace_id, version, definition, user_id, lines) values ($1, 1, $2, $3, '["Made from your description."]')`, [id, blueprint, userId])
     await db.query(
       `insert into records (workspace_id, object_id, stage_id, data)
        select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
@@ -114,7 +111,8 @@ crm.get('/:crm', async (c) => {
   return c.json(
     await inWorkspace(c.get('userId'), id, 'viewer', async (db, role) => {
       const { rows } = await db.query<{ id: string; leads: number }>('select object_id as id, count(*)::int as leads from records where workspace_id = $1 group by 1', [id])
-      return { ...(await details(db, id)), role, counts: Object.fromEntries(rows.map(({ id, leads }) => [id, leads])) }
+      const about = await details(db, id)
+      return { ...about, role, counts: Object.fromEntries(rows.filter(({ id }) => about.blueprint.objects.some((o) => o.id === id)).map(({ id, leads }) => [id, leads])) }
     }),
   )
 })
@@ -130,7 +128,7 @@ crm.get('/:crm/records', async (c) => {
       `select ${columns} from records where workspace_id = $1 and object_id = $2 order by created_at desc, id limit 500`,
       [id, object.id],
     )
-    return rows
+    return rows.map((lead) => visibleLead(object, lead))
   })
   return c.json(rows)
 })
@@ -151,7 +149,7 @@ crm.post('/:crm/records', async (c) => {
       [id, object.id, body.stageId, checked.data],
     )
     return c.json(rows[0]!, 201)
-  })
+  }, 'share')
 })
 
 const Change = z.object({ stageId: z.string().nullable().optional(), data: z.unknown().optional() })
@@ -173,13 +171,13 @@ crm.patch('/:crm/records/:record', async (c) => {
 
     // Merging in the database keeps other people's changes to other fields.
     const { rows } = await db.query<CrmRecord>(
-      `update records set data = jsonb_strip_nulls(data || $3::jsonb), stage_id = coalesce($4, stage_id), updated_at = now()
+      `update records set data = jsonb_strip_nulls(data || $3::jsonb), stage_id = coalesce($4, stage_id), stage_before = null, updated_at = now()
        where id = $1 and workspace_id = $2 returning ${columns}`,
       [record, id, checked.data, body.stageId ?? null],
     )
     if (!rows[0]) throw gone
-    return c.json(rows[0])
-  })
+    return c.json(visibleLead(object, rows[0]))
+  }, 'share')
 })
 
 crm.delete('/:crm/records/:record', async (c) => {

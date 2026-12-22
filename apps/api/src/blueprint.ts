@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
-const fieldTypes = ['text', 'number', 'money', 'date', 'choice', 'phone', 'email', 'checkbox', 'person'] as const
+export const fieldTypes = ['text', 'number', 'money', 'date', 'choice', 'phone', 'email', 'checkbox', 'person'] as const
 
 export type FieldType = (typeof fieldTypes)[number]
-export type Field = { id: string; name: string; type: FieldType; options: string[] }
-export type CrmObject = { id: string; name: string; plural: string; fields: Field[]; stages: { id: string; name: string }[] }
+// Removing a field or a kind of lead only hides it. The records keep what was in it.
+export type Field = { id: string; name: string; type: FieldType; options: string[]; hidden?: true }
+export type CrmObject = { id: string; name: string; plural: string; fields: Field[]; stages: { id: string; name: string }[]; hidden?: true }
 export type Blueprint = { objects: CrmObject[] }
 export type Value = string | number | boolean
 export type Data = Record<string, Value> // keyed by field id
@@ -12,10 +13,20 @@ export type CrmRecord = { id: string; stageId: string | null; data: Data }
 export type Role = 'owner' | 'member' | 'viewer'
 export type Teammate = { id: string; name: string }
 
+export const shown = <T extends { hidden?: true }>(all: T[]) => all.filter((one) => !one.hidden)
+// What people work with. Everything outside change.ts and changes.ts gets a blueprint that went through this.
+export const visible = ({ objects }: Blueprint): Blueprint => ({ objects: shown(objects).map((o) => ({ ...o, fields: shown(o.fields) })) })
+
+// A lead without what is in removed fields. The object comes from a visible blueprint.
+export const visibleLead = ({ fields }: CrmObject, lead: CrmRecord): CrmRecord => ({
+  ...lead,
+  data: Object.fromEntries(Object.entries(lead.data).filter(([id]) => fields.some((f) => f.id === id))),
+})
+
 // Postgres can't store these characters inside JSON.
 const storable = (text: string) => text.isWellFormed() && !text.includes('\0')
-const name = z.string().trim().min(1).max(60).refine(storable, 'Has characters that cannot be saved')
-const different = (names: string[]) => new Set(names.map((n) => n.toLowerCase())).size === names.length
+export const name = z.string().trim().min(1).max(60).refine(storable, 'Has characters that cannot be saved')
+export const different = (names: string[]) => new Set(names.map((n) => n.toLowerCase())).size === names.length
 
 // What the AI returns. It has names only; permanent ids are added by toBlueprint.
 export const Draft = z.strictObject({
@@ -56,11 +67,14 @@ export const Draft = z.strictObject({
 })
 export type Draft = z.infer<typeof Draft>
 
-// Gemini refuses formats with size limits, so limits are only checked by us, after the answer.
-const { $schema: _, ...schema } = z.toJSONSchema(Draft)
-export const draftFormat: object = JSON.parse(
-  JSON.stringify(schema, (key, value) => (['minItems', 'maxItems', 'minLength', 'maxLength'].includes(key) ? undefined : value)),
-)
+// What the AI is told. Gemini refuses formats with size limits and patterns, so those are only checked by us, after the answer.
+// For "one of these" the AIs know the word anyOf, and Zod sometimes writes oneOf.
+export function formatOf(check: z.ZodType): object {
+  const { $schema: _, ...schema } = z.toJSONSchema(check)
+  const text = JSON.stringify(schema, (key, value) => (['minItems', 'maxItems', 'minLength', 'maxLength', 'pattern'].includes(key) ? undefined : value))
+  return JSON.parse(text.replaceAll('"oneOf":', '"anyOf":'))
+}
+export const draftFormat = formatOf(Draft)
 
 type NewRecord = { objectId: string; stageId: string | null; data: Data }
 

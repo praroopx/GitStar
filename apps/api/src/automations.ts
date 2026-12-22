@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
+import type { PoolClient } from 'pg'
 import { z } from 'zod'
-import type { Blueprint, Teammate } from './blueprint.ts'
+import type { Teammate } from './blueprint.ts'
 import { type Action, problemOf, Rule, type Run, type SavedRule } from './rule.ts'
-import { inWorkspace, isId, Refused, type SignedIn } from './workspace.ts'
+import { inWorkspace, isId, newestBlueprint, Refused, type SignedIn } from './workspace.ts'
 
 const RULES = 20
 
@@ -12,15 +13,17 @@ const withoutKey = (action: Action): Action => (action.type === 'call' ? { ...ac
 // Sign-in is already checked by the routes in crm.ts, which share the same address.
 export const automations = new Hono<SignedIn>()
 
-const about = `select b.definition as blueprint,
-    (select coalesce(json_agg(json_build_object('id', u.id, 'name', u.name)), '[]') from members m join "user" u on u.id = m.user_id where m.workspace_id = $1) as people
-  from blueprints b where b.workspace_id = $1 order by b.version desc limit 1`
+async function about(db: PoolClient, id: string) {
+  const { blueprint } = await newestBlueprint(db, id)
+  const people = await db.query<Teammate>('select u.id, u.name from members m join "user" u on u.id = m.user_id where m.workspace_id = $1', [id])
+  return { blueprint, people: people.rows }
+}
 
 automations.get('/:crm/automations', async (c) => {
   const id = c.req.param('crm')
   return c.json(
     await inWorkspace(c.get('userId'), id, 'viewer', async (db, role) => {
-      const { blueprint, people } = (await db.query<{ blueprint: Blueprint; people: Teammate[] }>(about, [id])).rows[0]!
+      const { blueprint, people } = await about(db, id)
       const rules = await db.query<SavedRule>(
         'select id, object_id as "objectId", trigger, action, enabled from automations where workspace_id = $1 order by created_at desc, id',
         [id],
@@ -46,7 +49,7 @@ automations.post('/:crm/automations', async (c) => {
   const id = c.req.param('crm')
   const body = Rule.safeParse(await c.req.json().catch(() => null))
   return inWorkspace(c.get('userId'), id, 'owner', async (db) => {
-    const { blueprint, people } = (await db.query<{ blueprint: Blueprint; people: Teammate[] }>(about, [id])).rows[0]!
+    const { blueprint, people } = await about(db, id)
     const problem = body.success ? problemOf(body.data, blueprint, people) : body.error.issues[0]?.path.includes('days') ? 'Enter a whole number of days, from 1 to 365.' : 'Please fill in the whole rule.'
     if (problem || !body.success) return c.json({ message: problem }, 400)
     const { objectId, trigger, action } = body.data

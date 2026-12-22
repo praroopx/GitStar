@@ -1,9 +1,9 @@
-import type { Blueprint, CrmObject, CrmRecord, Data } from './blueprint.ts'
+import type { CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
 import { env, pool } from './db.ts'
 import { type Mail, sendMail } from './mail.ts'
 import { type Action, problemOf, type Rule } from './rule.ts'
-import { insideCrm } from './workspace.ts'
+import { insideCrm, newestBlueprint } from './workspace.ts'
 
 const TRIES = 5 // after 1, 5, 25 and 125 minutes
 const AT_ONCE = 50
@@ -44,7 +44,8 @@ export async function sweep(): Promise<void> {
      from automations a join records r on r.workspace_id = a.workspace_id and r.object_id = a.object_id
      where a.enabled and a.trigger->>'type' = 'quiet'
        and not exists (select 1 from automation_runs u where u.automation_id = a.id and u.record_id = r.id and u.key = ${silence})
-       and (a.trigger->>'stageId' is null or r.stage_id::text = a.trigger->>'stageId')
+       -- Not when a change of the CRM put it in that stage: approving one would email about all of those leads at once.
+       and (a.trigger->>'stageId' is null or (r.stage_id::text = a.trigger->>'stageId' and r.stage_before is null))
        and greatest(r.updated_at, a.since) < now() - (a.trigger->>'days')::int * interval '1 day'
      on conflict do nothing`,
   )
@@ -78,22 +79,22 @@ export async function perform(world: World = { email: sendMail, call }): Promise
   )
   if (!todos.length) return 0
 
-  const { rows } = await pool.query<{ crm: string; crmName: string; objectId: string; trigger: Rule['trigger']; action: Action; enabled: boolean; blueprint: Blueprint }>(
-    `select a.workspace_id as crm, w.name as "crmName", a.object_id as "objectId", a.trigger, a.action, a.enabled, b.definition as blueprint
-     from automations a join workspaces w on w.id = a.workspace_id join blueprints b on b.workspace_id = a.workspace_id
-     where a.id = $1 order by b.version desc limit 1`,
+  const { rows } = await pool.query<{ crm: string; crmName: string; objectId: string; trigger: Rule['trigger']; action: Action; enabled: boolean }>(
+    `select a.workspace_id as crm, w.name as "crmName", a.object_id as "objectId", a.trigger, a.action, a.enabled
+     from automations a join workspaces w on w.id = a.workspace_id where a.id = $1`,
     [todos[0]!.rule],
   )
   // Deleted a moment ago, and its runs with it.
   if (!rows[0]) return todos.length
-  const { crm, crmName, enabled, blueprint, ...rule } = rows[0]
+  const { crm, crmName, enabled, ...rule } = rows[0]
   if (!enabled) {
     await finish(todos, skipped('The rule was switched off'))
     return todos.length
   }
 
   // `still`: is it still silent, or still in that stage? After a wait, the reason for a run can be gone.
-  const { leads, people } = await insideCrm(crm, async (db) => ({
+  const { leads, people, blueprint } = await insideCrm(crm, async (db) => ({
+    blueprint: (await newestBlueprint(db, crm)).blueprint,
     leads: (
       await db.query<CrmRecord & { todo: string; still: boolean }>(
         `select u.id as todo, r.id, r.stage_id as "stageId", r.data,

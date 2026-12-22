@@ -8,7 +8,7 @@ import { auth } from './auth.ts'
 import { type Blueprint, checkData, type CrmObject, type Field } from './blueprint.ts'
 import { pool } from './db.ts'
 import type { Site, SiteForm } from './site.ts'
-import { asVisitor, inWorkspace, Refused, type SignedIn } from './workspace.ts'
+import { asVisitor, inWorkspace, newestBlueprint, Refused, type SignedIn } from './workspace.ts'
 
 const FORMS_PER_DAY = 200
 const FORMS_PER_VISITOR = 10
@@ -17,8 +17,15 @@ const VISITOR_WINDOW = 10 * 60_000
 type Found = { crm: string; slug: string; published: boolean; site: Site; blueprint: Blueprint }
 type FormField = Field & { required: boolean }
 
-const select = `select s.workspace_id as crm, s.slug, s.published, s.definition as site, b.definition as blueprint
-  from sites s join blueprints b on b.workspace_id = s.workspace_id`
+// Without the forms for a list that was removed.
+async function findSite(db: Pick<PoolClient, 'query'>, where: string, value: string): Promise<Found | undefined> {
+  const { rows } = await db.query<Omit<Found, 'blueprint'>>(`select workspace_id as crm, slug, published, definition as site from sites where ${where}`, [value])
+  if (!rows[0]) return undefined
+  const { site, ...found } = rows[0]
+  const { blueprint } = await newestBlueprint(db, found.crm)
+  const sections = site.sections.filter(({ form }) => !form || blueprint.objects.some((o) => o.id === form.objectId))
+  return { ...found, site: { ...site, sections }, blueprint }
+}
 
 // The random end keeps two websites with one title apart, and nobody can find websites by trying names.
 function slugFor(title: string) {
@@ -54,10 +61,10 @@ const noSite = () => new Refused(404, 'This CRM has no website.')
 
 ownSite.get('/:crm/site', async (c) => {
   const id = c.req.param('crm')
-  const { rows } = await inWorkspace(c.get('userId'), id, 'viewer', (db) => db.query<Found>(`${select} where s.workspace_id = $1 order by b.version desc limit 1`, [id]))
-  if (!rows[0]) throw noSite()
-  const { site, slug, published } = rows[0]
-  return c.json({ site, slug, published, forms: formsOf(rows[0]) })
+  const found = await inWorkspace(c.get('userId'), id, 'viewer', (db) => findSite(db, 'workspace_id = $1', id))
+  if (!found) throw noSite()
+  const { site, slug, published } = found
+  return c.json({ site, slug, published, forms: formsOf(found) })
 })
 
 ownSite.patch('/:crm/site', async (c) => {
@@ -79,8 +86,7 @@ const notFound = () => new Refused(404, 'This website was not found.')
 async function findPublished(slug: string): Promise<Found> {
   // Postgres refuses some characters, and a slug has none of them.
   if (!/^[a-z0-9-]+$/.test(slug)) throw notFound()
-  const { rows } = await pool.query<Found>(`${select} where s.slug = $1 and s.published order by b.version desc limit 1`, [slug])
-  return rows[0] ?? Promise.reject(notFound())
+  return (await findSite(pool, 'slug = $1 and published', slug)) ?? Promise.reject(notFound())
 }
 
 publicSite.get('/:slug', async (c) => {
@@ -102,10 +108,12 @@ publicSite.post('/:slug/forms/:form', tooBig, async (c) => {
 
   const object = objectOf(form, blueprint)
   const fields = fieldsOf(form, blueprint)
-  const checked = checkData({ ...object, fields }, body?.values, [])
+  const values = body?.values as Record<string, unknown> | undefined
+  // Someone had the page open while an owner removed a field. Their lead counts, without that answer.
+  if (values) for (const id of form.fieldIds) if (!fields.some((f) => f.id === id)) delete values[id]
+  const checked = checkData({ ...object, fields }, values, [])
   const errors = 'errors' in checked ? checked.errors : {}
   const contacts = fields.filter(isContact)
-  const values = body?.values as Record<string, unknown> | undefined
   if (contacts.length && contacts.every(({ id }) => isEmpty(values?.[id]))) {
     const ways = contacts.map(({ type }) => (type === 'phone' ? 'a phone number' : 'an email address'))
     for (const { id } of contacts) errors[id] = `Enter ${[...new Set(ways)].join(' or ')}`
@@ -114,9 +122,12 @@ publicSite.post('/:slug/forms/:form', tooBig, async (c) => {
 
   if (!visitorMaySend(getIP(c.req.raw, auth.options) ?? 'unknown')) return c.json({ message: 'Too many forms were sent from here. Please try again in 10 minutes.' }, 429)
   if (!(await siteMayTake(crm))) return c.json({ message: 'This website has received too many forms today. Please try again tomorrow.' }, 429)
-  await asVisitor(crm, (db) =>
-    db.query('insert into records (workspace_id, object_id, stage_id, data) values ($1, $2, $3, $4)', [crm, object.id, object.stages[0]?.id ?? null, checked.data]),
-  )
+  await asVisitor(crm, async (db, { objects }) => {
+    // Looked up again, because the CRM may have been changed a moment ago.
+    const now = objects.find((o) => o.id === object.id)
+    if (!now) throw notFound()
+    await db.query('insert into records (workspace_id, object_id, stage_id, data) values ($1, $2, $3, $4)', [crm, now.id, now.stages[0]?.id ?? null, checked.data])
+  })
   return c.body(null, 201)
 })
 

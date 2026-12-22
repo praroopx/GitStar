@@ -40,12 +40,6 @@ export const DraftSite = z.strictObject({
 })
 export type DraftSite = z.infer<typeof DraftSite>
 
-// Size limits and patterns are checked by us, after the answer. See draftFormat in blueprint.ts.
-const { $schema: _, ...schema } = z.toJSONSchema(DraftSite)
-export const siteFormat: object = JSON.parse(
-  JSON.stringify(schema, (key, value) => (['minItems', 'maxItems', 'minLength', 'maxLength', 'pattern'].includes(key) ? undefined : value)),
-)
-
 export type SiteForm = { id: string; objectId: string; stageId: string | null; fieldIds: string[]; button: string }
 export type SiteSection = {
   kind: (typeof sectionKinds)[number]
