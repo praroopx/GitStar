@@ -1,20 +1,21 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { AuthForm } from './auth-form'
 import css from './auth.module.css'
-import { comeBack } from './come-back'
+import { comeBack, withNext } from './come-back'
 import { DemoButton } from './demo-button'
 import { Gate, Shop } from './frame'
+import { get } from './server'
 
-type Props = { action: 'sign-in' | 'sign-up'; next: unknown; signedUp?: boolean }
+type Props = { action: 'sign-in' | 'sign-up'; next: unknown; said?: string }
 
 const copy = {
   'sign-in': { title: 'Sign in', ask: 'New here?', other: 'Create an account', otherPath: '/sign-up' },
   'sign-up': { title: 'Create your account', ask: 'Already have an account?', other: 'Sign in', otherPath: '/sign-in' },
 } as const
 
-export function AuthPage({ action, next, signedUp }: Props) {
+export function AuthPage({ action, next, said }: Props) {
   const back = comeBack(next)
-  const query = back ? `next=${encodeURIComponent(back.path)}` : ''
   const { title, ask, other, otherPath } = copy[action]
   const why =
     back?.about !== undefined
@@ -23,29 +24,44 @@ export function AuthPage({ action, next, signedUp }: Props) {
         ? `${title} to ${back.path.startsWith('/build/') ? 'see your build' : 'open your invite'}`
         : title
   return (
-    <Shop title={why}>
-      <div className={css.front}>
-        <div className={css.door}>
-          {/* Says the same for a taken email, so it doesn't reveal who has an account. */}
-          {signedUp && <p role="status">If that email was new, your account is ready. Sign in to continue.</p>}
-          {back?.about && (
-            <figure className={css.wrote}>
-              <figcaption>You wrote</figcaption>
-              <blockquote>“{back.about}”</blockquote>
-            </figure>
-          )}
-          <AuthForm action={action} next={action === 'sign-in' ? (back?.path ?? '/') : `/sign-in?new&${query}`} />
-          <div className={css.other}>
-            <p>
-              {ask} <Link href={query ? `${otherPath}?${query}` : otherPath}>{other}</Link>
-            </p>
-            {/* Not for someone on the way to an invite or their own text. */}
-            {!back && <DemoButton className={css.demo}>Look around a demo first</DemoButton>}
-          </div>
-        </div>
-        <Window />
+    <Door title={why}>
+      {said && <p role="status">{said}</p>}
+      {back?.about && (
+        <figure className={css.wrote}>
+          <figcaption>You wrote</figcaption>
+          <blockquote>“{back.about}”</blockquote>
+        </figure>
+      )}
+      <AuthForm action={action} next={back?.path} />
+      <div className={css.other}>
+        <p>
+          {ask} <Link href={withNext(otherPath, back?.path)}>{other}</Link>
+        </p>
+        {/* Not for someone on the way to an invite or their own text. */}
+        {!back && <DemoButton className={css.demo}>Look around a demo first</DemoButton>}
       </div>
-    </Shop>
+    </Door>
+  )
+}
+
+// A page about getting in: the sign says what, the door has the form, and the shop waits beside it.
+export const Door = ({ title, children }: { title: string; children: ReactNode }) => (
+  <Shop title={title}>
+    <div className={css.front}>
+      <div className={css.door}>{children}</div>
+      <Window />
+    </div>
+  </Shop>
+)
+
+// While no mail service is set up, emails reach nobody, so it says where they are.
+export async function TestInbox() {
+  const { testInbox } = (await get<{ testInbox: string | null }>('test-inbox')) ?? {}
+  if (!testInbox) return null
+  return (
+    <p className={css.note}>
+      No mail service is set up yet, so emails reach nobody. You can read them in the <a href={testInbox}>test inbox</a>.
+    </p>
   )
 }
 

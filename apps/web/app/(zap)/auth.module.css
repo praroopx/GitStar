@@ -97,12 +97,45 @@
   margin-top: 0.4rem;
 }
 
+.door .lead {
+  font-size: var(--t-18);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.door .lead strong {
+  overflow-wrap: anywhere;
+}
+
+/* Always there, so a screen reader says what appears in it. Empty, it takes no room. */
+.door .sent:empty {
+  position: absolute;
+}
+
+.door .sent:not(:empty) {
+  padding: 0.7rem 1rem;
+  border-radius: var(--r);
+  background: var(--whole);
+}
+
+.door .note {
+  color: var(--soft);
+  font-size: var(--t-14);
+}
+
+.door .forgot {
+  justify-self: start;
+  margin-block: -0.7rem;
+  padding-block: 0.6rem;
+  font-weight: 600;
+}
+
 .door .form > button {
   min-height: 52px;
   font-size: var(--t-18);
 }
 
-.door .form > button[aria-disabled='true'] {
+.door .form > button[aria-disabled='true']:not(.quiet) {
   cursor: default;
   background: var(--press);
 }
@@ -118,7 +151,8 @@
   font-weight: 600;
 }
 
-.other .demo {
+.other .demo,
+.door .form > .quiet {
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -131,6 +165,8 @@
 }
 
 .other .demo:hover,
+.door .form > .quiet:hover,
+.door .forgot:hover,
 .other a:hover,
 .door .field button:hover {
   text-decoration-thickness: 2px;
