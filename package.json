@@ -8,6 +8,6 @@
     "migrate": "bun run --filter api migrate",
     "check:keys": "bun run --filter api check:keys",
     "typecheck": "bun run --filter './apps/*' typecheck",
-    "test": "bun run --filter api test"
+    "test": "bun run --filter './apps/*' test"
   }
 }

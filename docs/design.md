@@ -112,8 +112,7 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 
 | Table | Holds |
 |---|---|
-| `accounts` | An agency or a single business: name, logo |
-| `workspaces` | One CRM. Belongs to an account from step 7 |
+| `workspaces` | One CRM: its name, and its logo. An agency simply has one for each client, so there is no table for agencies yet |
 | `user`, `members` | Who can open which workspace, as owner, member or viewer |
 | `invites` | Links that let one person join, for 7 days |
 | `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
@@ -122,7 +121,7 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
 | `events` | Every change: who, when, what kind, which record, and from which stage to which. Feeds Kafka. The old and new values are added when something reads them |
 | `automations`, `automation_runs` | A rule: one "when", one "then". And each time it did something for a lead, with how it went |
-| `templates` | A saved blueprint, without any customer records |
+| `templates` | A saved blueprint and website of one person, without any customer records |
 
 All customers' records share one table, with an index on `data`. Two people editing different fields of one record both keep their change. On the same field, the last one wins.
 
@@ -148,7 +147,7 @@ Evenings are rough guesses at about 2 hours each.
 | 4 (built) | A long description becomes a website and a CRM. The agent checks and fixes itself, and website forms bring in leads | none | 8 |
 | 5 (done) | Two browsers on two servers see the same card move | WebSocket servers, Redis, Kafka | 6 |
 | 6 (done) | The automations | automation worker | 6 |
-| 7 | Change by typing, undo, templates, own name and logo | none | 5 |
+| 7 (built) | Change by typing, undo, templates, own name and logo, a demo without an account, and a new first page | none | 5 |
 | 8 | Running on AWS with a public link | none | 5 |
 
 About 46 evenings, or 9 weeks at 5 evenings a week.
@@ -180,7 +179,7 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 - **Backup: Gemini, `gemini-3.8-flash`.** Good designs, but 43 to 78 seconds each, and some took longer than 90.
 - **Groq's free limit is small.** After 4 CRMs in about 11 seconds it asked for a 15 second wait.
 - **What they do with the text:** Groq says it does not train on it. Google may use text sent on the free plan to improve its products, people may read it, and it says not to send personal information there. The paid plan is different. Sources: [Groq](https://console.groq.com/docs/legal/services-agreement), [Google](https://aistudio.google.com/docs/terms).
-- So only the business description is ever sent. Records people add are never sent to an AI.
+- So only the business description, and what an owner types to change the CRM, are ever sent. Records people add are never sent to an AI.
 
 ## Not checked yet
 

@@ -20,3 +20,5 @@ jobs:
       - run: docker compose up -d --wait
       - run: bun run typecheck
       - run: bun run test
+      - run: cp apps/web/.env.example apps/web/.env
+      - run: bun run --filter web build

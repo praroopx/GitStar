@@ -2,9 +2,53 @@
 
 > Type how your business runs. Get a website that brings in leads, and a CRM that keeps them.
 
-**Status:** step 6 of 8 is built. An agent makes the website and the CRM from one long description, checks them against your words and fixes its own mistakes. Publish the website, and its forms fill your board. Everyone who has the board open sees each change at once, and rules such as "nobody called for 3 days, email Asha" work by themselves. See the [design](docs/design.md).
+![The first page: what the owner wrote, the website it made, and the CRM it made](docs/screenshots/step-7/01-first-page.png)
 
-![The agent finds and fixes a mistake while it builds](docs/screenshots/frost/08-building.png)
+A small business owner explains how the business runs, in their own words. An agent makes a website and a CRM from that, checks both against what the owner wrote, and fixes its own mistakes. Leads from the website land on a live board, and simple rules make sure that somebody calls back.
+
+**Status:** 7 of 8 steps are built. What is left is running it on a server with a public link.
+
+## Try it in one minute
+
+[Start it](#run-it), open http://localhost:3000 and press **Look around a demo first**. You get a coaching class with leads, rules and a website, without an account. It needs no AI key, and it is deleted after a day.
+
+Then try these:
+
+1. Drag a lead to another stage, with the same board open in a second window.
+2. Open **Setup** in the menu with the CRM's name, and type "add a field for school name" (this one needs an AI key). You see before and after, and nothing changes until you approve.
+3. Open **Automations** and read what the rules did.
+4. Open **Website**, publish it, and send its form. The lead lands on the board.
+5. Open http://localhost:3000/design for the design system.
+
+![The demo: a board with leads, three rules at work, and no account](docs/screenshots/step-7/03-demo.png)
+
+![A typed change, before and after, waiting for approval](docs/screenshots/step-7/02-change-by-typing.png)
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  owner([Owner and team]) <--> web[Web app<br/>Next.js]
+  visitor([Visitor]) --> web
+  web --> api[API<br/>Hono]
+  api --> ai[AI models]
+  api --> pg[(Postgres)]
+  pg -- "events, saved with each change" --> worker[Worker]
+  worker --> kafka[[Kafka]]
+  kafka --> rules[Automations] --> pg
+  kafka --> redis[[Redis]] --> live[WebSocket servers] --> web
+```
+
+## The hard parts
+
+| Problem | What we did |
+|---|---|
+| **An AI that writes code can break or leak anything** | It never writes code. It returns a small JSON blueprint, or a list of allowed changes. Code checks it, a person approves it, and one app draws every CRM from it. |
+| **One business must never see another's data** | Postgres row-level security under every query, not only checks in the code. Tests try to get across. |
+| **A typed change must never lose data** | Each change is a new version. Removing a field or a stage hides it, and going back brings its answers and leads back. A lead that someone moved meanwhile stays where they put it. |
+| **A lead must not be missed when something is down** | A trigger saves the event in the same transaction as the lead. Kafka, Redis or a browser can be away and catch up later. |
+| **Automations must not run twice, or let one customer hold up the rest** | Each run has a unique key. CRMs take turns, and a slow address holds up one worker of four. |
+| **Rules can call any web address** | `call.ts` resolves the name itself and refuses every address inside our own network. It then connects to exactly the address it checked, and follows no redirect. |
 
 ## Run it
 
@@ -44,7 +88,7 @@ bun run typecheck
 bun run test
 ```
 
-Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings. The tests need Postgres, Kafka and Redis running, as `docker compose up -d --wait` starts them. They use their own temporary database and Kafka topic, so your data is safe.
+Use `bun run test`, not `bun test`: the short form skips the `apps/api` settings. The tests need Postgres, Kafka and Redis running, as `docker compose up -d --wait` starts them. They use their own temporary database and Kafka topic, so your data is safe. CI runs both, and a production build.
 
 ## What's inside
 
@@ -81,6 +125,19 @@ An owner fills in a sentence: when a new lead comes in, moves to a stage, or is 
 
 The plan, with the reasons, is in [docs/plans](docs/plans/2026-12-20-step-6-automations.md).
 
+## How a typed change works
+
+| File in `apps/api/src` | What it does |
+|---|---|
+| `change.ts` | The eleven allowed changes, and what each does to a blueprint |
+| `changes.ts` | Asks the AI for a list of changes, shows them, saves an approved list as a new version, and goes back to an older one |
+
+Going back also makes a new version, so that can be undone too.
+
+## Templates and the demo
+
+`templates.ts` holds the ready ones, written by hand. An owner can also keep a CRM as a template, without its leads. A demo is a template opened by a guest: an account that nobody can sign in to, deleted after a day with everything it made. Guests have small limits, and can't call other web addresses or join a real team.
+
 ## How a build works
 
 | File in `apps/api/src` | What it does |
@@ -106,7 +163,7 @@ Every request for a CRM goes through `inWorkspace` in `apps/api/src/workspace.ts
 
 - Put a load balancer or nginx in front that adds the visitor's real address to `x-forwarded-for`. Until then, all visitors share one sign-in limit (10 tries a minute), and anyone who fakes that header gets past it.
 - Use paid AI plans, or read the AI note in the [design](docs/design.md). On Google's free plan, people may read what your users type.
-- That same proxy matters for the website forms. Until it adds the address, all visitors share one limit of 10 forms in 10 minutes.
+- That same proxy matters for the website forms. Until it adds the address, all visitors share one limit of 10 forms in 10 minutes, and one of 5 demos an hour.
 - Give Kafka and Redis a password and keep them off the internet. In `docker-compose.yml` only this machine can reach them.
 - Verify emails. Until then, someone can sign up with an email they don't own, and automations would email that person.
 - Set `SMTP_URL` and `MAIL_FROM`, and leave Mailpit out.

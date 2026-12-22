@@ -26,15 +26,15 @@ Leads arrive on WhatsApp, by phone and by word of mouth. The common loss is a le
 
 ## Capabilities and Constraints
 
-- Works today: sign in, describe a business and get a CRM, board and table, add, edit, drag and delete records, teammates by invite link with three roles, several CRMs per person.
-- Being built: the long description, the agent that checks itself, the public website with forms.
-- Not there: sending messages or email, payments, photos, calls, editing the CRM after it is made, mobile app.
+- Works today: describe a business and get a website and a CRM that the agent checked itself, or start from a ready template. Board, table and calendar. Teammates by invite link with three roles. Live updates. Automations that give a lead to someone, email the team or call a web address. Changing the CRM by typing, with a preview, a history and a way back. Own name and logo. A demo without an account.
+- Not there: sending messages or email to leads, payments, photos, calls, editing the website by hand, mobile app. It is not on a public server yet.
 - A build takes from under a minute to a few minutes.
 - The website starts unpublished. Only the owner publishes it.
 
 ## Brand Commitments
 
 - The name is **Zapfront**, chosen by the owner on 2026-12-19. One word, capital Z. Keep it in one place in the code. "CRM maker" was the working name.
+- Outside (first page, sign in, design page): white, black text and one green, in Instrument Sans, with a shop shutter and awning. Inside: white and black frosted glass, in Anek. The design system is in `DESIGN.md` and at `/design`.
 - Simple English. Short sentences. No jargon: say "leads" and "stages", explain anything harder.
 
 ## Evidence on Hand

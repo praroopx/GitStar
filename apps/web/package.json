@@ -5,6 +5,7 @@
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
     "start": "bun --bun next start",
+    "test": "bun test",
     "typecheck": "bun --bun next typegen && tsc"
   },
   "dependencies": {
