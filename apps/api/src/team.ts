@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import type { Role } from './blueprint.ts'
+import { logoOf } from './brand.ts'
 import { pool, transaction } from './db.ts'
 import { inLockedTeam, inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
 
@@ -96,8 +97,8 @@ join.use(signedIn)
 const usedUp = () => new Refused(404, 'This invite link was already used, cancelled, or is older than 7 days. Ask for a new one.')
 
 join.get('/:token', async (c) => {
-  const { rows } = await pool.query<{ name: string; invitedBy: string; role: Role }>(
-    `select w.name, u.name as "invitedBy", i.role
+  const { rows } = await pool.query<{ name: string; logo: string | null; invitedBy: string; role: Role }>(
+    `select w.name, ${logoOf('w.id')}, u.name as "invitedBy", i.role
      from invites i join workspaces w on w.id = i.workspace_id join "user" u on u.id = i.created_by
      where i.token_hash = $1 and i.expires_at > now()`,
     [fingerprint(c.req.param('token'))],

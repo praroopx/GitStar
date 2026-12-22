@@ -1,11 +1,13 @@
 import { Hono } from 'hono'
 import { auth } from './auth.ts'
 import { automations } from './automations.ts'
+import { brand, logo } from './brand.ts'
 import { builds } from './builds.ts'
 import { changes } from './changes.ts'
 import { crm } from './crm.ts'
 import { pool } from './db.ts'
 import { ownSite, publicSite } from './sites.ts'
+import { start } from './start.ts'
 import { join, team } from './team.ts'
 import { Refused } from './workspace.ts'
 
@@ -29,9 +31,12 @@ app.route('/api/crm', team)
 app.route('/api/crm', ownSite)
 app.route('/api/crm', automations)
 app.route('/api/crm', changes)
+app.route('/api/crm', brand)
+app.route('/api', start)
 app.route('/api/join', join)
 app.route('/api/builds', builds)
 app.route('/api/site', publicSite)
+app.route('/api/logo', logo)
 
 app.onError((error, c) => {
   if (error instanceof Refused) return c.json({ message: error.message }, error.status)

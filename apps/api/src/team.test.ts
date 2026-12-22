@@ -8,10 +8,10 @@ test('an invite link says who, what and as what, then lets one person in', async
   const token = await invite(owner, 'member')
   const asha = await person()
   expect((await asha.call('GET', `crm/${owner.crm}`)).status).toBe(404)
-  expect(await asha.call('GET', `join/${token}`)).toEqual({ status: 200, body: { name: 'Coaching CRM', invitedBy: owner.personName, role: 'member' } })
+  expect(await asha.call('GET', `join/${token}`)).toEqual({ status: 200, body: { name: 'Coaching CRM', logo: null, invitedBy: owner.personName, role: 'member' } })
 
   expect(await asha.call('POST', `join/${token}`)).toEqual({ status: 200, body: { id: owner.crm } })
-  expect((await asha.call('GET', 'crm')).body).toEqual([{ id: owner.crm, name: 'Coaching CRM', role: 'member' }])
+  expect((await asha.call('GET', 'crm')).body).toEqual([{ id: owner.crm, name: 'Coaching CRM', logo: null, role: 'member' }])
   expect((await (await person()).call('POST', `join/${token}`)).status).toBe(404)
   expect((await asha.call('GET', `join/${token}`)).status).toBe(404)
 })

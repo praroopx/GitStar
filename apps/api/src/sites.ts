@@ -1,25 +1,23 @@
-import { getIP } from 'better-auth/api'
 import { randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
-import { auth } from './auth.ts'
 import { type Blueprint, checkData, type CrmObject, type Field } from './blueprint.ts'
+import { logoOf } from './brand.ts'
 import { pool } from './db.ts'
 import type { Site, SiteForm } from './site.ts'
+import { perAddress, tooBig } from './visitors.ts'
 import { asVisitor, inWorkspace, newestBlueprint, Refused, type SignedIn } from './workspace.ts'
 
 const FORMS_PER_DAY = 200
-const FORMS_PER_VISITOR = 10
-const VISITOR_WINDOW = 10 * 60_000
+const visitorMaySend = perAddress(10, 10 * 60_000)
 
-type Found = { crm: string; slug: string; published: boolean; site: Site; blueprint: Blueprint }
+type Found = { crm: string; slug: string; published: boolean; logo: string | null; site: Site; blueprint: Blueprint }
 type FormField = Field & { required: boolean }
 
 // Without the forms for a list that was removed.
-async function findSite(db: Pick<PoolClient, 'query'>, where: string, value: string): Promise<Found | undefined> {
-  const { rows } = await db.query<Omit<Found, 'blueprint'>>(`select workspace_id as crm, slug, published, definition as site from sites where ${where}`, [value])
+export async function findSite(db: Pick<PoolClient, 'query'>, where: string, value: string): Promise<Found | undefined> {
+  const { rows } = await db.query<Omit<Found, 'blueprint'>>(`select workspace_id as crm, slug, published, ${logoOf('sites.workspace_id')}, definition as site from sites where ${where}`, [value])
   if (!rows[0]) return undefined
   const { site, ...found } = rows[0]
   const { blueprint } = await newestBlueprint(db, found.crm)
@@ -63,8 +61,8 @@ ownSite.get('/:crm/site', async (c) => {
   const id = c.req.param('crm')
   const found = await inWorkspace(c.get('userId'), id, 'viewer', (db) => findSite(db, 'workspace_id = $1', id))
   if (!found) throw noSite()
-  const { site, slug, published } = found
-  return c.json({ site, slug, published, forms: formsOf(found) })
+  const { site, slug, published, logo } = found
+  return c.json({ site, slug, published, logo, forms: formsOf(found) })
 })
 
 ownSite.patch('/:crm/site', async (c) => {
@@ -93,10 +91,8 @@ publicSite.get('/:slug', async (c) => {
   const found = await findPublished(c.req.param('slug'))
   // Which record type and stage a form uses is nobody's business. The questions are in `forms`.
   const sections = found.site.sections.map((section) => ({ ...section, form: section.form && { id: section.form.id, button: section.form.button } }))
-  return c.json({ site: { ...found.site, sections }, forms: formsOf(found) })
+  return c.json({ site: { ...found.site, sections }, logo: found.logo, forms: formsOf(found) })
 })
-
-const tooBig = bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) })
 
 publicSite.post('/:slug/forms/:form', tooBig, async (c) => {
   const { crm, site, blueprint } = await findPublished(c.req.param('slug'))
@@ -120,7 +116,7 @@ publicSite.post('/:slug/forms/:form', tooBig, async (c) => {
   }
   if ('errors' in checked || Object.keys(errors).length) return c.json({ message: 'Please check the marked fields.', fields: errors }, 400)
 
-  if (!visitorMaySend(getIP(c.req.raw, auth.options) ?? 'unknown')) return c.json({ message: 'Too many forms were sent from here. Please try again in 10 minutes.' }, 429)
+  if (!visitorMaySend(c)) return c.json({ message: 'Too many forms were sent from here. Please try again in 10 minutes.' }, 429)
   if (!(await siteMayTake(crm))) return c.json({ message: 'This website has received too many forms today. Please try again tomorrow.' }, 429)
   await asVisitor(crm, async (db, { objects }) => {
     // Looked up again, because the CRM may have been changed a moment ago.
@@ -133,23 +129,6 @@ publicSite.post('/:slug/forms/:form', tooBig, async (c) => {
 
 // The same idea of empty as checkData. Values that are not text already have an error of their own.
 const isEmpty = (value: unknown) => value === undefined || value === null || (typeof value === 'string' && !value.replaceAll('\0', '').trim())
-
-// shortcut: counts live in this process's memory, move to shared storage when there are two API servers
-const sent = new Map<string, number[]>() // when each address sent its last forms, the quietest address first
-
-function visitorMaySend(address: string) {
-  const since = Date.now() - VISITOR_WINDOW
-  for (const [quietest, times] of sent) {
-    // Never more than 10,000, also when someone makes up addresses.
-    if (times.at(-1)! > since && sent.size < 10_000) break
-    sent.delete(quietest)
-  }
-  const times = (sent.get(address) ?? []).filter((time) => time > since)
-  if (times.length >= FORMS_PER_VISITOR) return false
-  sent.delete(address)
-  sent.set(address, [...times, Date.now()])
-  return true
-}
 
 // Counted in one step in the database, so it holds for forms sent at the same moment and after a restart.
 async function siteMayTake(crm: string) {

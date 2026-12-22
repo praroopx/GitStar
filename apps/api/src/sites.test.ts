@@ -44,7 +44,7 @@ test('a saved website is only for the team until an owner publishes it', async (
   const owner = await ownerWithSite(coaching, false)
   const { crm, slug, forms: [form] } = owner
   const saved = (await owner.call('GET', `crm/${crm}/site`)).body
-  expect(saved).toEqual({ site: expect.objectContaining({ title: 'Bright Steps Coaching' }), slug, published: false, forms: expect.any(Object) })
+  expect(saved).toEqual({ site: expect.objectContaining({ title: 'Bright Steps Coaching' }), slug, published: false, logo: null, forms: expect.any(Object) })
   expect(slug).toMatch(/^bright-steps-coaching-[a-z0-9]{8,}$/)
 
   const hidden = await visit('GET', slug)
@@ -69,7 +69,7 @@ test('visitors see the page and the questions on its forms, and nothing else of 
   const [form] = owner.forms
   const { body, text } = await visit('GET', owner.slug)
 
-  expect(Object.keys(body).sort()).toEqual(['forms', 'site'])
+  expect(Object.keys(body).sort()).toEqual(['forms', 'logo', 'site'])
   expect(Object.keys(body.forms)).toEqual(owner.forms.map((f) => f.id))
   expect(body.forms[form.id].map((f: any) => [f.name, f.type, f.required])).toEqual([
     ['Lead Name', 'text', true], ['Parent Name', 'text', false], ['Phone', 'phone', true], ['Child Class', 'choice', false], ['Subject', 'choice', false], ['Demo Date', 'date', false],

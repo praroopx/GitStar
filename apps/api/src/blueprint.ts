@@ -76,7 +76,7 @@ export function formatOf(check: z.ZodType): object {
 }
 export const draftFormat = formatOf(Draft)
 
-type NewRecord = { objectId: string; stageId: string | null; data: Data }
+export type NewRecord = { objectId: string; stageId: string | null; data: Data }
 
 export function toBlueprint(draft: Draft): { name: string; blueprint: Blueprint; records: NewRecord[] } {
   const records: NewRecord[] = []

@@ -34,7 +34,7 @@ test('describe, save, list', async () => {
 
   const { id } = designed.body
   expect(await call('POST', 'crm', designed.body)).toEqual({ status: 201, body: { id } })
-  expect((await call('GET', 'crm')).body).toEqual([{ id, name: 'Coaching CRM', role: 'owner' }])
+  expect((await call('GET', 'crm')).body).toEqual([{ id, name: 'Coaching CRM', logo: null, role: 'owner' }])
   const { name, role, blueprint, counts } = (await call('GET', `crm/${id}`)).body
   expect(counts).toEqual({ [blueprint.objects[0].id]: 2 })
   expect([name, role]).toEqual(['Coaching CRM', 'owner'])

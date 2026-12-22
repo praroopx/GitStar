@@ -3,7 +3,8 @@ import { bodyLimit } from 'hono/body-limit'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { AiError, draftCrm } from './ai.ts'
-import { checkData, type CrmObject, type CrmRecord, Draft, type Teammate, toBlueprint, visibleLead } from './blueprint.ts'
+import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, type NewRecord, type Teammate, toBlueprint, visibleLead } from './blueprint.ts'
+import { logoOf } from './brand.ts'
 import { pool, transaction } from './db.ts'
 import { DraftSite, type Site, toSite } from './site.ts'
 import { saveSite } from './sites.ts'
@@ -36,10 +37,32 @@ export async function takeTurn(db: PoolClient, userId: string, kind: Turn): Prom
 export const giveTurnBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])
 
 async function details(db: PoolClient, id: string) {
-  const crm = await db.query<{ name: string }>('select name from workspaces where id = $1', [id])
+  const crm = await db.query<{ name: string; logo: string | null }>(`select name, ${logoOf('workspaces.id')} from workspaces where id = $1`, [id])
   const { version, blueprint } = await newestBlueprint(db, id)
   const people = await db.query<Teammate>('select u.id, u.name from members m join "user" u on u.id = m.user_id where m.workspace_id = $1 order by u.name', [id])
   return { ...crm.rows[0]!, version, blueprint, people: people.rows }
+}
+
+export type NewCrm = { name: string; blueprint: Blueprint; records: NewRecord[]; site?: Site }
+
+// Returns if it is new. With the same id again, such as after a double click, it stays one CRM.
+// `from` is the first line of its history.
+export async function createCrm(db: PoolClient, userId: string, { id, name, blueprint, records, site, from }: NewCrm & { id: string; from: string }): Promise<boolean> {
+  const { rowCount } = await db.query('insert into workspaces (id, name) values ($1, $2) on conflict (id) do nothing', [id, name])
+  if (!rowCount) {
+    const mine = await db.query('select 1 from members where workspace_id = $1 and user_id = $2', [id, userId])
+    if (!mine.rowCount) throw new Refused(409, 'This design cannot be saved. Please design it again.')
+    return false
+  }
+  await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
+  await db.query('insert into blueprints (workspace_id, version, definition, user_id, lines) values ($1, 1, $2, $3, $4)', [id, blueprint, userId, JSON.stringify([from])])
+  await db.query(
+    `insert into records (workspace_id, object_id, stage_id, data)
+     select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
+    [id, JSON.stringify(records)],
+  )
+  if (site) await saveSite(db, id, site)
+  return true
 }
 
 const hasStage = (object: CrmObject, stageId: unknown) =>
@@ -48,7 +71,7 @@ const hasStage = (object: CrmObject, stageId: unknown) =>
 // Newest first, so a CRM you just made or joined is the one that opens.
 crm.get('/', async (c) => {
   const { rows } = await pool.query(
-    'select w.id, w.name, m.role from members m join workspaces w on w.id = m.workspace_id where m.user_id = $1 order by m.created_at desc, w.id',
+    `select w.id, w.name, ${logoOf('w.id')}, m.role from members m join workspaces w on w.id = m.workspace_id where m.user_id = $1 order by m.created_at desc, w.id`,
     [c.get('userId')],
   )
   return c.json(rows)
@@ -86,23 +109,7 @@ crm.post('/', async (c) => {
   } catch (error) {
     return c.json({ message: `${(error as Error).message}, so this website cannot be saved. Please build it again.` }, 400)
   }
-  const isNew = await transaction(async (db) => {
-    const { rowCount } = await db.query('insert into workspaces (id, name) values ($1, $2) on conflict (id) do nothing', [id, name])
-    if (!rowCount) {
-      const mine = await db.query('select 1 from members where workspace_id = $1 and user_id = $2', [id, userId])
-      if (!mine.rowCount) throw new Refused(409, 'This design cannot be saved. Please design it again.')
-      return false
-    }
-    await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
-    await db.query(`insert into blueprints (workspace_id, version, definition, user_id, lines) values ($1, 1, $2, $3, '["Made from your description."]')`, [id, blueprint, userId])
-    await db.query(
-      `insert into records (workspace_id, object_id, stage_id, data)
-       select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
-      [id, JSON.stringify(records)],
-    )
-    if (site) await saveSite(db, id, site)
-    return true
-  })
+  const isNew = await transaction((db) => createCrm(db, userId, { id, name, blueprint, records, site, from: 'Made from your description.' }))
   return c.json({ id }, isNew ? 201 : 200)
 })
 
@@ -133,11 +140,11 @@ crm.get('/:crm/records', async (c) => {
   return c.json(rows)
 })
 
-const NewRecord = z.object({ objectId: z.string(), stageId: z.string().nullable(), data: z.unknown() })
+const Lead = z.object({ objectId: z.string(), stageId: z.string().nullable(), data: z.unknown() })
 
 crm.post('/:crm/records', async (c) => {
   const id = c.req.param('crm')
-  const body = NewRecord.safeParse(await c.req.json().catch(() => null)).data
+  const body = Lead.safeParse(await c.req.json().catch(() => null)).data
   return inWorkspace(c.get('userId'), id, 'member', async (db) => {
     const { blueprint, people } = await details(db, id)
     const object = blueprint.objects.find((o) => o.id === body?.objectId)
