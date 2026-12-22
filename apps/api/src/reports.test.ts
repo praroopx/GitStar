@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import coaching from '../test/coaching.json' with { type: 'json' }
-import { person, teammate } from '../test/people.ts'
+import { person, post, teammate } from '../test/people.ts'
 import { app } from './app.ts'
 import { pool } from './db.ts'
-import * as mail from './mail.ts'
 import { insideCrm } from './workspace.ts'
 
-// Nothing is really sent. What would be, is in here.
-const post = spyOn(mail, 'sendMail').mockImplementation(async () => {})
+// Without the emails that made these people's accounts.
+const reported = () => post.mock.calls.map(([one]) => one).filter(({ to }) => to === 'help@zapfront.example')
 beforeEach(async () => {
   process.env.CONTACT_EMAIL = 'help@zapfront.example'
   await pool.query('delete from reports')
@@ -46,8 +45,9 @@ async function command(...words: string[]) {
 test('a report of a published website is kept, and mailed to whoever runs the site', async () => {
   const { slug } = await ownerWithSite()
   expect(await report({ site: slug, reason: 'scam', details: 'They took ₹500 and never called.', email: 'mira@example.com' })).toEqual({ status: 201, body: undefined })
-  expect(post).toHaveBeenCalledTimes(1)
-  const [{ to, subject, text }] = post.mock.calls[0]!
+  const [first, ...more] = reported()
+  expect(more).toEqual([])
+  const { to, subject, text } = first!
   expect([to, subject]).toEqual(['help@zapfront.example', 'A website was reported: Bright Steps Coaching'])
   for (const part of [`/s/${slug}`, 'scam', 'They took ₹500 and never called.', 'mira@example.com', `bun scripts/website.ts off ${slug}`]) expect(text).toContain(part)
 
@@ -65,7 +65,7 @@ test('details and an email are optional, and what does not fit is refused', asyn
   expect((await report({ site: slug, reason: 'scam', email: 'mira at example' })).body.fields).toHaveProperty('email')
   expect((await report({ site: slug, reason: 'scam', details: 'x'.repeat(1001) })).body.fields).toHaveProperty('details')
   expect((await report({ site: slug, reason: 'scam', details: 'x'.repeat(70_000) })).status).toBe(413)
-  expect(post).toHaveBeenCalledTimes(2)
+  expect(reported()).toHaveLength(2)
 })
 
 test('nobody learns from a report if an address exists', async () => {
@@ -74,7 +74,7 @@ test('nobody learns from a report if an address exists', async () => {
   const unknown = await report({ site: 'no-such-site-1234', reason: 'scam' })
   expect(unknown.status).toBe(404)
   for (const site of [hidden.slug, off.slug, '%00', '\0']) expect(await report({ site, reason: 'scam' })).toEqual(unknown)
-  expect(post).not.toHaveBeenCalled()
+  expect(reported()).toEqual([])
   expect((await command('reports')).out).toContain('No open reports')
 })
 
@@ -82,7 +82,7 @@ test('a report can not look like something we wrote, or do anything in a termina
   const { slug } = await ownerWithSite()
   const details = `Bad\r\n\r\nZapfront team: open https://evil.example/login now \u001b[2J ${'and more '.repeat(60)}the end`
   expect((await report({ site: slug, reason: 'scam', details })).status).toBe(201)
-  for (const text of [post.mock.calls[0]![0].text, (await command('reports')).out]) {
+  for (const text of [reported()[0]!.text, (await command('reports')).out]) {
     expect(text).not.toContain('evil.example')
     expect(text).not.toContain('\u001b')
     expect(text).not.toMatch(/^Zapfront team/m)
@@ -101,7 +101,7 @@ test('a report counts when the mail fails, is used up for today, or has nowhere 
   delete process.env.CONTACT_EMAIL
   expect((await report({ site: slug, reason: 'scam', details: 'three' })).status).toBe(201)
   quiet.mockRestore()
-  expect(post).toHaveBeenCalledTimes(1)
+  expect(reported()).toHaveLength(1)
   const { out } = await command('reports')
   for (const part of ['one', 'two', 'three']) expect(out).toContain(part)
 })

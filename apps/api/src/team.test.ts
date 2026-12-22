@@ -103,7 +103,7 @@ test('when the emails of the whole site are used up, nothing is sent or counted,
   const refused = await send(3)
   expect(refused).toEqual({ status: 429, body: { message: expect.stringContaining('link') } })
   expect(refused.body.message).not.toContain('You can send')
-  expect(post).not.toHaveBeenCalled()
+  expect(invites()).toEqual([])
   expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites).toEqual([])
   // The refused ones left room for these, and for all 50 of this owner.
   expect((await send(2)).status).toBe(201)

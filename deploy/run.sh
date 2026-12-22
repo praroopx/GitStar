@@ -5,18 +5,24 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 
-secret() { sed -n "s/^$1=//p" .env 2>/dev/null | grep . || openssl rand -hex 24; }
+# Made on the first start, and kept from then on.
+secret() { sed -n "s/^$1=//p" .env 2>/dev/null | grep . || head -c 24 /dev/urandom | od -An -v -tx1 | tr -d ' \n'; }
 
 up() {
   git checkout -q --detach "$1" || return 1
-  # Made on the first start, and kept from then on.
-  local env="VERSION=$1
+  local postgres redis auth
+  postgres=$(secret POSTGRES_PASSWORD)
+  redis=$(secret REDIS_PASSWORD)
+  auth=$(secret BETTER_AUTH_SECRET)
+  if [ -z "$postgres" ] || [ -z "$redis" ] || [ -z "$auth" ]; then echo 'Could not make the secrets.'; return 1; fi
+  cat > .env <<END
+VERSION=$1
 SITE=$SITE
 CONTACT_EMAIL=$(sed -n 's/^CONTACT_EMAIL=//p' settings.env)
-POSTGRES_PASSWORD=$(secret POSTGRES_PASSWORD)
-REDIS_PASSWORD=$(secret REDIS_PASSWORD)
-BETTER_AUTH_SECRET=$(secret BETTER_AUTH_SECRET)"
-  echo "$env" > .env
+POSTGRES_PASSWORD=$postgres
+REDIS_PASSWORD=$redis
+BETTER_AUTH_SECRET=$auth
+END
   docker compose pull -q &&
     docker compose up -d --wait --wait-timeout 180 postgres &&
     docker compose run --rm -T api bun src/migrate.ts < /dev/null &&
