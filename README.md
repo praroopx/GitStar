@@ -149,6 +149,18 @@ Going back also makes a new version, so that can be undone too.
 
 What it can't fix, it shows to the owner. The AI never writes code or HTML: it picks from sections that the app draws.
 
+## When someone reports a website
+
+Every published website has a "Report this website" link at its foot. Reports are saved, and mailed to `CONTACT_EMAIL` when that is set. Whoever runs the site then works in `apps/api`:
+
+```bash
+bun scripts/website.ts reports        # what is waiting
+bun scripts/website.ts off <address>  # the website and its forms are gone for visitors
+bun scripts/website.ts on <address>   # it is back, or it may stay
+```
+
+The owner keeps the CRM and the leads, sees on the Website page that it was taken offline, and can't publish any website until it is back.
+
 ## Who can do what
 
 | Role | Can |

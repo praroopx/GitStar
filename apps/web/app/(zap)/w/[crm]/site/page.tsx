@@ -18,7 +18,7 @@ export default async function SitePage({ params }: PageProps<'/w/[crm]/site'>) {
     getPerson(),
     getCrms(),
     get<{ role: Role; blueprint: Blueprint }>(`crm/${encodeURIComponent(id)}`),
-    get<{ site: Site; slug: string; published: boolean; forms: Record<string, FormField[]> }>(`crm/${encodeURIComponent(id)}/site`),
+    get<{ site: Site; slug: string; published: boolean; offline: boolean; forms: Record<string, FormField[]> }>(`crm/${encodeURIComponent(id)}/site`),
     headers(),
   ])
   if (!crm) return <NoAccess />
@@ -41,6 +41,8 @@ export default async function SitePage({ params }: PageProps<'/w/[crm]/site'>) {
             title={website.site.title}
             owner={crm.role === 'owner'}
             published={website.published}
+            offline={website.offline}
+            contact={process.env.CONTACT_EMAIL}
             address={`${head.get('x-forwarded-proto') ?? 'https'}://${head.get('host')}/s/${website.slug}`}
             forms={forms}
             without={objects.filter((o) => !forms.some((f) => f.objectId === o.id)).map((o) => o.plural)}

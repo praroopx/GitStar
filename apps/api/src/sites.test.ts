@@ -44,7 +44,7 @@ test('a saved website is only for the team until an owner publishes it', async (
   const owner = await ownerWithSite(coaching, false)
   const { crm, slug, forms: [form] } = owner
   const saved = (await owner.call('GET', `crm/${crm}/site`)).body
-  expect(saved).toEqual({ site: expect.objectContaining({ title: 'Bright Steps Coaching' }), slug, published: false, logo: null, forms: expect.any(Object) })
+  expect(saved).toEqual({ site: expect.objectContaining({ title: 'Bright Steps Coaching' }), slug, published: false, offline: false, logo: null, forms: expect.any(Object) })
   expect(slug).toMatch(/^bright-steps-coaching-[a-z0-9]{8,}$/)
 
   const hidden = await visit('GET', slug)

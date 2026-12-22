@@ -1,0 +1,104 @@
+/* One white sheet to read. Every rule for a bare element is two names deep, so it wins from the reset in first-page.module.css. */
+.sheet {
+  padding: calc(var(--hang) + clamp(0.5rem, 2vw, 1.5rem)) clamp(1rem, 3vw, 2.75rem) clamp(2.5rem, 6vw, 5rem);
+  background: var(--sheet);
+}
+
+.sheet .part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem clamp(1.5rem, 5vw, 5rem);
+  padding-block: clamp(1.75rem, 3.5vw, 3rem);
+  scroll-margin-top: 1rem;
+}
+
+.sheet .part + .part {
+  border-top: 1px solid var(--line);
+}
+
+.sheet h2 {
+  font-size: clamp(1.625rem, 1.2rem + 1.3vw, 2.25rem);
+  line-height: 1.1;
+}
+
+.part > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  font-size: var(--t-18);
+  line-height: 1.5;
+}
+
+.part > div > p {
+  max-width: 62ch;
+}
+
+.part dl {
+  display: grid;
+  gap: 1rem;
+}
+
+.part dl > div {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.15rem 1.5rem;
+}
+
+.part dt {
+  font-weight: 600;
+}
+
+.part dd {
+  max-width: 56ch;
+}
+
+/* What goes out stands on green. What stays here is behind a line. */
+.ai {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ai > section {
+  padding: 1.25rem 1.35rem 1.5rem;
+  border-radius: var(--r);
+  background: var(--mint);
+}
+
+.ai > section + section {
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ai li {
+  padding-top: 0.6rem;
+  line-height: 1.4;
+}
+
+.sheet .contact {
+  justify-self: start;
+  max-width: 100%;
+  font-size: clamp(1.375rem, 1rem + 1.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.sheet .contact:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 860px) {
+  .sheet .part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .part dl > div,
+  .ai {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -180,6 +180,27 @@ test('ten designs a day, and a busy AI does not use one up', async () => {
   expect((await design()).status).toBe(200)
 })
 
+test('everyone together may ask 400 times a day, also at the same moment, and nobody is blamed', async () => {
+  await pool.query('delete from ai_requests')
+  const people = await Promise.all([person(), person(), person()])
+  await pool.query(`insert into ai_requests (guest, created_at) select true, now() - interval '25 hours' from generate_series(1, 9)`)
+  await pool.query(`insert into ai_requests (guest, kind) select g <= 30, case when g % 2 = 0 then 'design' else 'change' end from generate_series(1, 398) g`)
+  const design = ({ call }: (typeof people)[0]) => call('POST', 'crm/draft', { description: 'gym' })
+  const answers = await Promise.all([...people, ...people].map(design))
+  expect(answers.map((r) => r.status).sort()).toEqual([200, 200, 429, 429, 429, 429])
+  const { message } = answers.find((r) => r.status === 429)!.body
+  expect(message).toContain('everyone')
+  expect(message).not.toMatch(/you have used/i)
+
+  // A build and a typed change count too.
+  const owner = await personWithCrm()
+  const before = asked
+  expect(await owner.call('POST', 'builds', { description: 'I run a small gym in Pune' })).toEqual({ status: 429, body: { message } })
+  expect(await owner.call('POST', `crm/${owner.crm}/changes/draft`, { text: 'add a field' })).toEqual({ status: 429, body: { message } })
+  expect(asked).toBe(before)
+  await pool.query('delete from ai_requests')
+})
+
 test('descriptions must have 1 to 2,000 characters', async () => {
   const { call } = await person()
   for (const description of ['  ', 'x'.repeat(2001), 5, undefined]) expect((await call('POST', 'crm/draft', { description })).status).toBe(400)

@@ -95,6 +95,25 @@ test('invites by email have limits, and names cannot add anything to the email',
   expect((await send(some(1))).status).toBe(201)
 })
 
+test('when the emails of the whole site are used up, nothing is sent or counted, and a link still works', async () => {
+  const owner = await personWithCrm()
+  const send = (n: number) => owner.call('POST', `crm/${owner.crm}/invites`, { role: 'member', emails: Array.from({ length: n }, (_, i) => `friend${i}@example.com`) })
+  await pool.query('delete from mail_use')
+  await pool.query(`insert into mail_use (kind, sent) values ('invite', 298)`)
+  const refused = await send(3)
+  expect(refused).toEqual({ status: 429, body: { message: expect.stringContaining('link') } })
+  expect(refused.body.message).not.toContain('You can send')
+  expect(post).not.toHaveBeenCalled()
+  expect((await owner.call('GET', `crm/${owner.crm}/team`)).body.invites).toEqual([])
+  // The refused ones left room for these, and for all 50 of this owner.
+  expect((await send(2)).status).toBe(201)
+  expect((await send(1)).status).toBe(429)
+  await pool.query('delete from mail_use')
+  for (const n of [20, 20, 8]) expect((await send(n)).status).toBe(201)
+  expect((await send(1)).body.message).toContain('50 are sent')
+  await invite(owner, 'member')
+})
+
 test('an owner can invite another owner, and the link shows that before anyone signs in', async () => {
   const owner = await personWithCrm()
   const token = await invite(owner, 'owner')

@@ -319,6 +319,53 @@ test('over the daily limit, emails wait until tomorrow, also when the rule is ma
   expect(emails).toHaveLength(1)
 })
 
+test('when the emails of the whole site are used up, an email waits for the next day, and after some days it says that it failed', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await pool.query('delete from mail_use')
+  await pool.query(`insert into mail_use (kind, sent) values ('automation', 1000)`)
+  await newLead(owner)
+  await work()
+  const run = async () => (await see(owner)).runs[0]
+  expect(await run()).toMatchObject({ status: 'waiting', message: expect.stringContaining('used up for today') })
+  // Not every minute or hour: nothing is asked again before the count starts again.
+  const { rows } = await pool.query('select next_try > (current_date + 1)::timestamptz as tomorrow from automation_runs')
+  expect(rows).toEqual([{ tomorrow: true }])
+
+  await pool.query('update mail_use set sent = 999')
+  await again()
+  await perform(world)
+  expect(emails).toHaveLength(1)
+
+  await newLead(owner)
+  await work()
+  for (let i = 0; i < 4; i++) {
+    expect((await run()).status).toBe('waiting')
+    await again()
+    await perform(world)
+  }
+  expect(await run()).toMatchObject({ status: 'failed', message: expect.stringContaining('used up') })
+  expect(emails).toHaveLength(1)
+  // None of the refused ones was counted for this CRM.
+  expect((await pool.query('select emailed from workspaces where id = $1', [owner.crm])).rows).toEqual([{ emailed: 1 }])
+  await pool.query('delete from mail_use')
+})
+
+test('an email that could not be sent does not use up the limit of the whole site', async () => {
+  const owner = await personWithCrm()
+  await add(owner, created, { type: 'email', userId: owner.id })
+  await pool.query('delete from mail_use')
+  await pool.query(`insert into mail_use (kind, sent) values ('automation', 999)`)
+  await newLead(owner)
+  down = true
+  await work()
+  down = false
+  await again()
+  await perform(world)
+  expect(emails).toHaveLength(1)
+  await pool.query('delete from mail_use')
+})
+
 test('only owners see a whole web address, because it can hold a key', async () => {
   const owner = await personWithCrm()
   const member = await teammate(owner, 'member')
