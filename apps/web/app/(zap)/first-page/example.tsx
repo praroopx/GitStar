@@ -47,24 +47,38 @@ export function Example() {
   const bench = useRef<HTMLDivElement>(null)
   const [landed, setLanded] = useState<(Lead | undefined)[]>([])
   const [said, setSaid] = useState('')
-  const show = useRef<ReturnType<typeof setTimeout>[]>([])
+  const show = useRef<AbortController>(undefined)
 
-  // Once the shop is open, each form sends one lead by itself. Whoever touches the example takes over.
+  // Once the shop is open, each form you can see sends one lead by itself. Whoever touches the example takes over.
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    show.current = kinds.map((_, i) =>
-      setTimeout(() => {
-        const form = bench.current!.querySelector<HTMLFormElement>(`#form-${i}`)!
-        const { top, bottom } = form.getBoundingClientRect()
-        if (bottom < 0 || top > innerHeight) return
-        form.querySelector('button')!.animate({ transform: ['none', 'scale(0.93)', 'none'] }, 260)
-        land(form, i)
-      }, 3400 + i * 1300),
+    const mine = (show.current = new AbortController())
+    const forms = [...bench.current!.querySelectorAll('form')]
+    const watch = new IntersectionObserver(
+      (seen) => {
+        for (const { target, isIntersecting } of seen) {
+          if (!isIntersecting) continue
+          watch.unobserve(target)
+          const form = target as HTMLFormElement
+          const i = forms.indexOf(form)
+          const timer = setTimeout(
+            () => {
+              form.querySelector('button')!.animate({ transform: ['none', 'scale(0.93)', 'none'] }, 260)
+              land(form, i)
+            },
+            Math.max(400, 3400 - performance.now()) + i * 1300,
+          )
+          mine.signal.addEventListener('abort', () => clearTimeout(timer))
+        }
+      },
+      { threshold: 0.7 },
     )
-    return stop
+    forms.forEach((form) => watch.observe(form))
+    mine.signal.addEventListener('abort', () => watch.disconnect())
+    return () => mine.abort()
   }, [])
 
-  const stop = () => show.current.forEach(clearTimeout)
+  const stop = () => show.current?.abort()
 
   function send(event: SubmitEvent<HTMLFormElement>, i: number) {
     event.preventDefault()
