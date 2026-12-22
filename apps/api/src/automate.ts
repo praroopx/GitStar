@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg'
 import { isGuest } from './auth.ts'
 import type { CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
@@ -38,22 +39,34 @@ export async function match(event: string): Promise<void> {
 }
 
 // Which leads did nobody change for as long as a rule says? The key is when the silence began, so each silence counts once.
-export async function sweep(): Promise<void> {
-  await pool.query(
-    `insert into automation_runs (workspace_id, automation_id, record_id, key)
-     select a.workspace_id, a.id, r.id, ${silence}
-     from automations a join records r on r.workspace_id = a.workspace_id and r.object_id = a.object_id
+const silent = `from automations a join records r on r.workspace_id = a.workspace_id and r.object_id = a.object_id
      where a.enabled and a.trigger->>'type' = 'quiet'
        and not exists (select 1 from automation_runs u where u.automation_id = a.id and u.record_id = r.id and u.key = ${silence})
        -- Not when a change of the CRM put it in that stage: approving one would email about all of those leads at once.
        and (a.trigger->>'stageId' is null or (r.stage_id::text = a.trigger->>'stageId' and r.stage_before is null))
-       and greatest(r.updated_at, a.since) < now() - (a.trigger->>'days')::int * interval '1 day'
+       and greatest(r.updated_at, a.since) < now() - (a.trigger->>'days')::int * interval '1 day'`
+
+export async function sweep(): Promise<void> {
+  const { rows } = await pool.query<Rule & { id: string; crm: string }>(`select distinct a.id, a.workspace_id as crm, a.object_id as "objectId", a.trigger, a.action ${silent}`)
+  // A rule whose list or field was removed waits. Once that is back, the silence is still there to report.
+  const fitting: string[] = []
+  for (const { id, crm, ...rule } of rows) {
+    const { blueprint } = await newestBlueprint(pool, crm)
+    if (!problemOf(rule, blueprint, await peopleOf(pool, crm))) fitting.push(id)
+  }
+  if (!fitting.length) return
+  await pool.query(
+    `insert into automation_runs (workspace_id, automation_id, record_id, key)
+     select a.workspace_id, a.id, r.id, ${silence} ${silent} and a.id = any($1)
      on conflict do nothing`,
+    [fitting],
   )
 }
 
 type World = { email: (mail: Mail) => Promise<void>; call: (url: string, body: unknown) => Promise<void> }
 type Person = { id: string; name: string; email: string }
+const peopleOf = async (db: Pick<PoolClient, 'query'>, crm: string) =>
+  (await db.query<Person>('select u.id, u.name, u.email from members m join "user" u on u.id = m.user_id where m.workspace_id = $1', [crm])).rows
 type Todo = { id: string; record: string; tries: number }
 type Job = { crm: string; crmName: string; rule: Rule; object: CrmObject; people: Person[]; world: World }
 type Result = { status: 'done' | 'skipped'; message: string }
@@ -106,11 +119,13 @@ export async function perform(world: World = { email: sendMail, call }): Promise
         [crm, todos.map((t) => t.id)],
       )
     ).rows,
-    people: (await db.query<Person>('select u.id, u.name, u.email from members m join "user" u on u.id = m.user_id where m.workspace_id = $1', [crm])).rows,
+    people: await peopleOf(db, crm),
   }))
   const problem = problemOf(rule, blueprint, people)
   if (problem) {
-    await finish(todos, { status: 'failed', message: problem })
+    // Noted just before the rule stopped fitting. Without the run, `sweep` notes it again once the rule fits.
+    if (rule.trigger.type === 'quiet') await pool.query('delete from automation_runs where id = any($1)', [todos.map((t) => t.id)])
+    else await finish(todos, { status: 'failed', message: problem })
     return todos.length
   }
   const leadOf = new Map(leads.map((lead) => [lead.todo, lead]))

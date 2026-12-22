@@ -159,6 +159,39 @@ test('a lead that nobody changes is reported once, and again only after a new ch
   expect(emails).toHaveLength(2)
 })
 
+test('a reminder that comes due while its list is removed is sent once the list is back', async () => {
+  const owner = await personWithCrm()
+  const { crm, call, students } = owner
+  const [due, later] = [await newLead(owner), await newLead(owner)]
+  await onSince(await add(owner, { type: 'quiet', days: 3, stageId: null }, { type: 'email', userId: owner.id }), 9)
+  // Another rule still fits, and goes on as before.
+  await pool.query('delete from records where workspace_id = $1 and id <> all($2)', [crm, [due.id, later.id]])
+  const lesson = await call('POST', `crm/${crm}/records`, { objectId: owner.classes.id, stageId: null, data: { [owner.classes.fields[0]!.id]: 'Maths' } })
+  await onSince(await add(owner, { type: 'quiet', days: 3, stageId: null }, { type: 'email', userId: owner.id }, owner.classes.id), 9)
+  // This one was noted just before the list was removed.
+  await daysAgo(due.id, 5)
+  await sweep()
+  expect((await call('POST', `crm/${crm}/changes`, { base: 1, changes: [{ type: 'removeObject', objectId: students.id }] })).status).toBe(201)
+  await daysAgo(later.id, 4)
+  await daysAgo(lesson.body.id, 4)
+  const quiet = async () => {
+    await sweep()
+    let runs = 0
+    for (let n; (n = await perform(world)); ) runs += n
+    return runs
+  }
+  await quiet()
+  expect(emails.map((e) => e.subject)).toEqual(['Maths has been waiting for 3 days'])
+  expect((await see(owner)).runs).toHaveLength(1)
+  // No new try every minute.
+  expect(await quiet()).toBe(0)
+
+  expect((await call('POST', `crm/${crm}/versions/1/restore`, { base: 2 })).status).toBe(201)
+  expect(await quiet()).toBe(2)
+  expect(emails.map((e) => e.subject)).toEqual(['Maths has been waiting for 3 days', '2 leads in Students have been waiting for 3 days'])
+  expect(await quiet()).toBe(0)
+})
+
 test('what a rule does is not a change by a person', async () => {
   const owner = await personWithCrm()
   const { id } = await newLead(owner)
