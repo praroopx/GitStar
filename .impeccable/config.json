@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/app/(zap)/first-page/questions.module.css"
+        ],
+        "createdAt": "2026-12-22T17:38:02.144Z",
+        "reason": "Claude decided: the border is the foot bar of the drawn shutter, and the corners it touches are square (radius is top left only)"
+      }
+    ]
+  }
+}
