@@ -226,6 +226,8 @@ function FieldInput({ field, required, value, people, error }: FieldProps) {
             {field.options.map((option) => (
               <option key={option}>{option}</option>
             ))}
+            {/* After going back to an older version, its option can be gone. Without this, saving would erase the answer. */}
+            {value !== undefined && !field.options.includes(String(value)) && <option value={String(value)}>{String(value)}</option>}
           </select>
         ) : field.type === 'person' ? (
           <select {...common} defaultValue={String(value ?? '')}>

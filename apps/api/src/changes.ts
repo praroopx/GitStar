@@ -2,10 +2,12 @@ import { Hono } from 'hono'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { AiError, askFor, type Format, providers } from './ai.ts'
-import { type Blueprint, fieldTypes, formatOf, name, visible } from './blueprint.ts'
+import { type Blueprint, type Field, fieldTypes, formatOf, name, shown, type Teammate, visible } from './blueprint.ts'
 import { apply, Change, describe, goBack, type Proposal, same, type Version } from './change.ts'
 import { giveTurnBack, takeTurn } from './crm.ts'
 import { transaction } from './db.ts'
+import { problemOf, type Rule } from './rule.ts'
+import type { Site, SiteForm } from './site.ts'
 import { inWorkspace, newestBlueprint, Refused, type SignedIn } from './workspace.ts'
 
 // Sign-in is already checked by the routes in crm.ts, which share the same address.
@@ -90,9 +92,11 @@ function toChange(asked: Asked, { objects }: Blueprint): Change {
 }
 
 type Leads = { object: string; stage: string | null; count: number }[]
+// What a change can touch: the leads, the forms on the website, and the automations that are on.
+type Uses = { leads: Leads; forms: SiteForm[]; rules: Rule[]; people: Teammate[] }
 
 // The changes that fit, each with a sentence, and the wishes that can't be done.
-function propose({ changes, cannot }: z.infer<typeof Answer>, base: number, whole: Blueprint, leads: Leads): Proposal {
+function propose({ changes, cannot }: z.infer<typeof Answer>, base: number, whole: Blueprint, uses: Uses): Proposal {
   const proposal: Proposal = { base, changes: [], lines: [], leftOver: cannot, preview: visible(whole) }
   let now = whole
   for (const asked of changes) {
@@ -106,14 +110,36 @@ function propose({ changes, cannot }: z.infer<typeof Answer>, base: number, whol
       continue
     }
     proposal.changes.push(change)
-    proposal.lines.push({ text: describe(change, now), note: noteFor(change, next, leads) })
+    proposal.lines.push({ text: describe(change, now), note: noteFor(change, now, next, uses) })
     now = next
   }
   return { ...proposal, leftOver: proposal.leftOver.map((text) => text.slice(0, 300)), preview: visible(now) }
 }
 
+function noteFor(change: Change, now: Blueprint, next: Blueprint, { leads, forms, rules, people }: Uses): string | undefined {
+  const working = (blueprint: Blueprint) => rules.filter((rule) => !problemOf(rule, visible(blueprint), people)).length
+  const stopped = working(now) - working(next)
+  const automations = stopped > 0 ? `${stopped === 1 ? '1 automation stops' : `${stopped} automations stop`} working` : undefined
+  return [leadsNote(change, next, leads), formNote(change, next, forms), automations].filter((note) => note).join('. ') || undefined
+}
+
+const isContact = ({ type }: Field) => type === 'phone' || type === 'email'
+
+function formNote(change: Change, next: Blueprint, forms: SiteForm[]): string | undefined {
+  if (change.type === 'removeObject') return forms.some((form) => form.objectId === change.objectId) ? 'Its form goes away from the website' : undefined
+  if (change.type !== 'removeField') return undefined
+  const { fields } = next.objects.find((o) => o.id === change.objectId)!
+  const removed = fields.find((f) => f.id === change.fieldId)!
+  const asking = forms.filter((form) => form.fieldIds.includes(removed.id))
+  // Forms never ask for a teammate, see sites.ts.
+  if (!asking.length || removed.type === 'person') return undefined
+  const contacts = shown(fields).filter(isContact)
+  const noContact = isContact(removed) && asking.some((form) => !contacts.some((f) => form.fieldIds.includes(f.id)))
+  return noContact ? 'Then the website form asks for no phone number or email' : 'The website form no longer asks for it'
+}
+
 // What a change does to the leads there are.
-function noteFor(change: Change, next: Blueprint, leads: Leads): string | undefined {
+function leadsNote(change: Change, next: Blueprint, leads: Leads): string | undefined {
   if (change.type !== 'removeStage' && change.type !== 'removeObject') return undefined
   const theirs = leads.filter((l) => (change.type === 'removeStage' ? l.stage === change.stageId : l.object === change.objectId))
   const count = theirs.reduce((sum, l) => sum + l.count, 0)
@@ -135,9 +161,12 @@ changes.post('/:crm/changes/draft', async (c) => {
   const id = c.req.param('crm')
   const userId = c.get('userId')
   const body = Typed.safeParse(await c.req.json().catch(() => null))
-  const { version, blueprint, whole, leads } = await inWorkspace(userId, id, 'owner', async (db) => ({
+  const { version, blueprint, whole, ...uses } = await inWorkspace(userId, id, 'owner', async (db) => ({
     ...(await newestBlueprint(db, id)),
     leads: (await db.query('select object_id as object, stage_id as stage, count(*)::int as count from records where workspace_id = $1 group by 1, 2', [id])).rows,
+    forms: (await db.query<{ site: Site }>('select definition as site from sites where workspace_id = $1', [id])).rows.flatMap(({ site }) => site.sections.flatMap(({ form }) => form ?? [])),
+    rules: (await db.query<Rule>('select object_id as "objectId", trigger, action from automations where workspace_id = $1 and enabled', [id])).rows,
+    people: (await db.query<Teammate>('select u.id, u.name from members m join "user" u on u.id = m.user_id where m.workspace_id = $1', [id])).rows,
   }))
   if (!body.success) return c.json({ message: 'Say what should change, in 1 to 1,000 characters.' }, 400)
   const turn = await transaction((db) => takeTurn(db, userId, 'change'))
@@ -153,7 +182,7 @@ changes.post('/:crm/changes/draft', async (c) => {
   try {
     // Together under the 120 second limits, as in draftCrm.
     const said = await askFor(providers([35_000, 15_000], [75_000, 75_000]), answer, rules, JSON.stringify({ text: body.data.text, lists }))
-    const proposal = propose(said, version, whole, leads)
+    const proposal = propose(said, version, whole, uses)
     if (proposal.changes.length) return c.json(proposal)
     return c.json({ message: ['I could not make a change from that.', ...proposal.leftOver].join(' ') }, 422)
   } catch (error) {
@@ -197,12 +226,19 @@ changes.post('/:crm/versions/:version/restore', async (c) => {
     if (!body.success) return c.json({ message: 'Please reload the page and try again.' }, 400)
     const now = await newest(db, id, body.data.base)
     if (!Number.isInteger(target) || target < 1 || target > body.data.base) throw new Refused(404, 'This version was not found.')
-    const { rows } = await db.query<{ version: number; definition: Blueprint; moves: Move[] }>(
-      'select version, definition, moves from blueprints where workspace_id = $1 and version >= $2 order by version desc',
+    const { rows } = await db.query<{ version: number; definition: Blueprint; moves: Move[]; restores: number | null }>(
+      'select version, definition, moves, restores from blueprints where workspace_id = $1 and version >= $2 order by version desc',
       [id, target],
     )
     const then = rows.pop()!
-    const undo = rows.map(({ moves }) => new Map(moves.map((move) => [move.record, move])))
+    // A version that went back to an earlier one is that one again, so everything between the two is already undone.
+    let reached = body.data.base
+    const undo = rows.flatMap(({ version, moves, restores }) => {
+      if (version > reached) return []
+      if (restores === null || restores < target) return [new Map(moves.map((move) => [move.record, move]))]
+      reached = restores
+      return []
+    })
     // Each later version takes back its own move, if the lead is still where that one put it.
     const back = (lead: Lead) => undo.reduce((at, moves) => (moves.has(lead.id) && moves.get(lead.id)!.to === at ? moves.get(lead.id)!.from : at), lead.stage)
     const version = body.data.base + 1

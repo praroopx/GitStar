@@ -110,6 +110,28 @@ test('leads of a removed stage move, and going back moves back those that nobody
   expect(await crm.where()).toEqual({ Riya: enquiry, Kabir: demo, Asha: demo, Dev: joined })
 })
 
+test('going back leaves alone the moves of versions that were already undone', async () => {
+  const crm = await start()
+  const { objectId, enquiry, demo, joined, name, fee, call, at } = crm
+  const move = async (who: string, stageId: string) => call('PATCH', `${at}/records/${(await crm.list()).find((r) => r.data[name] === who).id}`, { stageId })
+  await crm.save(1, { type: 'removeStage', objectId, stageId: enquiry, to: demo })
+  await crm.restore(1, 2)
+  expect(await crm.where()).toEqual({ Riya: enquiry, Kabir: demo })
+  await move('Riya', demo)
+  await crm.save(3, { type: 'renameField', objectId, fieldId: fee, name: 'Fee' })
+  await crm.restore(1, 4)
+  expect(await crm.where()).toEqual({ Riya: demo, Kabir: demo })
+
+  // An undo of an undo: version 8 is version 6 again, so going back from there still takes back what version 6 did.
+  await move('Riya', enquiry)
+  await crm.save(5, { type: 'removeStage', objectId, stageId: enquiry, to: joined })
+  await crm.restore(5, 6)
+  await crm.restore(6, 7)
+  expect(await crm.where()).toEqual({ Riya: joined, Kabir: demo })
+  await crm.restore(5, 8)
+  expect(await crm.where()).toEqual({ Riya: enquiry, Kabir: demo })
+})
+
 test('no lead is ever in a stage that is not there', async () => {
   const crm = await start()
   const { objectId, enquiry, demo, joined, name, call, at } = crm
@@ -211,8 +233,9 @@ test('leads moved by a change are told to open boards, but start no automation, 
   await pool.query('delete from events')
 
   await crm.save(1, { type: 'removeStage', objectId, stageId: demo, to: enquiry })
-  const told = await pool.query('select record_id as record, kind, user_id as who from events where workspace_id = $1', [crm.crm])
-  expect(told.rows).toEqual([{ record: kabir.id, kind: 'update', who: crm.id }])
+  const told = await pool.query('select record_id as record, kind, user_id as who from events where workspace_id = $1 order by id', [crm.crm])
+  // The lead, and the CRM itself
+  expect(told.rows).toEqual([{ record: kabir.id, kind: 'update', who: crm.id }, { record: crm.crm, kind: 'update', who: crm.id }])
   await work()
   expect(emails).toEqual([])
 
@@ -421,6 +444,39 @@ test('every kind of change can be asked for by name', async () => {
   ])
   expect(JSON.stringify(body.preview)).not.toContain('hidden')
   expect((await crm.save(2, ...body.changes)).status).toBe(201)
+})
+
+test('a change says what it does to the website form and to the automations', async () => {
+  const { call, at, id: userId, object, field } = await startWithSite()
+  const list = object.name
+  const rule = async (trigger: object, action: object = { type: 'email', userId }) => (await call('POST', `${at}/automations`, { objectId: object.id, trigger, action })).body.id
+  await rule({ type: 'moved', stageId: object.stages[1]!.id })
+  await rule({ type: 'quiet', days: 3, stageId: object.stages[1]!.id })
+  await rule({ type: 'created' }, { type: 'emailAssigned', fieldId: field('Teacher') })
+  // This one is off, so it doesn't stop.
+  await call('PATCH', `${at}/automations/${await rule({ type: 'moved', stageId: object.stages[2]!.id })}`, { enabled: false })
+  const notes = async (...changes: object[]) => {
+    answers = [{ changes, cannot: [] }]
+    const { body } = await call('POST', `${at}/changes/draft`, { text: 'remove these' })
+    expect(body.leftOver).toEqual([])
+    return body.lines.map((line: any) => line.note)
+  }
+  const removeField = (field: string) => ({ type: 'removeField', list, field })
+  const removeStage = (stage: number) => ({ type: 'removeStage', list, stage: object.stages[stage]!.name, to: object.stages[0]!.name })
+  expect(await notes(removeField('Child Class'), removeField('Phone'), removeField('Monthly Fee'), removeField('Teacher'))).toEqual([
+    'The website form no longer asks for it',
+    'Then the website form asks for no phone number or email',
+    undefined,
+    '1 automation stops working',
+  ])
+  // What already stopped is not counted again.
+  expect(await notes(removeStage(1), removeStage(2), { type: 'removeObject', list })).toEqual([
+    '2 automations stop working',
+    '1 lead moves to New Lead',
+    '3 leads are hidden with it, and come back if you go back. Its form goes away from the website. 1 automation stops working',
+  ])
+  // Here an email address is left to ask for.
+  expect(await notes({ ...removeField('Phone'), list: 'School Workshop Lead' })).toEqual(['The website form no longer asks for it'])
 })
 
 test('only names go to the AI, as data, and never a lead', async () => {
