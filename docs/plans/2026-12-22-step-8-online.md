@@ -4,7 +4,7 @@
 
 **Spec:** [design.md](../design.md), milestone 8, "one EC2 machine with Docker Compose to start, plus a billing alarm on day 1".
 
-**Status:** a plan. Nothing is made or paid yet.
+**Status:** tasks 1 to 6 are being built. Nothing is made at AWS or paid yet.
 
 **Not in this step:** more than one machine, a managed database or Kafka, a copy for testing, taking payments.
 
@@ -91,7 +91,7 @@ visitor ── https ──> Caddy ──> /api   API      ─┐
 
 **Files:** `apps/api/src/auth.ts`, `crm.ts`, `builds.ts`, `team.ts`, a migration, the sign-in and sign-up pages, a new `/privacy` page, tests
 
-1. **Emails are verified.** After signing up you get a link, and it leads back to where you were going, such as an invite. Whoever opened an emailed invite and signs up with that same address is already verified.
+1. **Emails are verified.** After signing up you get a link, and it leads back to where you were going, such as an invite. An emailed invite does not count as proof, because the owner who sent it can see its link too.
 2. **Forgot your password:** an emailed link that works once, for an hour. There is no way back in today.
 3. **One daily limit for the whole site** on AI questions and on invite emails, on top of the ones for each person. Accounts are free, so limits for each person are not enough.
 4. **Privacy page** in plain words: what is kept, where, what goes to an AI, and how to have it deleted.
