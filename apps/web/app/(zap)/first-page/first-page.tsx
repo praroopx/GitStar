@@ -80,6 +80,7 @@ export function FirstPage() {
         <div className={`${css.wrap} ${css.foot}`}>
           <p>Zapfront is free while it is being tested.</p>
           <nav aria-label="End of page">
+            <a href="/privacy">Privacy</a>
             <a href="/design">Design system</a>
             <a href="https://github.com/praroopx/crm-maker">Code on GitHub</a>
             <a href="/sign-in">Sign in</a>

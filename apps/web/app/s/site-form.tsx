@@ -98,6 +98,11 @@ export function SiteForm({ slug, id, button, fields: all, title, preview }: Prop
       <button className={css.button} disabled={!ready || preview} aria-disabled={busy || undefined}>
         {busy ? 'Sending…' : button}
       </button>
+      {!preview && (
+        <p className={css.note}>
+          Your answers go to {title}. <a href="/privacy#visitors">What happens to them</a>
+        </p>
+      )}
       {preview && <p className={css.note}>This is a preview, so the form cannot be sent.</p>}
       <noscript>
         <p className={css.note}>This form needs JavaScript. Please turn it on and load the page again.</p>

@@ -97,6 +97,15 @@ export function SiteView({ site, forms, slug, logo, preview = false }: SiteProps
             {main.heading}
           </a>
         )}
+        {/* Ours, not the owner's, so not in their preview. */}
+        {!preview && (
+          <p className={css.ours} lang="en" dir="ltr">
+            <a href="/privacy#visitors">Privacy</a>
+            <a href={`/report?site=${slug}`} rel="nofollow">
+              Report this website
+            </a>
+          </p>
+        )}
       </footer>
     </div>
   )

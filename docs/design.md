@@ -118,7 +118,9 @@ WebSocket servers x2 <── Redis pub/sub <── Kafka: record-events
 | `invite_emails` | One row for each invite sent by email, to keep the limit of 50 a day |
 | `blueprints` | `workspace_id`, `version`, `definition` (JSON) |
 | `builds` | One run of the agent: the description, each step, and the result. Only its maker can read it |
-| `sites` | The website of one workspace: its sections, its address, and whether it is published |
+| `sites` | The website of one workspace: its sections, its address, whether it is published, and whether we took it offline |
+| `reports` | What visitors said about a published website. Owners can't read it, only whoever runs the site can |
+| `ai_requests`, `mail_use` | What was asked of the AI, and how many emails went out, to keep the daily limits |
 | `records` | `workspace_id`, `object_id`, `stage_id`, `data` (JSON), `updated_at` |
 | `events` | Every change: who, when, what kind, which record, and from which stage to which. Feeds Kafka. The old and new values are added when something reads them |
 | `automations`, `automation_runs` | A rule: one "when", one "then". And each time it did something for a lead, with how it went |
@@ -133,8 +135,9 @@ All customers' records share one table, with an index on `data`. Two people edit
 - **Text typed by users and leads is untrusted.** The AI can only return allowed changes, and a person approves them.
 - **Public form:** rate limit and a hidden spam-trap field.
 - **Automations:** email goes only to teammates, so it can't send spam. The web address action blocks internal AWS addresses.
-- **Personal data:** owners can export and delete everything in their workspace.
-- **AI cost:** a daily limit per account.
+- **Personal data:** owners can delete leads. There is no button yet to export or delete a whole CRM or account, so `/privacy` says to write to `CONTACT_EMAIL`.
+- **AI cost:** a daily limit per person, one for all demos together, and one of 400 questions for the whole site. Emails have limits for the whole site too, in `mail.ts`.
+- **Bad websites:** every published website has a "Report this website" link. `apps/api/scripts/website.ts` lists the reports, takes a website offline and brings it back.
 
 ## Milestones
 
@@ -180,7 +183,7 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 - **Backup: Gemini, `gemini-3.8-flash`.** Good designs, but 43 to 78 seconds each, and some took longer than 90.
 - **Groq's free limit is small.** After 4 CRMs in about 11 seconds it asked for a 15 second wait.
 - **What they do with the text:** Groq says it does not train on it. Google may use text sent on the free plan to improve its products, people may read it, and it says not to send personal information there. The paid plan is different. Sources: [Groq](https://console.groq.com/docs/legal/services-agreement), [Google](https://aistudio.google.com/docs/terms).
-- So only the business description, and what an owner types to change the CRM, are ever sent. Records people add are never sent to an AI.
+- So only these are ever sent: the business description, the CRM and website made from it while they are checked and fixed, and what an owner types to change the CRM, with the names of its lists, fields, choices and stages. Records people add are never sent to an AI. `/privacy` says the same, so change both.
 
 ## Not checked yet
 

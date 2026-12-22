@@ -4,7 +4,7 @@
 
 | | Outside: Street | Inside: Frost |
 |---|---|---|
-| Pages | first page, sign in, sign up, join, not found, `/design` | `/new`, `/build`, `/w/…` |
+| Pages | first page, sign in, sign up, join, not found, `/privacy`, `/report`, `/design` | `/new`, `/build`, `/w/…` |
 | Look | white, black, one green, an awning and a shutter | ice, white, black ink, glass |
 | Letters | Instrument Sans | Anek Latin |
 | Tokens | `.street` in `street.css` | `:root` in `look.css` |

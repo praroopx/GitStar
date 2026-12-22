@@ -32,10 +32,15 @@ html:has(.page) {
   gap: 0.75rem;
   padding: 2rem clamp(1.25rem, 8vw, 8rem);
   color: #1b1b1b;
+  font: 400 1.0625rem / 1.6 var(--albert), system-ui, sans-serif;
+}
+
+.missing :is(h1, p) {
+  margin: 0;
 }
 
 .missing h1 {
-  margin: 0;
+  font-weight: 600;
   font-size: clamp(2rem, 6vw, 3.5rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -395,6 +400,26 @@ html:has(.page) {
   font-size: 0.9375rem;
 }
 
+.note a {
+  text-underline-offset: 0.2em;
+}
+
+/* The last line of every website: what happens to what visitors send, and where to complain. */
+.site .ours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  max-width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.ours a {
+  padding-block: 0.7rem;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 .trap {
   position: absolute;
   width: 1px;
@@ -746,6 +771,10 @@ html:has(.page) {
 
 .calm .footer .name {
   font-size: 1.25rem;
+}
+
+.calm .footer .ours {
+  width: 100%;
 }
 
 @container site (min-width: 56rem) {
@@ -1386,6 +1415,10 @@ html:has(.page) {
 .classic .footer .name {
   font-size: 1.5rem;
   font-weight: 600;
+}
+
+.classic .footer .ours {
+  justify-content: center;
 }
 
 @container site (min-width: 44rem) {

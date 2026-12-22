@@ -39,6 +39,7 @@ export function AuthPage({ action, next, signedUp }: Props) {
             <p>
               {ask} <Link href={query ? `${otherPath}?${query}` : otherPath}>{other}</Link>
             </p>
+            {action === 'sign-up' && <p><Link href="/privacy">What we keep about you</Link></p>}
             {/* Not for someone on the way to an invite or their own text. */}
             {!back && <DemoButton className={css.demo}>Look around a demo first</DemoButton>}
           </div>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { send } from '../../../../api'
+import { BRAND } from '../../../../brand'
 // First, so the styles of this page win over it.
 import shell from '../../../board/shell.module.css'
 import { kindClass } from '../../../kinds'
@@ -17,6 +18,8 @@ type Props = {
   title: string
   owner: boolean
   published: boolean
+  offline: boolean // we took it offline, not the owner
+  contact?: string
   address: string
   forms: Form[]
   without: string[]
@@ -25,9 +28,10 @@ type Props = {
 const screens = { laptop: { name: 'Laptop', width: 1280 }, phone: { name: 'Phone', width: 390 } }
 type Screen = keyof typeof screens
 
-export function Website({ id, title, owner, published, address, forms, without }: Props) {
+export function Website({ id, title, owner, published, offline, contact, address, forms, without }: Props) {
   const router = useRouter()
-  const [isPublic, setPublic] = useState(published)
+  const [isPublished, setPublic] = useState(published)
+  const isPublic = isPublished && !offline
   const [sure, setSure] = useState(false)
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState('')
@@ -67,8 +71,23 @@ export function Website({ id, title, owner, published, address, forms, without }
       <div className={css.about}>
         <h1>{title}</h1>
         <section className={css.state} aria-label="Who can see it">
-          <h2>{isPublic ? 'Your website is public' : sure ? 'Publish your website?' : 'Your website is not published'}</h2>
-          {isPublic ? (
+          <h2>{offline ? 'We took this website offline' : isPublic ? 'Your website is public' : sure ? 'Publish your website?' : 'Your website is not published'}</h2>
+          {offline ? (
+            <>
+              <p>The people who run {BRAND} looked at it and decided this. Its address and its forms no longer work.</p>
+              <p>Your CRM and your leads are still yours, and work as before. Until this is solved, you can’t publish this website or another one.</p>
+              {contact ? (
+                <>
+                  <p>Is it a mistake, or did you fix it? Write to us:</p>
+                  <a className={css.address} href={`mailto:${contact}?subject=${encodeURIComponent(`My website ${address.split('/').pop()}`)}`}>
+                    {contact}
+                  </a>
+                </>
+              ) : (
+                <p>There is no contact address here yet. Ask the person who gave you the link to {BRAND}.</p>
+              )}
+            </>
+          ) : isPublic ? (
             <>
               <p>Anyone with this address can see it.</p>
               <a className={css.address} href={address} target="_blank" rel="noreferrer">
@@ -149,7 +168,7 @@ export function Website({ id, title, owner, published, address, forms, without }
           {forms.length > 0 && without.length > 0 && <p className={css.without}>No form for {list(without)}. Add those yourself.</p>}
         </section>
       </div>
-      <Preview id={id} title={title} />
+      <Preview id={id} title={title} heading={offline ? 'What visitors saw' : 'What visitors see'} />
     </div>
   )
 }
@@ -157,7 +176,7 @@ export function Website({ id, title, owner, published, address, forms, without }
 const list = (names: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(names)
 
 // The real website in a frame as wide as a laptop or a phone, made smaller to fit the space there is.
-function Preview({ id, title }: { id: string; title: string }) {
+function Preview({ id, title, heading }: { id: string; title: string; heading: string }) {
   const [screen, setScreen] = useState<Screen>('laptop')
   const [space, setSpace] = useState<number>()
   const desk = useRef<HTMLDivElement>(null)
@@ -174,7 +193,7 @@ function Preview({ id, title }: { id: string; title: string }) {
   return (
     <section className={css.preview} aria-labelledby="preview">
       <div className={css.bar}>
-        <h2 id="preview">What visitors see</h2>
+        <h2 id="preview">{heading}</h2>
         <div className={shell.seg} role="group" aria-label="Show it on a">
           {(Object.keys(screens) as Screen[]).map((name) => (
             <button key={name} type="button" aria-pressed={screen === name} onClick={() => setScreen(name)}>
