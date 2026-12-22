@@ -2,25 +2,27 @@ import type { PoolClient } from 'pg'
 import { isGuest } from './auth.ts'
 import type { CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
-import { env, pool } from './db.ts'
-import { type Mail, sendMail, tidy } from './mail.ts'
+import { env, pool, transaction } from './db.ts'
+import { type Mail, mayMail, sendMail, tidy } from './mail.ts'
 import { type Action, problemOf, type Rule } from './rule.ts'
 import { insideCrm, newestBlueprint } from './workspace.ts'
 
 const TRIES = 5 // after 1, 5, 25 and 125 minutes
 const AT_ONCE = 50
 const IN_ONE_EMAIL = 5000 // of which the first 50 are listed
-const EMAILS_A_DAY = 200 // for one CRM
+const EMAILS_A_DAY = 200 // for one CRM. What all CRMs share is in mail.ts
 
 // When a silence began. As a number, because how Postgres writes a date depends on its settings.
 const silence = `'quiet since ' || extract(epoch from greatest(r.updated_at, a.since))`
 
-// Not now, but nothing went wrong either, so it doesn't count as a try.
+// Not now, but nothing went wrong either, so it doesn't count as a try. Unless it says so: then it ends after TRIES.
 class Later extends Error {
   seconds: number
-  constructor(message: string, seconds: number) {
+  isTry: boolean
+  constructor(message: string, seconds: number, isTry = false) {
     super(message)
     this.seconds = seconds
+    this.isTry = isTry
   }
 }
 
@@ -143,8 +145,8 @@ async function finish(todos: Todo[], { status, message }: { status: 'done' | 'sk
   if (todos.length) await pool.query('update automation_runs set status = $2, message = $3 where id = any($1)', [todos.map((t) => t.id), status, message.slice(0, 300)])
 }
 
-const postpone = (todos: Todo[], { message, seconds }: Later) =>
-  pool.query(`update automation_runs set tries = tries - 1, next_try = now() + $3 * interval '1 second', message = $2 where id = any($1)`, [todos.map((t) => t.id), message, seconds])
+const postpone = (todos: Todo[], { message, seconds, isTry }: Later) =>
+  pool.query(`update automation_runs set tries = tries - $4::int, next_try = now() + $3 * interval '1 second', message = $2 where id = any($1)`, [todos.map((t) => t.id), message, seconds, isTry ? 0 : 1])
 
 // Runs one piece of work for these leads and notes how it went. What failed stays waiting until it had all its tries.
 // Returns if it worked.
@@ -154,14 +156,11 @@ async function attempt(found: Found, work: () => Promise<Result>): Promise<boole
     await finish(todos, await work())
     return true
   } catch (error) {
-    if (error instanceof Later) {
-      await postpone(todos, error)
-      return false
-    }
     const message = error instanceof Error ? error.message : 'Something went wrong'
-    const last = (todo: Todo) => error instanceof Pointless || todo.tries >= TRIES
+    const last = (todo: Todo) => error instanceof Pointless || (todo.tries >= TRIES && !(error instanceof Later && !error.isTry))
     await finish(todos.filter(last), { status: 'failed', message })
-    await pool.query('update automation_runs set message = $2 where id = any($1)', [todos.filter((t) => !last(t)).map((t) => t.id), message.slice(0, 300)])
+    if (error instanceof Later) await postpone(todos.filter((t) => !last(t)), error)
+    else await pool.query('update automation_runs set message = $2 where id = any($1)', [todos.filter((t) => !last(t)).map((t) => t.id), message.slice(0, 300)])
     return false
   }
 }
@@ -259,20 +258,30 @@ Open the list: ${new URL(`/w/${crm}?object=${object.id}`, env('BETTER_AUTH_URL')
 
 You get this because of an automation in ${crmName}. An owner can switch it off on the Automations page.`
 
-  // Counted before sending and in one step, so two at once can't both be the last one.
-  const { rowCount } = await pool.query(
-    `update workspaces set
-       emailed = case when emailed_since > now() - interval '24 hours' then emailed + 1 else 1 end,
-       emailed_since = case when emailed_since > now() - interval '24 hours' then emailed_since else now() end
-     where id = $1 and (emailed < $2 or emailed_since <= now() - interval '24 hours')`,
-    [crm, EMAILS_A_DAY],
-  )
-  // Later they all go into one email, so nothing is lost.
-  if (!rowCount) throw new Later(`Today’s ${EMAILS_A_DAY} emails are used up`, 3600)
+  await countEmail(crm)
   await world.email({ to: person.email, subject, text }).catch(async (error) => {
     console.error('An email could not be sent:', error instanceof Error ? error.message : error)
     await pool.query('update workspaces set emailed = greatest(emailed - 1, 0) where id = $1', [crm])
+    await mayMail('automation', -1)
     throw new Error('The email could not be sent')
   })
   return { status: 'done', message: `Emailed ${person.name}` }
 }
+
+// Counted before sending and in one step, so two at once can't both be the last one. When one of the two limits says no, neither counts it.
+const countEmail = (crm: string) =>
+  transaction(async (db) => {
+    const { rowCount } = await db.query(
+      `update workspaces set
+         emailed = case when emailed_since > now() - interval '24 hours' then emailed + 1 else 1 end,
+         emailed_since = case when emailed_since > now() - interval '24 hours' then emailed_since else now() end
+       where id = $1 and (emailed < $2 or emailed_since <= now() - interval '24 hours')`,
+      [crm, EMAILS_A_DAY],
+    )
+    // Later they all go into one email, so nothing is lost.
+    if (!rowCount) throw new Later(`Today’s ${EMAILS_A_DAY} emails are used up`, 3600)
+    if (await mayMail('automation', 1, db)) return
+    // The count of the whole site starts again when the day does. Someone else may use it up again, so this ends after some days.
+    const { rows } = await db.query<{ seconds: number }>('select ceil(extract(epoch from (current_date + 1)::timestamptz - now()))::int + 60 as seconds')
+    throw new Later('The emails that all CRMs share are used up for today', rows[0]!.seconds, true)
+  })

@@ -24,8 +24,9 @@ export const tidy = (value: unknown, keepDots = false) => {
   return safe.length > 100 ? `${safe.slice(0, 99).toWellFormed()}…` : safe
 }
 
-// For the whole site in one day. "account" is for links that verify an address or set a new password.
-export const MAILS_A_DAY = { account: 300, invite: 300 }
+// For the whole site in one day. "account" is for links that verify an address or set a new password, "automation" for what rules
+// send to teammates, and "report" tells whoever runs the site that a website was reported.
+export const MAILS_A_DAY = { account: 300, invite: 300, automation: 1000, report: 50 }
 
 // Counts `many` emails of today. False if they don't all fit, and then nothing is counted.
 export async function mayMail(kind: keyof typeof MAILS_A_DAY, many: number, db: Pick<PoolClient, 'query'> = pool): Promise<boolean> {
