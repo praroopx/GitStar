@@ -133,6 +133,28 @@
   outline: 0;
 }
 
+/* The way from the board to Setup. */
+.change {
+  display: inline-block;
+  margin: 0 0 0.9rem 0.5rem;
+  padding-block: 0.35rem 0.25rem;
+  color: var(--soft);
+  font-size: var(--t-14);
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+.change:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* A low window still shows every page. */
+@media (max-height: 36rem) {
+  .rail a {
+    min-height: 3.2rem;
+  }
+}
+
 @media (max-width: 860px) {
   .desk.desk {
     padding: 0;
@@ -168,8 +190,8 @@
     display: none;
   }
 
-  /* A phone has room for four. New CRM is also in the list of CRMs at the top. */
-  .rail .new {
+  /* A phone has room for four. Setup and New CRM are also in the menu under the name of the CRM. */
+  .rail :is(.new, [data-page='Setup']) {
     display: none;
   }
 

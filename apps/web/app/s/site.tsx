@@ -24,7 +24,7 @@ function tones(style: Site['style'], sections: PublicSection[]) {
   return sections.map((section, i) => (before = before === 'paper' ? wish(section, i) : 'paper'))
 }
 
-export function SiteView({ site, forms, slug, preview = false }: SiteProps) {
+export function SiteView({ site, forms, slug, logo, preview = false }: SiteProps & { logo?: string | null }) {
   const [first, ...others] = site.sections
   const hasHero = first?.kind === 'hero'
   const hero = hasHero ? first : { heading: site.title, text: '', items: [] }
@@ -41,7 +41,13 @@ export function SiteView({ site, forms, slug, preview = false }: SiteProps) {
     <div className={join(css.site, css[site.style], fonts[site.style], tall && css.tall)} style={variables as CSSProperties} lang="" dir="auto">
       <header className={join(css.hero, hero.items.length > 0 && css.withItems)}>
         <div className={css.sign}>
-          {named && <p className={css.name}>{site.title}</p>}
+          {(named || logo) && (
+            <p className={join(css.name, !!logo && css.branded)}>
+              {/* The name stands next to it, or in the heading below. */}
+              {logo && <img src={logo} alt="" />}
+              {named && <span>{site.title}</span>}
+            </p>
+          )}
           <div className={css.fit}>
             <h1 style={fit(hero.heading) as CSSProperties}>{hero.heading}</h1>
           </div>

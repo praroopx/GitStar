@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { BRAND } from '../brand'
+import { initials } from './board/dates'
 import type { CrmName } from './server'
 import { SignOut } from './sign-out'
 import css from './top.module.css'
 
+export type Named = CrmName & { logo?: string | null }
+
 // The bar on the pages outside a CRM: go to one, see who you are, sign out. Inside a CRM, see desk.tsx.
-export function Top({ person, crms }: { person: string; crms: CrmName[] }) {
+export function Top({ person, crms }: { person: string; crms: Named[] }) {
   return (
     <header className={css.bar}>
       <a href="#after-bar" className={css.skip}>
@@ -45,12 +48,15 @@ export function Account({ person }: { person: string }) {
   )
 }
 
-export function Crms({ crms, current, name }: { crms: CrmName[]; current?: string; name: string }) {
+export function Crms({ crms, current, name }: { crms: Named[]; current?: string; name: string }) {
   const [find, setFind] = useState('')
   const found = crms.filter((crm) => crm.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const open = crms.find((crm) => crm.id === current)
+  const drawn = crms.some((crm) => crm.logo)
   return (
     <div className={css.switcher}>
       <button popoverTarget="crms" aria-label={current ? `${name}, switch CRM` : undefined} title={name}>
+        {open?.logo && <img key={open.logo} src={open.logo} alt="" />}
         <span>{name}</span>
         <Arrow />
       </button>
@@ -71,12 +77,19 @@ export function Crms({ crms, current, name }: { crms: CrmName[]; current?: strin
           {found.map((crm) => (
             <li key={crm.id}>
               <a href={`/w/${crm.id}`} aria-current={crm.id === current ? 'true' : undefined}>
-                {crm.name}
+                {/* With one logo in the list, the others get their letters, so the names stay in line. */}
+                {drawn && (crm.logo ? <img src={crm.logo} alt="" /> : <i aria-hidden="true">{initials(crm.name)}</i>)}
+                <span>{crm.name}</span>
               </a>
             </li>
           ))}
         </ul>
         {found.length === 0 && <p role="status">No CRM has that name.</p>}
+        {open && (
+          <a href={`/w/${open.id}/setup`} className={css.setup}>
+            {open.role === 'owner' ? 'Change this CRM' : 'What was changed'}
+          </a>
+        )}
         <a href="/new" className={css.new}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 2v12M2 8h12" />

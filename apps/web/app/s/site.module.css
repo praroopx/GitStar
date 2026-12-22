@@ -41,6 +41,27 @@ html:has(.page) {
   letter-spacing: -0.03em;
 }
 
+/* The logo of the business, on white because nobody knows its colours. Very wide or very tall ones fit in too. */
+.branded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.branded img {
+  max-width: min(100%, 13rem);
+  height: 3.75rem;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.classic .branded {
+  justify-content: center;
+}
+
 /* Shared */
 .site {
   container: site / inline-size;

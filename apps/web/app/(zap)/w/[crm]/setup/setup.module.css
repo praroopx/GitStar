@@ -1,0 +1,583 @@
+/* What to change and what was changed on the left, the name, logo and template on the right. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  gap: 1.25rem 1.5rem;
+  align-items: start;
+  padding: 0.75rem 1.5rem 2rem;
+}
+
+.page:not(:has(.side)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.head {
+  grid-column: 1 / -1;
+}
+
+.head h1 {
+  font-size: var(--t-28);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.head p,
+.quiet {
+  color: var(--soft);
+}
+
+.main,
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.side {
+  gap: 1.25rem;
+}
+
+.card {
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+
+.card h2 {
+  margin-bottom: 0.6rem;
+  font-size: var(--t-22);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.page :is(textarea, input) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--soft);
+  border-radius: var(--r);
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+.page textarea {
+  display: block;
+  min-height: 5.25rem;
+  max-height: 18rem;
+  padding: 0.7rem 0.9rem 0.6rem;
+  font-size: var(--t-18);
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+
+.page input {
+  height: 2.75rem;
+  padding: 0.3rem 0.7rem 0.15rem;
+}
+
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.send p {
+  flex: 1 1 16rem;
+  color: var(--soft);
+}
+
+.page button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.page button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 1rem;
+}
+
+.starts p {
+  flex: 1 0 100%;
+}
+
+.page .starts button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem 0.35rem;
+  border-radius: 12px;
+  background: var(--ground);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.starts button:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* The answer */
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1rem;
+}
+
+.page .answer:focus,
+.page .saved:focus {
+  outline: 0;
+}
+
+.answer:has(> :not(:empty)) {
+  margin-top: 1.25rem;
+}
+
+.answer > * {
+  width: 100%;
+}
+
+.answer > button {
+  width: auto;
+}
+
+.page [role='status']:empty {
+  display: none;
+}
+
+.answer h3 {
+  font-size: var(--t-18);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+/* The lines drift while it reads: something is on its way. */
+.reading {
+  position: relative;
+  overflow: hidden;
+  padding: 1.1rem 1.25rem 1rem;
+  border-radius: 16px;
+  background: var(--ground);
+}
+
+.reading::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px 0 0;
+  background: var(--hatched);
+  animation: drift 0.7s linear infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-8px);
+  }
+}
+
+.lines {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  animation: arrive 0.38s var(--ease) backwards;
+}
+
+/* What happens to leads is the thing to read before you approve. */
+.note {
+  padding: 0.35rem 0.75rem 0.2rem;
+  border-radius: 10px;
+  background: var(--whole);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-weight: 650;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.cant {
+  padding: 0.9rem 1.1rem 0.75rem;
+  border-radius: 16px;
+  background: var(--hatched), var(--ground);
+}
+
+.cant h3 {
+  font-size: var(--t-16);
+}
+
+.bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.kinds {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 16px;
+  background: var(--ground);
+}
+
+/* Rows glide inside it, so it is what their place is counted from. */
+.half {
+  position: relative;
+  min-width: 0;
+}
+
+.half > p {
+  color: var(--soft);
+}
+
+.half h4 {
+  font-size: var(--t-16);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.page h4,
+.page h5 {
+  margin: 0;
+}
+
+.half h5 {
+  margin: 0.6rem 0 0.3rem;
+  color: var(--soft);
+  font-size: var(--t-14);
+  font-weight: 400;
+}
+
+.half ul {
+  display: grid;
+  gap: 4px;
+}
+
+.half li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.4rem 0.7rem 0.25rem;
+  border-radius: 9px;
+  background: var(--sheet);
+  font-size: var(--t-14);
+  line-height: 1.35;
+}
+
+.half li[data-more] {
+  padding-block: 0.1rem 0;
+  color: var(--soft);
+  background: none;
+}
+
+.half li[data-mark] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-weight: 650;
+}
+
+.half li[data-mark='Goes away'],
+.page .none {
+  color: var(--soft);
+  background: var(--hatched), var(--ground);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.half li[data-mark='Goes away'] span {
+  text-decoration: line-through;
+}
+
+.half li small {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.half li[data-mark='Added'] {
+  animation: open 0.4s var(--ease) backwards;
+}
+
+.half li[data-mark='Renamed'] span {
+  animation: swap 0.3s var(--ease) backwards;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0 round 9px);
+  }
+  to {
+    clip-path: inset(0 round 9px);
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+.page .none {
+  margin-top: 0.3rem;
+  padding: 0.75rem 0.9rem 0.6rem;
+  border-radius: 9px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.page :is(.text, .yes) {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem 0.2rem;
+  border-radius: 12px;
+}
+
+.text {
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 0.2em;
+}
+
+.text:hover {
+  text-decoration-color: currentColor;
+}
+
+.page .yes {
+  color: var(--on-primary);
+  background: var(--primary);
+  font-weight: 650;
+}
+
+/* What was changed */
+.history h2 {
+  font-size: var(--t-18);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.saved:not(:has(p:not(:empty))) {
+  min-height: 0.6rem;
+}
+
+.saved p {
+  animation: swap 0.3s var(--ease);
+}
+
+.saved[data-bad] {
+  color: var(--bad);
+}
+
+.versions {
+  position: relative;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+
+.versions li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 4.25rem;
+  padding: 0.6rem 1.25rem 0.5rem;
+}
+
+.versions li + li {
+  border-top: 1px solid var(--line);
+}
+
+.versions li[data-fresh] {
+  animation: arrive 0.4s var(--ease);
+}
+
+.versions small,
+.versions li > span,
+.sure p {
+  color: var(--soft);
+  font-size: var(--t-14);
+}
+
+.versions time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* So the words end where the text above ends, not the button's edge. */
+.versions li > .text {
+  margin-right: -0.75rem;
+}
+
+.sure {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding-bottom: 0.4rem;
+}
+
+.sure p {
+  flex: 1 0 100%;
+}
+
+.history > .text {
+  margin: 0.4rem 0 0 0.5rem;
+}
+
+/* Name, logo, template */
+.side label {
+  margin-bottom: 0.25rem;
+  font-weight: 650;
+}
+
+.side form [role] {
+  margin-top: 0.4rem;
+}
+
+.side [role='status'] {
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.logo {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.logo > p:not([role]) {
+  color: var(--soft);
+}
+
+/* The same size with every logo and with none. */
+.frame {
+  display: grid;
+  place-items: center;
+  height: 6rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: var(--ground);
+}
+
+.frame:has(p) {
+  background: var(--hatched), var(--ground);
+}
+
+.frame img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: scale-down;
+  animation: grow 0.35s var(--ease);
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.card h2 + p {
+  margin-bottom: 0.9rem;
+}
+
+@media (max-width: 1100px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    max-width: 34rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .page {
+    padding: 0.5rem 1rem 1.5rem;
+  }
+
+  .card {
+    padding-inline: 1rem;
+  }
+
+  .versions li {
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 26rem) {
+  .kind {
+    gap: 0.5rem;
+    padding-inline: 0.6rem;
+  }
+
+  .half li {
+    padding-inline: 0.5rem;
+  }
+
+  .versions li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .versions li > .text {
+    justify-self: start;
+    margin-left: -0.75rem;
+  }
+}
+
+/* In shell.module.css everything becomes instant. Something that never ends must stop instead. */
+@media (prefers-reduced-motion: reduce) {
+  .page .reading::before {
+    animation: none;
+  }
+
+  .lines li {
+    animation-delay: 0s !important;
+  }
+}

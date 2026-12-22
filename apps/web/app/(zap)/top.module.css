@@ -84,6 +84,45 @@
   max-width: 22rem;
 }
 
+/* A logo can be very wide or very tall. It takes the room there is and never makes the bar higher. */
+.switcher > button img {
+  flex: none;
+  max-width: 5rem;
+  height: 1.875rem;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.menu a :is(img, i) {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin-block: -0.35rem -0.2rem;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.menu a i {
+  display: grid;
+  place-items: center;
+  padding-top: 0.1rem;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: var(--soft);
+  font-size: var(--t-13);
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.menu a span {
+  min-width: 0;
+}
+
+/* On a wide screen it stands beside every page, see desk.tsx. */
+.menu .setup {
+  display: none;
+}
+
 .account > button span {
   max-width: 12rem;
 }
@@ -285,6 +324,12 @@
 
   .account > button > :not(:first-child) {
     display: none;
+  }
+
+  .menu .setup {
+    display: flex;
+    flex: none;
+    font-weight: 600;
   }
 
   .menu,

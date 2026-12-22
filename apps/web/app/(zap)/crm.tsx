@@ -9,6 +9,7 @@ import { send } from '../api'
 import shell from './board/shell.module.css'
 import { Board } from './board/board'
 import css from './board/crm.module.css'
+import desk from './desk.module.css'
 import { initials, leadsOn } from './board/dates'
 import { short, text } from './board/facts'
 import type { Folds } from './board/folds'
@@ -23,6 +24,8 @@ import { RecordForm } from './record-form'
 type Props = {
   id: string
   canEdit: boolean
+  // Only an owner can change the CRM itself.
+  owner?: boolean
   people: Teammate[]
   objects: CrmObject[]
   object: CrmObject
@@ -37,16 +40,18 @@ type Note = { text: string; undo?: () => void; at?: Pick<CrmRecord, 'id' | 'stag
 
 const LIMIT = 500
 
-export function Crm({ id, canEdit, people, objects, object, counts, board, folds, loaded }: Props) {
+export function Crm({ id, canEdit, owner = canEdit, people, objects, object, counts, board, folds, loaded }: Props) {
   const router = useRouter()
   const [records, setRecords] = useState(loaded)
   const [open, setOpen] = useState<CrmRecord | 'new'>()
   const [moving, setMoving] = useState<string[]>([])
   const [note, setNote] = useState<Note>()
-  const [shown, setShown] = useState(() => (object.stages.find((s) => loaded.some((r) => r.stageId === s.id)) ?? object.stages[0])?.id ?? '')
+  const [picked, setShown] = useState(() => (object.stages.find((s) => loaded.some((r) => r.stageId === s.id)) ?? object.stages[0])?.id ?? '')
   const [day, setDay] = useState<string>()
   const tabs = useRef<HTMLElement>(null)
 
+  // The stage a phone shows can be removed while the page is open.
+  const shown = object.stages.some((s) => s.id === picked) ? picked : (object.stages[0]?.id ?? '')
   const kind = objects.indexOf(object)
   const title = object.fields[0]!
   const nameOf = (record: CrmRecord) => text(title, record.data[title.id], people)
@@ -82,6 +87,12 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
       recount.current = undefined
       router.refresh()
     }, 1000))
+
+  // Someone changed the CRM meanwhile: a lead is in a stage this page has never heard of.
+  const unknown = records.find((r) => r.stageId && !object.stages.some((s) => s.id === r.stageId))?.stageId
+  useEffect(() => {
+    if (unknown) refreshSoon()
+  }, [unknown])
 
   const [current, setCurrent] = useState(false)
   const [fresh] = useState(() =>
@@ -134,8 +145,8 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
     document.querySelector(`[data-card="${news.id}"]`)?.animate([{ outline: '2px solid var(--ink)', outlineOffset: '2px' }, { outline: '2px solid transparent', outlineOffset: '2px' }], { duration: 2000, easing: 'ease-in' })
     forgetUndo(next)
     // Someone who joined after this page was opened has no name here yet.
-    const unknown = object.fields.some((f) => f.type === 'person' && news.record?.data[f.id] && !people.some((p) => p.id === news.record!.data[f.id]))
-    if (unknown) refreshSoon()
+    const stranger = object.fields.some((f) => f.type === 'person' && news.record?.data[f.id] && !people.some((p) => p.id === news.record!.data[f.id]))
+    if (stranger) refreshSoon()
   }
 
   // Undo must not take back what someone else did since.
@@ -187,6 +198,8 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
     }
     put(stageId, record.stageId, { id: record.id })
     setNote({ text: `Could not move ${nameOf(record)}. ${result.message}`, bad: true })
+    // The stage may have been removed meanwhile.
+    router.refresh()
   }
 
   const empty = `No ${object.plural.toLowerCase()} yet.${canEdit ? ' Add the first one.' : ''}`
@@ -210,6 +223,11 @@ export function Crm({ id, canEdit, people, objects, object, counts, board, folds
             </Link>
           ))}
         </nav>
+        {owner && (
+          <Link href={`/w/${id}/setup`} className={desk.change}>
+            Change this CRM
+          </Link>
+        )}
         <Planner object={object} records={records} day={ofDay.length ? day : undefined} onDay={setDay} />
       </div>
 
