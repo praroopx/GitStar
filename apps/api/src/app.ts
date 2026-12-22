@@ -6,6 +6,7 @@ import { builds } from './builds.ts'
 import { changes } from './changes.ts'
 import { crm } from './crm.ts'
 import { pool } from './db.ts'
+import { reports } from './reports.ts'
 import { ownSite, publicSite } from './sites.ts'
 import { start } from './start.ts'
 import { join, team } from './team.ts'
@@ -37,6 +38,7 @@ app.route('/api/join', join)
 app.route('/api/builds', builds)
 app.route('/api/site', publicSite)
 app.route('/api/logo', logo)
+app.route('/api/report', reports)
 
 app.onError((error, c) => {
   if (error instanceof Refused) return c.json({ message: error.message }, error.status)

@@ -12,12 +12,13 @@ import { asVisitor, inWorkspace, newestBlueprint, Refused, type SignedIn } from 
 const FORMS_PER_DAY = 200
 const visitorMaySend = perAddress(10, 10 * 60_000)
 
-type Found = { crm: string; slug: string; published: boolean; logo: string | null; site: Site; blueprint: Blueprint }
+// `offline`: we took it offline, see scripts/website.ts.
+type Found = { crm: string; slug: string; published: boolean; offline: boolean; logo: string | null; site: Site; blueprint: Blueprint }
 type FormField = Field & { required: boolean }
 
 // Without the forms for a list that was removed.
 export async function findSite(db: Pick<PoolClient, 'query'>, where: string, value: string): Promise<Found | undefined> {
-  const { rows } = await db.query<Omit<Found, 'blueprint'>>(`select workspace_id as crm, slug, published, ${logoOf('sites.workspace_id')}, definition as site from sites where ${where}`, [value])
+  const { rows } = await db.query<Omit<Found, 'blueprint'>>(`select workspace_id as crm, slug, published, offline_since is not null as offline, ${logoOf('sites.workspace_id')}, definition as site from sites where ${where}`, [value])
   if (!rows[0]) return undefined
   const { site, ...found } = rows[0]
   const { blueprint } = await newestBlueprint(db, found.crm)
@@ -57,12 +58,17 @@ export const ownSite = new Hono<SignedIn>()
 
 const noSite = () => new Refused(404, 'This CRM has no website.')
 
+const stopped = () => {
+  const { CONTACT_EMAIL } = process.env
+  return new Refused(409, `We took a website of this CRM’s owner offline, so no website can be published here now.${CONTACT_EMAIL ? ` Write to ${CONTACT_EMAIL} about it.` : ''}`)
+}
+
 ownSite.get('/:crm/site', async (c) => {
   const id = c.req.param('crm')
   const found = await inWorkspace(c.get('userId'), id, 'viewer', (db) => findSite(db, 'workspace_id = $1', id))
   if (!found) throw noSite()
-  const { site, slug, published, logo } = found
-  return c.json({ site, slug, published, logo, forms: formsOf(found) })
+  const { site, slug, published, offline, logo } = found
+  return c.json({ site, slug, published, offline, logo, forms: formsOf(found) })
 })
 
 ownSite.patch('/:crm/site', async (c) => {
@@ -70,8 +76,8 @@ ownSite.patch('/:crm/site', async (c) => {
   const body = z.strictObject({ published: z.boolean() }).safeParse(await c.req.json().catch(() => null))
   return inWorkspace(c.get('userId'), id, 'owner', async (db) => {
     if (!body.success) return c.json({ message: 'Choose if the website is published or not.' }, 400)
-    const changed = await db.query('update sites set published = $2, updated_at = now() where workspace_id = $1', [id, body.data.published])
-    if (!changed.rowCount) throw noSite()
+    const changed = await db.query('update sites set published = $2, updated_at = now() where workspace_id = $1 and not ($2 and owner_is_offline())', [id, body.data.published])
+    if (!changed.rowCount) throw (await findSite(db, 'workspace_id = $1', id)) ? stopped() : noSite()
     return c.body(null, 204)
   })
 })
@@ -81,10 +87,11 @@ export const publicSite = new Hono()
 
 const notFound = () => new Refused(404, 'This website was not found.')
 
-async function findPublished(slug: string): Promise<Found> {
+// Also says no to one that is not published or that we took offline, in the same words, so nobody learns which addresses exist.
+export async function findPublished(slug: string): Promise<Found> {
   // Postgres refuses some characters, and a slug has none of them.
   if (!/^[a-z0-9-]+$/.test(slug)) throw notFound()
-  return (await findSite(pool, 'slug = $1 and published', slug)) ?? Promise.reject(notFound())
+  return (await findSite(pool, 'slug = $1 and published and offline_since is null', slug)) ?? Promise.reject(notFound())
 }
 
 publicSite.get('/:slug', async (c) => {
