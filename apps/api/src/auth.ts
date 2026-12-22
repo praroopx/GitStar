@@ -107,6 +107,8 @@ export const auth = betterAuth({
     enabled: true,
     // shortcut: counts live in this process's memory, move to shared storage when there are two API servers
     customRules: {
+      // The web app asks this for every page, so all visitors would share one limit. The cookie can't be guessed.
+      '/get-session': false,
       '/sign-in/email': { window: 60, max: 10 },
       '/sign-up/email': { window: 600, max: 10 },
       '/request-password-reset': { window: 600, max: 5 },

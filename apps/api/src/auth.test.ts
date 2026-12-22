@@ -1,6 +1,6 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { linkIn, mailTo, post } from '../test/people.ts'
+import { linkIn, mailTo, person, post } from '../test/people.ts'
 import { app } from './app.ts'
 import { pool } from './db.ts'
 import { MAILS_A_DAY } from './mail.ts'
@@ -240,4 +240,11 @@ test('one visitor can make 10 accounts and ask for 5 links of a kind in ten minu
 test('requests from other websites are refused', async () => {
   const response = await call('/sign-in/email', { body: riya, cookie: 'a=b', from: 'https://evil.example' })
   assert.equal(response.status, 403)
+})
+
+test('asking who is signed in has no limit, because the web app asks it for every page of every visitor', async () => {
+  const { cookie, name } = await person()
+  const answers = await Promise.all(Array.from({ length: 150 }, () => app.request('/api/auth/get-session', { headers: { cookie } })))
+  expect(new Set(answers.map((r) => r.status))).toEqual(new Set([200]))
+  expect(((await answers.at(-1)!.json()) as { user: { name: string } }).user.name).toBe(name)
 })
