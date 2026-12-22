@@ -85,11 +85,15 @@ export async function perform(world: World = { email: sendMail, call }): Promise
        where exists (select 1 from automation_runs u where u.automation_id = a.id and u.status = 'waiting' and u.next_try <= now())
        order by (select max(b.worked_at) from automations b where b.workspace_id = a.workspace_id), a.worked_at, a.action->>'type' <> 'assign', a.created_at
        limit 1 for update of a skip locked
-     ), turn as (update automations set worked_at = clock_timestamp() where id in (select id from next))
-     update automation_runs set tries = tries + 1, next_try = now() + interval '1 minute' * power(5, tries)
-     where id in (
+     ), turn as (
+       update automations set worked_at = clock_timestamp() where id in (select id from next)
+     ), batch as materialized (
+       -- Materialized, or Postgres may ask this again for each row, and then the limit means nothing.
        select id from automation_runs where automation_id = (select id from next) and status = 'waiting' and next_try <= now()
-       order by id limit (select case when email then $1::int else $2 end from next) for update skip locked)
+       order by id limit (select case when email then $1::int else $2 end from next) for update skip locked
+     )
+     update automation_runs set tries = tries + 1, next_try = now() + interval '1 minute' * power(5, tries)
+     where id in (select id from batch)
      returning id, record_id as record, tries, automation_id as rule`,
     [IN_ONE_EMAIL, AT_ONCE],
   )

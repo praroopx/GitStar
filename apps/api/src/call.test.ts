@@ -48,6 +48,8 @@ test('sends JSON to the address that was checked, and does not follow it elsewhe
   expect(seen).toEqual([['no-such-name.example', 'application/json', { name: 'नमस्ते' }]])
   await expect(post(at('/bad'), '127.0.0.1', {})).rejects.toThrow('answered with 500')
   await expect(post(at('/else'), '127.0.0.1', {})).rejects.toThrow('answered with 302')
+  // A stopped server has no port any more, and without one this would ask whatever runs on port 80.
+  const gone = at('/ok')
   await server.stop(true)
-  await expect(post(at('/ok'), '127.0.0.1', {})).rejects.toThrow('did not answer')
+  await expect(post(gone, '127.0.0.1', {})).rejects.toThrow('did not answer')
 })
