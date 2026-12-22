@@ -1,0 +1,92 @@
+/* Sky: three wide stripes painted across the wall. */
+.checks {
+  background: var(--sky);
+}
+
+.checks h2 {
+  max-width: 21ch;
+  font-size: clamp(2.25rem, 1.1rem + 4.4vw, 5rem);
+}
+
+.stories {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(1rem, 1.8vw, 1.5rem) clamp(36px, 5.4vw, 80px);
+  margin-top: clamp(2rem, 4.5vw, 4rem);
+}
+
+.stories > :is(blockquote, div, p) {
+  position: relative;
+  z-index: 2;
+  padding: 1.15rem 1.35rem 1rem;
+  color: var(--on-kind);
+  background: var(--k);
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+.stories > .found {
+  padding-block: 1.85rem 1.6rem;
+}
+
+.stories h3 {
+  font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
+}
+
+.stories .found h3 {
+  font-size: clamp(2rem, 1rem + 2.6vw, 3.25rem);
+}
+
+.stories h3 + p {
+  margin-top: 0.45rem;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+/* An empty place: there is no sentence to start from. */
+.stories > .nothing {
+  border: 1px dashed var(--ink);
+  color: var(--ink);
+  background: none;
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(2rem, 4.5vw, 4rem);
+}
+
+.foot p {
+  max-width: 48ch;
+  font-size: var(--t-22);
+  line-height: 1.35;
+}
+
+@media (max-width: 860px) {
+  .stories,
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stories {
+    gap: 22px;
+  }
+
+  /* Each story starts with what was written, a little apart from the one above. */
+  .stories > :is(blockquote, p):not(:first-child) {
+    margin-top: 1.75rem;
+  }
+
+  .stories > .found {
+    padding-block: 1.25rem 1.1rem;
+  }
+}

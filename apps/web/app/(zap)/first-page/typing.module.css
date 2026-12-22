@@ -1,0 +1,336 @@
+/* Rose: one long line to write on, and the board that changes under it. */
+.typing {
+  background: var(--rose);
+}
+
+/* One line from wall to wall, as wide as the line you write on. */
+.head h2 {
+  font-size: clamp(2.5rem, 6.3vw, 5.625rem);
+}
+
+.head p {
+  max-width: 70ch;
+  margin-top: 1.1rem;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 1.25rem;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding: 1.1rem 1.1rem 1.1rem 1.6rem;
+  border-radius: 10px;
+  background: var(--sheet);
+}
+
+/* The ring is on the box, because the field itself has no edge to see. */
+.box:has(textarea:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.box label {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
+
+/* What is typed is the biggest thing here, so it can be read while it is written. */
+.box textarea {
+  display: block;
+  width: 100%;
+  height: 1.5em;
+  padding: 0.2em 0 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: none;
+  font-size: clamp(1.5rem, 0.8rem + 2.1vw, 2.625rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  caret-color: var(--hibiscus);
+  resize: none;
+}
+
+.box textarea::placeholder {
+  color: #64756f;
+  opacity: 1;
+}
+
+/* Hibiscus is for starting your own. Here you only try something. */
+.typing .quiet {
+  --primary: var(--bottle);
+  --press: var(--bottle-deep);
+}
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin-top: clamp(1.25rem, 2.4vw, 2rem);
+}
+
+/* It gets the focus so a screen reader reads it and Tab goes on from there. It is not a control, so it has no ring. */
+.typing .answer:focus-visible,
+.typing .box textarea:focus-visible {
+  outline: 0;
+}
+
+.said {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+.said p {
+  line-height: 1.4;
+}
+
+.typing :is(.undo, .cancel) {
+  flex: none;
+  min-height: 44px;
+  padding: 0.3rem 0.5rem 0.2rem;
+  border: 0;
+  background: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.typing :is(.undo, .cancel):hover {
+  text-decoration-thickness: 2px;
+}
+
+.typing .undo {
+  margin-top: -10px;
+}
+
+.typing .ready :is(button, span) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 0 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--t-18);
+  text-align: left;
+  line-height: 1.35;
+}
+
+.ready li {
+  border-top: 1px solid var(--line);
+}
+
+.ready li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.ready button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.proposal {
+  padding: 1.1rem 1.25rem 0.9rem;
+  border-radius: var(--r);
+  background: var(--sheet);
+}
+
+.proposal > p:first-child {
+  font-size: var(--t-22);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.proposal > p + p {
+  margin-top: 0.4rem;
+  color: var(--soft);
+}
+
+.proposal > div {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+/* One painted board: a line for each stage, with its leads on it. */
+.board {
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--on-kind);
+  background: var(--k);
+}
+
+.board h3 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: 1rem 1.35rem 0.75rem;
+}
+
+.board h3 span {
+  font-size: var(--t-14);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* The stages measure their place from here. */
+.board ol {
+  position: relative;
+}
+
+.board ol > li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.34fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0.7rem 0.7rem 1.35rem;
+  border-top: 1px solid rgb(247 250 248 / 0.24);
+  background: var(--k);
+}
+
+.board h4 {
+  font-size: var(--t-18);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.board h4 span {
+  border-radius: 3px;
+}
+
+.board ol > li > p {
+  padding: 0.6rem 0 0.5rem;
+}
+
+.board ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.board ul li {
+  padding: 0.6rem 0.8rem 0.45rem;
+  border-radius: 4px;
+  color: #16241d;
+  background: #fff;
+  line-height: 1.3;
+}
+
+.board b {
+  font-weight: 650;
+}
+
+.board dl {
+  font-size: var(--t-14);
+}
+
+.board dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-inline: -0.3rem;
+  padding: 0.1rem 0.3rem 0;
+  border-radius: 3px;
+}
+
+.board :is(dt, dd) {
+  color: #4a5b53;
+}
+
+/* The last change, in marigold, until the next one. */
+.board [data-fresh] {
+  color: #16241d;
+  background: var(--marigold);
+}
+
+.board h4 [data-fresh] {
+  margin-inline: -0.3em;
+  padding: 0.12em 0.3em 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.board [data-fresh] :is(dt, dd) {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board [data-fresh] {
+    animation: paint 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+
+/* As a brush does it, from left to right. */
+@keyframes paint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .box {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    padding: 0.9rem;
+  }
+
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .board h3 {
+    padding-inline: 1rem;
+  }
+
+  .board ol > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.7rem 0.6rem 0.6rem;
+  }
+
+  .board h4 {
+    padding-left: 0.4rem;
+  }
+
+  .board ol > li > p {
+    padding: 0 0.4rem;
+  }
+}
+
+/* The longest sentence needs two lines here. */
+@media (max-width: 640px) {
+  .box textarea {
+    height: 2.7em;
+  }
+}
+
+@media (max-width: 420px) {
+  .board ul {
+    gap: 0.4rem;
+  }
+
+  .board ul li {
+    padding-inline: 0.6rem;
+  }
+
+  /* "School Name" and its value don't fit on one line in a card this narrow. */
+  .board dl > div {
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+}

@@ -1,0 +1,138 @@
+/* What it can't do yet: shops that are still shut, and next to each one what you do for now. */
+.closed {
+  background: var(--rose);
+}
+
+.closed h2,
+.questions h2 {
+  font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
+}
+
+.closed dl {
+  display: grid;
+  gap: 12px;
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+.closed dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+
+.closed :is(dt, dd) {
+  display: flex;
+  align-items: center;
+  min-height: 104px;
+  padding: 1rem 1.35rem 1.1rem;
+}
+
+/* The same slats as the shutter. The foot bar is what makes it a closed shop. */
+.closed dt {
+  border-bottom: 10px solid #64756f;
+  border-radius: var(--r) 0 0 0;
+  background: repeating-linear-gradient(0deg, var(--steel-line) 0 1px, var(--steel-shade) 1px 6px, var(--steel) 6px 22px);
+  color: var(--bottle-deep);
+  font-size: clamp(1.375rem, 0.9rem + 1.4vw, 2rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.closed dd {
+  border-radius: 0 var(--r) var(--r) 0;
+  background: var(--sheet);
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+.questions {
+  background: var(--whitewash);
+}
+
+.questions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 5rem);
+}
+
+.questions h2 {
+  color: var(--bottle);
+}
+
+.questions details {
+  border-top: 1px solid var(--line);
+}
+
+.questions details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.questions summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 60px;
+  padding: 1rem 0 0.8rem;
+  font-size: var(--t-22);
+  font-weight: 650;
+  line-height: 1.25;
+  list-style: none;
+}
+
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.questions summary:hover {
+  color: var(--bottle);
+}
+
+.questions svg {
+  flex: none;
+  color: var(--bottle);
+}
+
+.questions [open] svg {
+  transform: rotate(45deg);
+}
+
+.questions p {
+  max-width: 62ch;
+  padding: 0 2.75rem 1.6rem 0;
+  font-size: var(--t-18);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .questions svg {
+    transition: transform 0.2s var(--ease);
+  }
+}
+
+@media (max-width: 860px) {
+  .questions > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .questions p {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .closed dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .closed dt {
+    min-height: 84px;
+    border-radius: var(--r) var(--r) 0 0;
+  }
+
+  .closed dd {
+    min-height: 0;
+    border-radius: 0 0 var(--r) var(--r);
+  }
+}

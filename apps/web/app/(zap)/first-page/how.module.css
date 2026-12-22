@@ -1,0 +1,145 @@
+/* Whitewash, for reading: the owner's words on the wall, and on the right the board each phrase became. */
+.how {
+  background: var(--whitewash);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.25rem clamp(2rem, 6vw, 6rem);
+  margin-bottom: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.head h2 {
+  color: var(--bottle);
+  font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
+}
+
+.head p {
+  max-width: 46ch;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+.row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(48px, 7.6vw, 110px);
+  padding-block: clamp(2rem, 4.5vw, 4rem);
+}
+
+.row blockquote {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(1.1875rem, 0.95rem + 0.8vw, 1.625rem);
+  line-height: 1.55;
+}
+
+/* Flat on the wall, with an edge, because white on whitewash has none. */
+.part {
+  position: relative;
+  z-index: 2;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 var(--r) var(--r) 0;
+  background: var(--sheet);
+}
+
+/* Whole pixel heights, so a band ends level with its row. */
+.part h3 {
+  padding: 18px 20px 14px;
+  line-height: 26px;
+}
+
+.part li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 9px 20px 6px;
+  border-top: 1px solid var(--line);
+  line-height: 24px;
+}
+
+.part li[id] {
+  /* Over the board's own edge, so nothing cuts the band. */
+  margin-inline: -1px;
+  padding-inline: 21px;
+  border-color: transparent;
+  color: var(--on-kind);
+  background: var(--k);
+  font-weight: 650;
+}
+
+/* Two of one colour together are still two. */
+.part li[id] + li[id] {
+  border-color: rgb(247 250 248 / 0.45);
+}
+
+.part > :last-child li[id]:last-child {
+  border-radius: 0 0 var(--r) 0;
+}
+
+.part li span {
+  font-size: var(--t-14);
+  font-weight: 400;
+  text-align: right;
+}
+
+/* The three lists are the point of this row, so they are bigger than the stages under them. */
+.part .kinds li {
+  padding-block: 14px 11px;
+  font-size: var(--t-22);
+}
+
+/* The website is the shop front, so it has the awning. */
+.front {
+  position: relative;
+  z-index: 2;
+}
+
+.front .part {
+  margin-top: calc(clamp(28px, 3.4vw, 48px) * -0.5);
+  padding-top: calc(clamp(28px, 3.4vw, 48px) * 0.5);
+}
+
+@media (max-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    display: block;
+    padding-block: 1.75rem;
+  }
+
+  .row > :nth-child(2) {
+    margin-top: 1.75rem;
+  }
+
+  .part {
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .part h3,
+  .part li {
+    padding-inline: 14px;
+  }
+
+  .part li[id] {
+    padding-inline: 15px;
+  }
+
+  .part > :last-child li[id]:last-child {
+    border-radius: 0;
+  }
+
+  .part .kinds li {
+    font-size: var(--t-18);
+  }
+}
