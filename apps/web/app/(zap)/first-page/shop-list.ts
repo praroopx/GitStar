@@ -5,9 +5,9 @@ export const shops = [
     name: 'Bright Steps Coaching',
     awning: ['rose', 'whitewash'],
     kinds: [
-      { plural: 'Monthly Students', stages: ['New Lead', 'Demo Scheduled', 'Demo Completed', 'Awaiting Decision', 'Follow Up', 'Enrolled', 'Payment Pending', 'Active', 'Cancelled', 'Declined'] },
-      { plural: 'Crash Course Students', stages: ['New Lead', 'Demo Scheduled', 'Demo Completed', 'Follow Up', 'Enrolled', 'Payment Pending', 'Course Ongoing', 'Completed', 'Cancelled', 'Declined'] },
-      { plural: 'School Workshop Leads', stages: ['New Lead', 'Contacted Principal', 'Proposal Sent', 'Negotiation', 'Follow Up', 'Signed', 'Invoice Sent', 'Workshop Completed', 'Lost'] },
+      { plural: 'Monthly Students', stages: ['New Lead', 'Demo Scheduled', 'Demo Completed', 'Awaiting Decision', 'Follow Up', 'Enrolled', 'Payment Pending', 'Declined'] },
+      { plural: 'Crash Course Students', stages: ['New Lead', 'Demo Scheduled', 'Demo Completed', 'Follow Up', 'Enrolled', 'Payment Pending', 'Completed', 'Declined'] },
+      { plural: 'School Workshop Leads', stages: ['New Lead', 'Contacted Principal', 'Proposal Sent', 'Follow Up', 'Signed', 'Invoice Sent', 'Workshop Completed', 'Lost'] },
     ],
   },
   {
@@ -25,7 +25,7 @@ export const shops = [
     awning: ['marigold', 'night'],
     kinds: [
       { plural: 'Free Trials', stages: ['New Lead', 'Trial Booked', 'Trial Done', 'Thinking', 'Joined', 'Lost'] },
-      { plural: 'Members', stages: ['Active', 'Renewal Due', 'Renewed', 'Left'] },
+      { plural: 'Members', stages: ['Active', 'Paused', 'Renewal Due', 'Renewed', 'Left'] },
     ],
   },
   {
