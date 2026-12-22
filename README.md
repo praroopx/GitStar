@@ -17,7 +17,7 @@ Then try these:
 1. Drag a lead to another stage, with the same board open in a second window.
 2. Open **Setup** in the menu with the CRM's name, and type "add a field for school name" (this one needs an AI key). You see before and after, and nothing changes until you approve.
 3. Open **Automations** and read what the rules did.
-4. Open **Website**, publish it, and send its form. The lead lands on the board.
+4. Open **Website**, go to its public address, and send its form. The lead lands on the board.
 5. Open http://localhost:3000/design for the design system.
 
 ![The demo: a board with leads, three rules at work, and no account](docs/screenshots/step-7/03-demo.png)
@@ -175,13 +175,13 @@ Every request for a CRM goes through `inWorkspace` in `apps/api/src/workspace.ts
 
 One machine at AWS runs everything, for about $23 a month in Mumbai. `deploy/aws.yml` makes it, and [the plan](docs/plans/2026-12-22-step-8-online.md) says why it looks like this.
 
-1. **AWS account:** make one, and turn on two-step sign-in. Choose the region **Mumbai (ap-south-1)** for everything below.
+1. **AWS account:** make one, choose the **Paid plan**, and turn on two-step sign-in. New customers get the free credits on that plan too. The Free plan can't run this machine, and closes the account when it ends. Choose the region **Mumbai (ap-south-1)** for everything below.
 2. **Domain:** buy one anywhere.
 3. **Email:** in Amazon SES, add your domain and the DNS records it shows. Then make SMTP credentials, and ask for "production access". Until AWS agrees, emails only reach addresses that you confirmed there. Any other service with SMTP works too.
-4. **Settings:** in Systems Manager, under Parameter Store, make a parameter named `/zapfront/env` of the type **SecureString**. Fill it in like [deploy/settings.example](deploy/settings.example). This is the only place for your keys.
+4. **Settings:** in Systems Manager, under Parameter Store, make a parameter named `/zapfront/env` of the type **SecureString**. Fill it in like [deploy/settings.example](deploy/settings.example). This is the only place for your keys. Open it once more with "Show", and check that each setting is still on its own line.
 5. **Images:** GitHub builds them on each push to `main`. Open the packages `crm-maker/api` and `crm-maker/web` once and make them public, so the machine can download them. They hold only what is in this repo.
-6. **The machine:** in CloudFormation, choose "Create stack", upload `deploy/aws.yml` and fill in your domain and email. **From here it costs money.** Confirm the email that AWS sends you, or no alarm reaches you.
-7. **The address:** under "Outputs" is the address. Point your domain there with an A record. The website is up some minutes later. Until then, one email says that it is not well.
+6. **The machine:** in CloudFormation, choose "Create stack", upload `deploy/aws.yml` and fill in your domain and email. **From here it costs money.** For the subnet, take any of the list. Confirm the email that AWS sends you, or no alarm reaches you.
+7. **The address:** under "Outputs" is the address. Point your domain there with an A record. The website is up some minutes later. If not, `sudo docker restart zapfront-caddy-1` makes it ask for its certificate again. Until it is up, one email says that it is not well.
 8. **Updates:** copy the other outputs to GitHub, under Settings, Secrets and variables, Actions, Variables: `AWS_ROLE`, `AWS_MACHINE` and `AWS_UPDATE`. From then on each push to `main` goes online after the tests. A version that does not come up is replaced by the one before.
 
 The AI keys decide who reads what people type: on Google's free plan, people at Google may. See the AI note in the [design](docs/design.md).
@@ -193,11 +193,22 @@ In the AWS website, choose the machine and then "Connect", "Session Manager". Th
 | To | Type |
 |---|---|
 | See why it is not well | `sudo journalctl -u zapfront-alive -n 20` |
-| See why an update went back | `sudo journalctl -u zapfront -t zapfront -n 100` |
+| See why the first start does not end | `sudo journalctl -u zapfront -n 50` |
+| See why an update went back | `sudo journalctl -t zapfront -n 100` |
 | Use new settings | `sudo /opt/zapfront/deploy/run.sh` |
 | See the backups, or put one back | `sudo /opt/zapfront/deploy/restore.sh`, with a name or `newest` |
+| Move to another domain | `sudo nano /etc/zapfront`, change `SITE`, then the line for new settings |
+| Get the security updates of Linux, each month | `sudo dnf upgrade -y --releasever=latest && sudo reboot` |
 | Read reports of websites | `sudo docker exec zapfront-api-1 bun scripts/website.ts reports` |
 
 An email comes when the website stops answering, the disk is almost full or a night passes without a backup.
+
+### When the machine is lost
+
+1. Write down the name of the old backup bucket. It is under "Outputs".
+2. Delete the stack. The bucket stays. Its backups still end after 14 days, so don't wait.
+3. Do steps 6 to 8 from above again. The address and the outputs are new.
+4. In S3, copy the newest `.dump` from the old bucket to the new one.
+5. On the machine, type `sudo /opt/zapfront/deploy/restore.sh` with the name of that file. Not `newest`: that is the empty database of the new machine.
 
 This repo began as GitStar, an earlier idea. Its notes are in [docs/old-gitstar](docs/old-gitstar/design.md).

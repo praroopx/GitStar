@@ -61,7 +61,8 @@ export const Door = ({ title, children }: { title: string; children: ReactNode }
 
 // While no mail service is set up, emails reach nobody, so it says where they are.
 export async function TestInbox() {
-  const { testInbox } = (await get<{ testInbox: string | null }>('test-inbox')) ?? {}
+  // Only a note, so without an answer the page goes on without it.
+  const { testInbox } = (await get<{ testInbox: string | null }>('test-inbox').catch(() => undefined)) ?? {}
   if (!testInbox) return null
   return (
     <p className={css.note}>

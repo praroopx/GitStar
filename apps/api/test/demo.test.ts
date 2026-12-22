@@ -6,6 +6,7 @@ import type { Blueprint, CrmRecord } from '../src/blueprint.ts'
 import { pool } from '../src/db.ts'
 import { forgetGuests } from '../src/start.ts'
 import { templates } from '../src/templates.ts'
+import coaching from './coaching.json' with { type: 'json' }
 import { draft, invite, type Person, person, personWithCrm, post } from './people.ts'
 
 // A small local server plays the AI: it always has one change to offer.
@@ -68,7 +69,7 @@ test('one press gives a visitor a CRM and signs them in as a guest', async () =>
 
   const { body } = await one.call('GET', `crm/${one.crm}`)
   expect([body.name, body.role, body.people]).toEqual(['Naya Look CRM', 'owner', [{ id: one.id, name: 'Guest' }]])
-  expect((await one.call('GET', `crm/${one.crm}/site`)).body).toMatchObject({ published: false, site: { title: 'Naya Look Salon' } })
+  expect((await one.call('GET', `crm/${one.crm}/site`)).body).toMatchObject({ published: true, site: { title: 'Naya Look Salon' } })
   expect(post.mock.calls.filter(([mail]) => mail.to === one.email)).toEqual([])
   // Each demo is on its own.
   const two = await guest()
@@ -171,6 +172,16 @@ test('a guest cannot use up an invite that was meant for a person with an accoun
   expect((await friend.call('POST', `join/${link}`)).status).toBe(200)
 })
 
+test('a guest cannot put their own text online, and not bring a website back', async () => {
+  const one = await guest()
+  const own = crypto.randomUUID()
+  expect((await one.call('POST', 'crm', { id: own, draft: coaching.crm, site: { ...coaching.site, title: 'Your Bank' } })).status).toBe(201)
+  expect(await one.call('PATCH', `crm/${own}/site`, { published: true })).toEqual({ status: 403, body: { message: expect.stringContaining('Make an account') } })
+  expect((await one.call('GET', `crm/${own}/site`)).body.published).toBe(false)
+  expect((await one.call('PATCH', `crm/${one.crm}/site`, { published: false })).status).toBe(204)
+  expect((await one.call('PATCH', `crm/${one.crm}/site`, { published: true })).status).toBe(403)
+})
+
 test('a demo that does not exist, or that another website asks for, is refused', async () => {
   for (const template of ['bank', '', null, 7]) expect([template, (await ask(template)).status]).toEqual([template, 404])
   // It would sign the visitor out of their own account.
@@ -265,7 +276,6 @@ test('after a day a guest is gone, with the CRMs that nobody else owns', async (
   await friend.call('POST', `join/${await invite(old, 'member')}`)
   await old.call('POST', `crm/${old.crm}/template`, { name: 'Mine' })
   const { slug } = (await old.call('GET', `crm/${old.crm}/site`)).body
-  await old.call('PATCH', `crm/${old.crm}/site`, { published: true })
 
   await forgetGuests()
   expect((await old.call('GET', `crm/${old.crm}`)).status).toBe(200)

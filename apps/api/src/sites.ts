@@ -76,6 +76,8 @@ ownSite.patch('/:crm/site', async (c) => {
   const body = z.strictObject({ published: z.boolean() }).safeParse(await c.req.json().catch(() => null))
   return inWorkspace(c.get('userId'), id, 'owner', async (db) => {
     if (!body.success) return c.json({ message: 'Choose if the website is published or not.' }, 400)
+    // Nobody knows who a guest is, and they can bring their own text. The website of the demo itself is public from the start.
+    if (body.data.published && c.get('guest')) throw new Refused(403, 'A demo cannot publish a website. Make an account, it is free, and do it there.')
     const changed = await db.query('update sites set published = $2, updated_at = now() where workspace_id = $1 and not ($2 and owner_is_offline())', [id, body.data.published])
     if (!changed.rowCount) throw (await findSite(db, 'workspace_id = $1', id)) ? stopped() : noSite()
     return c.body(null, 204)

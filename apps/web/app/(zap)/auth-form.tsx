@@ -100,7 +100,7 @@ export function SentTo({ again, next }: { again: boolean; next?: string }) {
         {again && 'Your email is not confirmed yet. '}
         We sent {again ? 'a new link' : 'an email'} to {address ? <strong>{address}</strong> : 'your address'}. Open {again ? 'it' : 'the link in it'} to go on.
       </p>
-      <p>Nothing after a minute? Look in your spam folder too. We send at most 3 emails an hour to one address.</p>
+      <p>Nothing after a minute? Look in your spam folder too. We send at most 3 of these an hour to one address.</p>
       <LinkForm key={address} kind="confirm" next={next} address={address} />
     </>
   )
@@ -133,7 +133,7 @@ export function LinkForm({ kind, next, address }: { kind: keyof typeof links; ne
       {trouble}
       {/* The same for every address, so it doesn't reveal who has an account. */}
       <p role="status" className={css.sent}>
-        {sent && (address ? said : `${said} We send at most 3 emails an hour to one address.`)}
+        {sent && (address ? said : `${said} We send at most 3 of these an hour to one address.`)}
       </p>
       <button className={address ? css.quiet : first.btn} aria-disabled={asking}>
         {asking ? 'Sending…' : sent || address ? 'Send it again' : 'Send me a link'}

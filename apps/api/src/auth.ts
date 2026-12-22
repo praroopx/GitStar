@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware, getIP } from 'better-auth/api'
 import { env, pool } from './db.ts'
 import { atMost } from './limit.ts'
 import { letter, type Mail, mayMail, sendMail } from './mail.ts'
@@ -9,14 +9,21 @@ export const GUESTS = '@demo.invalid'
 export const isGuest = (email: string) => email.endsWith(GUESTS)
 
 const HOUR = 60 * 60
-// Anyone can type a stranger's address into these forms, so nobody's inbox gets flooded.
+// Anyone can type a stranger's address into these forms, so nobody's inbox gets flooded. Each kind of email is counted apart,
+// or a stranger who signs up with your address could keep you from getting a new password.
 const mailboxMayGet = atMost(3, HOUR * 1000)
+// name+anything@ is the same mailbox as name@ at most mail services.
+const mailboxOf = (email: string) => email.toLowerCase().replace(/\+.*(?=@)/, '')
+// So that nobody can use up the emails that everyone shares.
+const visitorMayCause = atMost(60, 24 * HOUR * 1000)
 
 // Nobody waits for this, or the time an answer takes would tell who has an account. Problems are only in the log, without the address.
-async function mailAccount(mail: Mail) {
-  if (isGuest(mail.to) || !mailboxMayGet(mail.to)) return
+async function mailAccount(kind: 'confirm' | 'taken' | 'reset', mail: Mail, request: Request | undefined) {
+  if (isGuest(mail.to) || !mailboxMayGet(`${kind} ${mailboxOf(mail.to)}`)) return
+  if (request && !visitorMayCause(getIP(request, auth.options) ?? 'unknown')) return console.error('An account email was not sent: one visitor caused too many today.')
   try {
-    if (await mayMail('account', 1)) await sendMail(mail)
+    // Apart too, so that people get back in on a day when strangers used up the emails for new accounts.
+    if (await mayMail(kind === 'reset' ? 'reset' : 'account', 1)) await sendMail(mail)
     else console.error('An account email was not sent: the limit for today is used up (MAILS_A_DAY in mail.ts).')
   } catch (error) {
     // The message of a mail server often has the address in it.
@@ -52,6 +59,7 @@ export const auth = betterAuth({
     onExistingUserSignUp: async ({ user }, request) => {
       const asked = (await request?.json())?.callbackURL
       void mailAccount(
+        'taken',
         letter({
           to: user.email,
           subject: 'You already have an account',
@@ -60,12 +68,16 @@ export const auth = betterAuth({
           other: { words: 'Forgot your password? Set a new one', href: pageOf('/forgot', asked) },
           small: 'If it wasn’t you, ignore this email. Nothing has changed.',
         }),
+        request,
       )
     },
     resetPasswordTokenExpiresIn: HOUR,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: async ({ user, url }) =>
+    // The link was in an email, so it proves the address as well.
+    onPasswordReset: async ({ user }) => void (await pool.query('update "user" set "emailVerified" = true where id = $1', [user.id])),
+    sendResetPassword: async ({ user, url }, request) =>
       void mailAccount(
+        'reset',
         letter({
           to: user.email,
           subject: 'Set a new password',
@@ -73,23 +85,34 @@ export const auth = betterAuth({
           button: { words: 'Choose a new password', href: linkTo('/new-password', url) },
           small: 'The link works once, for 1 hour. If you didn’t ask for this, ignore this email. Your password stays the same.',
         }),
+        request,
       ),
   },
   emailVerification: {
     expiresIn: 24 * HOUR,
     sendOnSignIn: true,
-    autoSignInAfterVerification: true,
+    // Someone else may have signed up with this address first, with a password that only they know. So the link never signs in:
+    // whoever owns the mailbox then finds that their own password doesn't work, and sets a new one.
+    autoSignInAfterVerification: false,
     // No name in it: whoever signed up typed that, and it need not be the owner of this address.
-    sendVerificationEmail: async ({ user, url }) =>
+    sendVerificationEmail: async ({ user, url }, request) =>
       void mailAccount(
+        'confirm',
         letter({
           to: user.email,
           subject: 'Confirm your email',
-          about: 'Open this link and your Zapfront account is ready. It signs you in.',
+          about: 'Open this link, then sign in. Your Zapfront account is ready.',
           button: { words: 'Confirm my email', href: linkTo('/confirmed', url) },
           small: 'The link works for 24 hours. If you didn’t sign up, don’t open it, and nothing happens.',
         }),
+        request,
       ),
+  },
+  hooks: {
+    // The database can't keep a zero character or half a letter. It would fail later, and only for an address that has an account, or only for one that has none.
+    before: createAuthMiddleware(async ({ body }) => {
+      if (/\\u(0000|d[89a-f])/i.test(JSON.stringify(body ?? ''))) throw new APIError('BAD_REQUEST', { message: 'This text has a character in it that can’t be saved.' })
+    }),
   },
   databaseHooks: {
     user: {
@@ -119,8 +142,8 @@ export const auth = betterAuth({
     // Better Auth skips this check in test mode (which `bun test` sets), so keep it on everywhere.
     disableOriginCheck: false,
     // Sign-in is limited per visitor address: the last one in x-forwarded-for that isn't this machine.
-    // shortcut: Next.js passes that header on unchecked and doesn't add it, so visitors share one limit and can
-    // fake their way past it. Put a load balancer or nginx that adds it in front before this goes on the internet.
+    // Online, Caddy writes that header and throws away what a visitor claims (deploy/caddy/Caddyfile). Without it, as when
+    // developing, visitors share one limit and can fake their way past it.
     ipAddress: { trustedProxies: ['127.0.0.1', '::1'] },
   },
 })

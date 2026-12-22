@@ -4,6 +4,8 @@ export async function send<T = unknown>(method: string, path: string, body?: obj
   try {
     const response = await fetch(`/api/${path}`, {
       method,
+      // A guest who makes an account still has the sign-in of the demo, and with it the API refuses links for another address.
+      credentials: path === 'auth/send-verification-email' ? 'omit' : undefined,
       headers: body && { 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
     })

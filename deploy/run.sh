@@ -49,6 +49,9 @@ main() {
   new=${1:-${old:-$(git rev-parse origin/main)}}
   git merge-base --is-ancestor "$new" origin/main || { echo "$new is not on main."; exit 1; }
 
+  # Two pushes close together, or an old run at GitHub that someone starts again
+  if [ -n "$old" ] && [ "$new" != "$old" ] && git merge-base --is-ancestor "$new" "$old"; then echo "$old is online, which is newer."; exit 0; fi
+
   if [ -n "$old" ] && [ "$new" != "$old" ]; then ./backup.sh; fi
   if ! up "$new"; then
     # To the machine's own log: journalctl -t zapfront. Not to GitHub, whose log everyone can read.

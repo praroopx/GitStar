@@ -32,12 +32,15 @@ async function change(address: string, offline: boolean) {
     return rows[0]
   })
   if (!site) throw new Error(`There is no website "${tidy(address)}".`)
-  if (!offline) return `${about(site)}\n\n${site.published ? 'This website is online.' : 'The owner may publish this website again. It is not published now.'}`
   const { rows } = await pool.query<Website>(
-    `select ${website} from sites where published and offline_since is null and workspace_id in (
+    `select ${website} from sites where ${offline ? 'published and offline_since is null' : 'offline_since is not null'} and workspace_id in (
        select theirs.workspace_id from members theirs join members its using (user_id) where its.workspace_id = $1 and its.role = 'owner' and theirs.role = 'owner')`,
     [site.crm],
   )
+  if (!offline) {
+    const held = rows.length ? ['The same owner can’t publish any website while these are offline:', ...rows.map(about)] : []
+    return [`${about(site)}\n\n${site.published ? 'This website is online.' : held.length ? 'This website is not published.' : 'The owner may publish this website again. It is not published now.'}`, ...held].join('\n\n')
+  }
   return [`${about(site)}\n\nThis website is offline. Its owner can’t publish it, or any other one, until you bring it back.`, ...(rows.length ? ['The same owner still has these online:', ...rows.map(about)] : [])].join('\n\n')
 }
 

@@ -15,14 +15,17 @@ Parameters:
     AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
   MonthlyBudget:
     Type: Number
-    Description: In dollars. You get an email at half of it, at 80% and at all of it. It warns, it does not stop anything.
-    Default: 30
+    Description: In dollars. A normal month is about 27. You get an email at 80% and at all of it. It warns, it does not stop anything.
+    Default: 40
     MinValue: 1
   MachineType:
     Type: String
     Description: t4g.medium has 4 GB of memory, t4g.small has 2 GB and costs half
     Default: t4g.medium
     AllowedValues: [t4g.small, t4g.medium]
+  Subnet:
+    Type: AWS::EC2::Subnet::Id
+    Description: Take any of the list
   System:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Description: Leave this as it is
@@ -38,16 +41,25 @@ Resources:
         - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https }
         - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https over HTTP/3 }
 
+  # The fixed address belongs to this card, so the machine has it from its first second.
+  # It also fits only one machine. So a change of this stack that would swap the machine for an empty one fails, and all stays as it was.
+  Card:
+    Type: AWS::EC2::NetworkInterface
+    Properties:
+      Description: Zapfront
+      SubnetId: !Ref Subnet
+      GroupSet: [!GetAtt Firewall.GroupId]
+
   Machine:
     Type: AWS::EC2::Instance
-    # A change that needs a new machine leaves the old one, with its data, for you to delete.
+    DependsOn: AddressOfCard
     UpdateReplacePolicy: Retain
     DeletionPolicy: Delete
     Properties:
       ImageId: !Ref System
       InstanceType: !Ref MachineType
       IamInstanceProfile: !Ref MachineProfile
-      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      NetworkInterfaces: [{ DeviceIndex: '0', NetworkInterfaceId: !Ref Card }]
       # Under long heavy load it gets slower, not more expensive.
       CreditSpecification: { CPUCredits: standard }
       # One step, so the machine itself can use its AWS role, and the app in its containers can't.
@@ -70,11 +82,11 @@ Resources:
     Properties:
       Tags: [{ Key: Name, Value: Zapfront }]
 
-  AddressOfMachine:
+  AddressOfCard:
     Type: AWS::EC2::EIPAssociation
     Properties:
       AllocationId: !GetAtt Address.AllocationId
-      InstanceId: !Ref Machine
+      NetworkInterfaceId: !Ref Card
 
   Backups:
     Type: AWS::S3::Bucket
@@ -214,8 +226,6 @@ Resources:
         # What it would cost without free credits, so their end is no surprise.
         CostTypes: { IncludeCredit: false, IncludeRefund: false }
       NotificationsWithSubscribers:
-        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
-          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
           Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref Email }]
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }

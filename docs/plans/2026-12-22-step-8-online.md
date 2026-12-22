@@ -81,7 +81,7 @@ visitor ── https ──> Caddy ──> /api   API      ─┐
 **Files:** `deploy/aws.yml`, `deploy/start.sh`
 
 1. Makes: the machine, its disk (encrypted) and fixed address, a firewall with 80 and 443 only, a private bucket for backups, a role for the machine, a role for GitHub, and a budget.
-2. The budget emails the owner at 50%, 80% and 100% of $30 a month, and when the forecast passes it. It warns, it does not switch anything off.
+2. The budget emails the owner at 80% and 100% of $40 a month, and when the forecast passes it. It warns, it does not switch anything off.
 3. The machine reads its settings from one encrypted parameter, `/zapfront/env`, that the owner fills in.
 4. The machine's own AWS keys can't be read from inside the app: `call.ts` already refuses that address, and a test keeps it so.
 
@@ -137,6 +137,6 @@ visitor ── https ──> Caddy ──> /api   API      ─┐
 | | Then |
 |---|---|
 | AWS says no to the mail service | Any other mail service works by changing `SMTP_URL` |
-| The machine breaks | About an hour without the site: make the stack again, restore last night's backup. Up to a day of leads can be lost |
+| The machine breaks | About an hour without the site: make the stack again and restore last night's backup, as the README says. Up to a day of leads can be lost |
 | A link goes viral | The daily limits stop the AI and the emails. The rest gets slower |
 | Too many people for one machine | First move Postgres to its own service. Not before it is needed |

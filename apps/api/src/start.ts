@@ -183,6 +183,8 @@ async function createDemo(db: PoolClient, guest: string, id: string, template: T
     return { id: crypto.randomUUID(), rule, did: did.map((r) => ({ record: r.id, at: new Date(r.at.getTime() + days * 24 * HOUR + 1000) })) }
   })
   await createCrm(db, guest, { ...crm, id, records, from: `Made from the template "${from}".` })
+  // Its text is ours. A guest can't publish anything, see sites.ts.
+  await db.query('update sites set published = true where workspace_id = $1', [id])
   for (const [i, { id: automation, rule }] of rules.entries()) {
     // On only from this moment, which is after the leads were saved, or the worker would give away all of them.
     await db.query(

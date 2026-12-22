@@ -39,23 +39,40 @@ const newcomer = async (more: object = {}) => {
   expect((await call('/sign-up/email', { body: { ...account, ...more } })).status).toBe(200)
   return { ...account, mail: await mailTo(account.email) }
 }
+const signIn = async (body: object) => cookieOf(await call('/sign-in/email', { body }))
 const member = async () => {
   const account = await newcomer()
-  return { ...account, cookie: (await open(linkIn(account.mail))).cookie }
+  await open(linkIn(account.mail))
+  return { ...account, cookie: await signIn(account) }
 }
 
-test('sign up, open the link in the email, who am I, sign out, sign in', async () => {
+test('sign up, open the link in the email, sign in, who am I, sign out', async () => {
   assert.equal((await call('/sign-up/email', { body: riya })).status, 200)
-  const { cookie } = await open(linkIn(await mailTo(riya.email)))
+  await open(linkIn(await mailTo(riya.email)))
+  const signedIn = await call('/sign-in/email', { body: riya })
+  assert.equal(signedIn.status, 200)
+  assert.match(signedIn.headers.get('set-cookie')!, /session_token=.*HttpOnly.*SameSite=Lax/i)
+  const cookie = cookieOf(signedIn)
   assert.equal(await whoAmI(cookie), 'Riya')
   assert.equal(await whoAmI(''), undefined)
   assert.equal((await call('/sign-out', { body: {}, cookie })).status, 200)
   assert.equal(await whoAmI(cookie), undefined, 'the old cookie must stop working')
+})
 
-  const signIn = await call('/sign-in/email', { body: riya })
-  assert.equal(signIn.status, 200)
-  assert.match(signIn.headers.get('set-cookie')!, /session_token=.*HttpOnly.*SameSite=Lax/i)
-  assert.equal(await whoAmI(cookieOf(signIn)), 'Riya')
+test('someone who signed up with your address first gets nothing', async () => {
+  const email = `${crypto.randomUUID()}@example.com`
+  const theirs = { name: 'Not you', email, password: 'the password of a stranger' }
+  await answer('/sign-up/email', theirs)
+  await answer('/sign-up/email', { ...theirs, name: 'You', password })
+  // The link must not sign you in, or you would work in an account that they can open too.
+  expect(await open(linkIn(await mailTo(email)))).toEqual({ status: 302, to: '/confirmed', cookie: '' })
+  expect((await answer('/sign-in/email', { email, password })).status).toBe(401)
+  // So you set a password, and theirs is gone.
+  await answer('/request-password-reset', { email })
+  const token = /reset-password\/(\w+)/.exec(linkIn(await mailTo(email, 'new password')))![1]
+  expect((await answer('/reset-password', { newPassword: password, token })).status).toBe(200)
+  expect((await answer('/sign-in/email', theirs)).status).toBe(401)
+  expect((await answer('/sign-in/email', { email, password })).status).toBe(200)
 })
 
 test('the link leads to where the person was going, and never to a page that a stranger chose', async () => {
@@ -76,12 +93,11 @@ test('nobody can sign in before the link was opened, and hears why only with the
   const refused = await answer('/sign-in/email', { email: asha.email, password, callbackURL: '/confirmed?next=%2Fnew' })
   expect(refused).toMatchObject({ status: 403, body: { code: 'EMAIL_NOT_VERIFIED' } })
   // It comes with a new link.
-  const { to, cookie } = await open(linkIn(await mailTo(asha.email)))
-  expect([to, await whoAmI(cookie)]).toEqual(['/confirmed?next=%2Fnew', 'Asha'])
+  expect((await open(linkIn(await mailTo(asha.email)))).to).toBe('/confirmed?next=%2Fnew')
   expect((await answer('/sign-in/email', asha)).status).toBe(200)
 })
 
-test('a link that was used signs nobody in, and a wrong or old one says so', async () => {
+test('a link can be opened twice, and a wrong or old one says so', async () => {
   const asha = await newcomer()
   const link = linkIn(asha.mail)
   await open(link)
@@ -97,7 +113,8 @@ test('a link that was used signs nobody in, and a wrong or old one says so', asy
 test('nobody can say themselves that their email is right', async () => {
   const asha = await newcomer({ emailVerified: true })
   expect((await answer('/sign-in/email', asha)).status).toBe(403)
-  const { cookie } = await open(linkIn(asha.mail))
+  await open(linkIn(asha.mail))
+  const cookie = await signIn(asha)
   await answer('/update-user', { emailVerified: false, name: 'Asha K' }, cookie)
   expect((await (await call('/get-session', { cookie })).json()).user).toMatchObject({ name: 'Asha K', emailVerified: true })
 })
@@ -178,16 +195,62 @@ test('who signs up again with the same address gets an email that says so, and t
   expect(text + html).not.toContain('Not Asha')
 })
 
-test('one mailbox gets at most 3 of these emails an hour, whatever they are about', async () => {
+test('a new password also confirms the email, because the link was in it', async () => {
   const asha = await newcomer()
-  const count = () => post.mock.calls.filter(([one]) => one.to === asha.email).length
-  for (const path of ['/send-verification-email', '/request-password-reset', '/send-verification-email', '/request-password-reset']) {
-    expect((await answer(path, { email: asha.email.toUpperCase() })).status).toBe(200)
+  await answer('/request-password-reset', { email: asha.email })
+  const token = /reset-password\/(\w+)/.exec(linkIn(await mailTo(asha.email, 'new password')))![1]
+  await answer('/reset-password', { newPassword: 'a new password', token })
+  expect((await answer('/sign-in/email', { ...asha, password: 'a new password' })).status).toBe(200)
+})
+
+test('text that the database cannot keep is refused before it tells who has an account', async () => {
+  const nobody = () => `${crypto.randomUUID()}@example.com`
+  const odd: [string, object][] = [
+    ['/sign-up/email', { name: 'a\0' }],
+    ['/sign-up/email', { name: 'a', image: '\0' }],
+    ['/sign-up/email', { name: 'a', callbackURL: '/confirmed?next=\ud800' }],
+    ['/request-password-reset', { redirectTo: '/new-password?next=\ud800' }],
+    ['/send-verification-email', { callbackURL: '/confirmed?next=\ud800' }],
+  ]
+  const waiting = await newcomer()
+  for (const [path, body] of odd) {
+    for (const email of [riya.email, waiting.email, nobody()]) expect((await answer(path, { password, ...body, email })).status).toBe(400)
   }
-  await answer('/sign-up/email', asha)
+  // Every other letter is fine, such as one made of two halves.
+  await newcomer({ name: 'आशा 👋' })
+})
+
+const mailsTo = (email: string) => post.mock.calls.filter(([one]) => one.to === email).length
+
+test('one mailbox gets at most 3 emails of a kind in an hour, and one kind never uses up another', async () => {
+  const asha = await newcomer()
+  for (let i = 0; i < 4; i++) expect((await answer('/send-verification-email', { email: asha.email.toUpperCase() })).status).toBe(200)
   // Another mailbox is not blocked, and once its email is there, all others had their time.
   await newcomer()
-  expect(count()).toBe(3)
+  expect(mailsTo(asha.email)).toBe(3)
+  await answer('/request-password-reset', { email: asha.email })
+  await mailTo(asha.email, 'new password')
+})
+
+test('a plus address is the same mailbox', async () => {
+  const name = crypto.randomUUID()
+  const addresses = Array.from({ length: 5 }, (_, i) => `${name}+${i}@example.com`)
+  for (const email of addresses) await answer('/sign-up/email', { ...riya, email })
+  await newcomer()
+  expect(addresses.map(mailsTo)).toEqual([1, 1, 1, 0, 0])
+})
+
+test('one visitor can not use up the emails of everyone', async () => {
+  const ip = newAddress()
+  const emails: string[] = []
+  for (let hour = 1; hour <= 8; hour++) {
+    setSystemTime(Date.now() + 60 * 60_000)
+    for (let i = 0; i < 10; i++) emails.push(`${crypto.randomUUID()}@example.com`)
+    for (const email of emails.slice(-10)) expect((await call('/sign-up/email', { ip, body: { ...riya, email } })).status).toBe(200)
+  }
+  await newcomer()
+  setSystemTime()
+  expect(emails.map(mailsTo).reduce((a, b) => a + b)).toBe(60)
 })
 
 test('when the emails of today are used up, it looks the same outside, and the log says it without an address', async () => {

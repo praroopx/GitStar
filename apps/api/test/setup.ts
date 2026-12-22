@@ -15,7 +15,7 @@ const { migrate } = await import('../src/migrate.ts')
 const { pool } = await import('../src/db.ts')
 const { MAILS_A_DAY } = await import('../src/mail.ts')
 // The tests make more people in a day than a new website gets.
-MAILS_A_DAY.account = 100_000
+MAILS_A_DAY.account = MAILS_A_DAY.reset = 100_000
 await migrate()
 
 afterAll(async () => {

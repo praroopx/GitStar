@@ -16,6 +16,7 @@ alter table reports enable row level security;
 alter table sites add column offline_since timestamptz;
 
 -- Did we take a website of any owner of this CRM offline? They could otherwise publish the same one from a new CRM, at a new address.
+-- shortcut: it looks at who owns that CRM now, so someone who hands it to a second account is not held back. Remember the person when that happens.
 -- With the rights of whoever made it, because inside one CRM the others can't be seen. It answers for this CRM only, with yes or no.
 create function owner_is_offline() returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select exists (

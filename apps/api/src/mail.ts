@@ -50,9 +50,9 @@ export const letter = ({ to, subject, about, button, other, small }: Letter): Ma
 </html>`),
 })
 
-// For the whole site in one day. "account" is for links that verify an address or set a new password, "automation" for what rules
+// For the whole site in one day. "account" is for links that verify an address, "reset" for those that set a new password, "automation" for what rules
 // send to teammates, and "report" tells whoever runs the site that a website was reported.
-export const MAILS_A_DAY = { account: 300, invite: 300, automation: 1000, report: 50 }
+export const MAILS_A_DAY = { account: 300, reset: 300, invite: 300, automation: 1000, report: 50 }
 
 // Counts `many` emails of today. False if they don't all fit, and then nothing is counted.
 export async function mayMail(kind: keyof typeof MAILS_A_DAY, many: number, db: Pick<PoolClient, 'query'> = pool): Promise<boolean> {
