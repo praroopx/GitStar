@@ -2,6 +2,7 @@ import type { Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './look.css'
 import './base.css'
+import './street.css'
 
 // The colour of --air in look.css, so a phone's own bar continues it.
 export const viewport: Viewport = { themeColor: '#e3ecf2' }

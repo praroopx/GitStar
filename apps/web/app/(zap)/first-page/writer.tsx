@@ -18,7 +18,8 @@ export function Writer() {
   }
 
   return (
-    <div className={css.ending}>
+    <section className={`${css.section} ${css.last}`}>
+     <div className={`${css.wrap} ${css.ending}`}>
       <div>
         <h2>Tell it how your day goes.</h2>
         <ul className={css.starts} aria-label="Ways to begin" role="list">
@@ -43,6 +44,7 @@ export function Writer() {
           <button className={css.btn}>Start describing</button>
         </div>
       </form>
-    </div>
+     </div>
+    </section>
   )
 }

@@ -1,0 +1,67 @@
+/* Street: the painted look of every page outside a CRM. Rules are in DESIGN.md.
+   Put .street on the outermost element of the page. Everything else reads these names, the same ones as Frost. */
+.street {
+  --marigold: #ffb71b;
+  --marigold-pale: #ffe2a1;
+  --bottle: #0c5a4a;
+  --bottle-deep: #084539;
+  --hibiscus: #cf2149;
+  --hibiscus-deep: #a81537;
+  --rose: #f4a7b9;
+  --sky: #9fd6e6;
+  --whitewash: #f7faf8;
+  --night: #0b2b2a;
+  --steel: #cfd8d6; /* the shutters */
+  --steel-shade: #b3c0bd;
+  --steel-line: #8b9c98;
+
+  --ink: #16241d;
+  --soft: #4a5b53;
+  --line: rgb(22 36 29 / 0.18);
+  --sheet: #ffffff;
+  --ground: var(--whitewash);
+  --whole: var(--marigold-pale);
+  --primary: var(--hibiscus);
+  --on-primary: #ffffff;
+  --press: var(--hibiscus-deep);
+  --focus: #16241d;
+  --bad: #a3172f;
+  --on-bad: #ffffff;
+  --r: 6px;
+  /* The one big movement: a shutter. */
+  --roll: cubic-bezier(0.7, 0, 0.18, 1);
+
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--whitewash);
+}
+
+/* The edge a browser shows when you pull past the top. */
+body:has(> main > .street) {
+  color: #16241d;
+  background: #f7faf8;
+}
+
+/* On a dark field, everything that is drawn in ink turns light. */
+.street .dark,
+.street.dark {
+  --ink: #f7faf8;
+  --soft: #b9d3cb;
+  --line: rgb(247 250 248 / 0.24);
+  --focus: #ffb71b;
+  color: var(--ink);
+}
+
+.street ::selection {
+  color: #ffffff;
+  background: #cf2149;
+}
+
+/* One colour for each kind of lead, as inside, but painted. Hibiscus stays free for the one action. */
+.street .kind-0 { --k: #0c5a4a; --k-pale: #cfe3dc; --on-kind: #ffffff; }
+.street .kind-1 { --k: #f4a7b9; --k-pale: #fce3e9; --on-kind: #16241d; }
+.street .kind-2 { --k: #9fd6e6; --k-pale: #dcf0f6; --on-kind: #16241d; }
+.street .kind-3 { --k: #ffb71b; --k-pale: #ffe2a1; --on-kind: #16241d; }
+.street .kind-4 { --k: #084539; --k-pale: #cfe3dc; --on-kind: #ffffff; }
+.street .kind-5 { --k: #cfd8d6; --k-pale: #eaefee; --on-kind: #16241d; }
+.street .kind-none { --k: #ffe2a1; --k-pale: #ffe2a1; --on-kind: #16241d; }

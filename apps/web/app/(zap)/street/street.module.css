@@ -1,0 +1,123 @@
+/* The parts every shop front is made of. */
+
+/* Letters as a sign painter makes them: wide and heavy. */
+.painted {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* A cloth awning: stripes with a scalloped edge, one scallop for each stripe. */
+.awning {
+  --stripe: clamp(28px, 3.4vw, 48px);
+  position: relative;
+  z-index: 3;
+  height: calc(var(--stripe) * 1.35);
+  filter: drop-shadow(0 6px 5px rgb(22 36 29 / 0.22));
+  pointer-events: none;
+}
+
+.awning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, var(--a) 0 var(--stripe), var(--b) var(--stripe) calc(var(--stripe) * 2));
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--stripe) / 2 + 1px) no-repeat,
+    radial-gradient(circle at 50% 0, #000 calc(var(--stripe) / 2 - 0.5px), transparent calc(var(--stripe) / 2)) 0 100% / var(--stripe) calc(var(--stripe) / 2) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--stripe) / 2 + 1px) no-repeat,
+    radial-gradient(circle at 50% 0, #000 calc(var(--stripe) / 2 - 0.5px), transparent calc(var(--stripe) / 2)) 0 100% / var(--stripe) calc(var(--stripe) / 2) repeat-x;
+  transform-origin: top;
+}
+
+/* What a shutter closes. The shutter is last in it. */
+.opening {
+  position: relative;
+  isolation: isolate; /* so the awning hangs over the shutter */
+  overflow: hidden;
+}
+
+/* Flat steel slats: a light face, a shaded underside and a gap. */
+.shutter {
+  --slat: 26px;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-content: start center;
+  padding-top: clamp(3rem, 7vw, 6rem);
+  overflow: hidden;
+  color: var(--bottle, #0c5a4a);
+  background: repeating-linear-gradient(0deg, var(--steel-line) 0 2px, var(--steel-shade) 2px 9px, var(--steel) 9px var(--slat));
+}
+
+/* The heavy bar at the foot of it, with a handle. */
+.shutter::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  background: linear-gradient(#16241d 0 0) center / 88px 6px no-repeat, #64756f;
+}
+
+/* Painted on the steel, so the gaps between the slats run through the letters. */
+.shutter span {
+  padding-inline: 0.2em;
+  font-size: clamp(2.5rem, 11vw, 9rem);
+  white-space: nowrap;
+}
+
+.shutter::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, var(--steel-line) 0 2px, transparent 2px var(--slat));
+}
+
+.shutter[data-open] {
+  pointer-events: none;
+  transform: translateY(calc(-100% + 14px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The edge moves a little when the shop opens, and then hangs still. */
+  .awning::before {
+    animation: flap 1.5s 1.15s ease-out;
+  }
+
+  .shutter[data-open] {
+    animation: roll-up 1.25s 0.45s var(--roll) backwards;
+  }
+
+  .shutter[data-roll='down'] {
+    animation: roll-down 1s var(--roll) backwards;
+  }
+}
+
+@keyframes roll-up {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes roll-down {
+  from {
+    transform: translateY(calc(-100% + 14px));
+  }
+}
+
+@keyframes flap {
+  20% {
+    transform: scaleY(0.9);
+  }
+  45% {
+    transform: scaleY(1.05);
+  }
+  70% {
+    transform: scaleY(0.98);
+  }
+}

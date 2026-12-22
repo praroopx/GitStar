@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './(zap)/look.css'
 import './(zap)/base.css'
+import './(zap)/street.css'
 import { Notice } from './(zap)/frame'
 import { BRAND } from './brand'
 
