@@ -80,10 +80,3 @@ body:has(> main > .street) {
 .street .kind-4 { --k: #084539; --k-pale: #dfeae6; --on-kind: #ffffff; }
 .street .kind-5 { --k: #d7dedc; --k-pale: #f1f5f3; --on-kind: #16241d; }
 .street .kind-none { --k: #e4e8e6; --k-pale: #f1f5f3; --on-kind: #16241d; }
-
-/* From one outside page to the next, the awning stays where it is and the rest changes under it. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}

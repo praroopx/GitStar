@@ -73,7 +73,7 @@
     .stories {
       animation: stroke linear both;
       animation-timeline: view();
-      animation-range: entry 5% cover 36%;
+      animation-range: entry 0% entry 75%;
     }
   }
 }

@@ -56,6 +56,7 @@ export function Example() {
     const forms = [...bench.current!.querySelectorAll('form')]
     const watch = new IntersectionObserver(
       (seen) => {
+        let turn = 0
         for (const { target, isIntersecting } of seen) {
           if (!isIntersecting) continue
           watch.unobserve(target)
@@ -66,7 +67,7 @@ export function Example() {
               form.querySelector('button')!.animate({ transform: ['none', 'scale(0.93)', 'none'] }, 260)
               land(form, i)
             },
-            Math.max(400, 3400 - performance.now()) + i * 1300,
+            Math.max(400, 3400 - performance.now()) + turn++ * 1300,
           )
           mine.signal.addEventListener('abort', () => clearTimeout(timer))
         }

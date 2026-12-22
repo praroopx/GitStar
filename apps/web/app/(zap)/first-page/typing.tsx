@@ -73,7 +73,7 @@ export function Typing() {
           setSaid('asked')
         })
       },
-      { threshold: 1 },
+      { threshold: 1, rootMargin: '0px 0px -20% 0px' },
     )
     if (!calm()) watch.observe(box.current!)
     const own = { once: true, capture: true }

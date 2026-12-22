@@ -561,7 +561,7 @@ body:has(.page) {
     animation-delay: 0.12s;
   }
 
-  .example .bands {
+  .example .bands:has(path) {
     animation: pull 1.5s 0.25s cubic-bezier(0.65, 0, 0.2, 1) backwards;
   }
 
@@ -575,7 +575,7 @@ body:has(.page) {
   }
 
   .stage:nth-child(3) {
-    --wait: 1.3s;
+    --wait: 0.9s;
   }
 }
 
@@ -905,7 +905,7 @@ body:has(.page) {
 }
 
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
-  .example .bands {
+  .example .bands:has(path) {
     animation-name: pull-down;
   }
 
