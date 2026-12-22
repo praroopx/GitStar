@@ -184,7 +184,6 @@ Keep the keep-apart tests, undo, live updates and the AWS deploy.
 
 ## Not checked yet
 
-- AWS prices
 - Twenty's licence
 - GoHighLevel's limits on custom objects
 - Privacy law for storing other businesses' customer data
