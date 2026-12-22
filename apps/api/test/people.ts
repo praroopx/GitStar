@@ -46,7 +46,7 @@ export async function person() {
   const account = { name: `Person ${key.slice(0, 4)}`, email: `${key}@example.com`, password: 'correct horse battery' }
   const headers = { 'content-type': 'application/json', origin: process.env.BETTER_AUTH_URL!, 'x-forwarded-for': `2001:db8:${key.slice(0, 4)}:${key.slice(4, 8)}::1` }
   await app.request('/api/auth/sign-up/email', { method: 'POST', headers, body: JSON.stringify(account) })
-  await app.request(linkIn(await mailTo(account.email)))
+  await app.request(linkIn(await mailTo(account.email)), { headers })
   const signIn = await app.request('/api/auth/sign-in/email', { method: 'POST', headers, body: JSON.stringify(account) })
   const cookie = signIn.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const { user } = (await signIn.json()) as { user: { id: string } }

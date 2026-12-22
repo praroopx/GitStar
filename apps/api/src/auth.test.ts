@@ -29,7 +29,7 @@ const whoAmI = async (cookie: string) => (await (await call('/get-session', { co
 const cookieOf = (response: Response) => response.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
 // What a browser does with a link in an email. The page it ends on is without our own origin.
 const open = async (link: string) => {
-  const response = await app.request(link)
+  const response = await app.request(link, { headers: { 'x-forwarded-for': newAddress() } })
   return { status: response.status, to: response.headers.get('location')?.replace(origin, ''), cookie: cookieOf(response) }
 }
 
@@ -246,12 +246,13 @@ test('one visitor can not use up the emails of everyone', async () => {
   for (let hour = 1; hour <= 8; hour++) {
     setSystemTime(Date.now() + 60 * 60_000)
     for (let i = 0; i < 10; i++) emails.push(`${crypto.randomUUID()}@example.com`)
-    for (const email of emails.slice(-10)) expect((await call('/sign-up/email', { ip, body: { ...riya, email } })).status).toBe(200)
+    const answers = await Promise.all(emails.slice(-10).map((email) => call('/sign-up/email', { ip, body: { ...riya, email } })))
+    for (const { status } of answers) expect(status).toBe(200)
   }
   await newcomer()
   setSystemTime()
   expect(emails.map(mailsTo).reduce((a, b) => a + b)).toBe(60)
-})
+}, 20_000) // 80 passwords to scramble, which a small computer does slowly
 
 test('when the emails of today are used up, it looks the same outside, and the log says it without an address', async () => {
   const most = MAILS_A_DAY.account
