@@ -5,11 +5,16 @@ import type { Build } from '../build/building'
 import { get, getCrms, getPerson } from '../server'
 import { Top } from '../top'
 import css from './new.module.css'
+import { Ready, type Template } from './ready'
+import { Ways } from './ways'
 import { Writer } from './writer'
 
-export const metadata: Metadata = { title: `Describe your business | ${BRAND}` }
-
 const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '')
+
+export async function generateMetadata({ searchParams }: PageProps<'/new'>): Promise<Metadata> {
+  const ready = one((await searchParams).start) === 'ready'
+  return { title: `${ready ? 'Start from a ready one' : 'Describe your business'} | ${BRAND}` }
+}
 
 export default async function New({ searchParams }: PageProps<'/new'>) {
   const query = await searchParams
@@ -17,11 +22,14 @@ export default async function New({ searchParams }: PageProps<'/new'>) {
   const signIn = about ? `/sign-in?next=${encodeURIComponent(`/new?about=${encodeURIComponent(about)}`)}` : '/sign-in?next=/new'
   const person = await getPerson(signIn)
   const from = one(query.from)
-  const [crms, latest, earlier] = await Promise.all([
+  const ready = one(query.start) === 'ready'
+  const [crms, latest, earlier, templates, own] = await Promise.all([
     getCrms(),
     get<Build | null>('builds'),
     // "Change my description" sends the id of the build, so the text itself is never in the address.
     from ? get<Build>(`builds/${encodeURIComponent(from)}`) : undefined,
+    ready ? get<Template[]>('templates') : undefined,
+    ready ? get<Template[]>('my-templates') : undefined,
   ])
   const waiting = latest?.status === 'done' && latest.id !== from && !crms.some((crm) => crm.id === latest.id)
   return (
@@ -35,7 +43,8 @@ export default async function New({ searchParams }: PageProps<'/new'>) {
               <a href={`/build/${latest.id}`}>{waiting ? 'Look at it' : 'See how it is going'}</a>
             </p>
           )}
-          <Writer person={person.id} given={about || earlier?.description || ''} />
+          <Ways ready={ready} />
+          {ready ? <Ready own={own ?? []} ready={templates ?? []} /> : <Writer person={person.id} given={about || earlier?.description || ''} />}
         </div>
       </div>
     </div>

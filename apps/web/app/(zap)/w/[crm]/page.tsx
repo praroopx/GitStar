@@ -8,6 +8,7 @@ import { Crm } from '../../crm'
 import { Desk } from '../../desk'
 import { NoAccess } from '../../no-access'
 import { get, getCrms, getPerson } from '../../server'
+import { DemoNote, isGuest } from './demo-note'
 
 export const metadata: Metadata = { title: `Leads, ${BRAND}` }
 
@@ -27,6 +28,8 @@ export default async function CrmPage({ params, searchParams }: PageProps<'/w/[c
   return (
     <Desk person={person.name} crms={crms} current={id} fixed>
       <div className={shell.main}>
+        {/* A guest can also be on the team of a real business, and that CRM is not deleted. */}
+        {crm.role === 'owner' && isGuest(person) && <DemoNote />}
         <Crm
           key={object.id}
           id={id}

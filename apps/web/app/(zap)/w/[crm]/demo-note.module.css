@@ -1,0 +1,16 @@
+/* One quiet line above the board. */
+.note {
+  padding: 0 1.6rem 0.6rem;
+  color: var(--soft);
+}
+
+.note a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .note {
+    padding-inline: 1rem;
+  }
+}

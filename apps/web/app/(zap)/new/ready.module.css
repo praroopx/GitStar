@@ -1,0 +1,363 @@
+/* The ready ones on the left, what is inside the open one on the right. On a phone it opens under its own row. */
+.ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.all {
+  isolation: isolate;
+  display: grid;
+  grid-template: repeat(var(--rows), auto) 1fr / minmax(0, 1fr) minmax(0, 1.9fr);
+  column-gap: clamp(1rem, 2vw, 2rem);
+}
+
+/* The row and what is inside it are placed by the list itself. */
+.all > li {
+  display: contents;
+}
+
+.all > .group {
+  display: block;
+  grid-column: 1;
+  padding: 1rem 0 0.35rem 0.8rem;
+}
+
+.all > .group:first-child {
+  padding-top: 0;
+}
+
+.group h2 {
+  font-size: var(--t-16);
+  font-weight: 650;
+  letter-spacing: normal;
+}
+
+.ready .row {
+  position: relative;
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.85rem 1rem 0.7rem 0.8rem;
+  border-radius: 18px;
+  line-height: 1.35;
+}
+
+/* The white tile under the open one. It slides from the one that was open. */
+.row i {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+
+/* Above the tile, also while it passes. */
+.row > span {
+  position: relative;
+  z-index: 2;
+}
+
+.row > span > span {
+  display: block;
+  color: var(--soft);
+}
+
+.row strong {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.letters {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding-top: 0.1rem;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: var(--soft);
+  font-size: var(--t-14);
+  font-weight: 650;
+  line-height: 1;
+  transition: background-color 0.16s, color 0.16s;
+}
+
+.row[aria-expanded='true'] .letters {
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.ready .row:focus-visible {
+  z-index: 3;
+  outline-offset: -3px;
+  border-radius: 18px;
+}
+
+@media (hover: hover) {
+  .row:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.inside {
+  position: sticky;
+  top: 1rem;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-self: start;
+  min-width: 0;
+  border-radius: 24px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+}
+
+.inside h2 {
+  padding: 1.35rem 1.6rem 0;
+  font-size: var(--t-28);
+}
+
+.inside h3 {
+  padding: 1.1rem 1.6rem 0.5rem;
+  font-size: var(--t-16);
+  font-weight: 650;
+}
+
+.lanes {
+  display: grid;
+  gap: 4px;
+  padding-inline: 1.1rem;
+}
+
+/* Pale is waiting. When it is being made, each list fills with its full shade. */
+.lane {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  padding: 0.75rem 0.75rem 0.65rem 1rem;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--k-pale);
+}
+
+.lane::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--k);
+  clip-path: inset(0 100% 0 0);
+}
+
+.inside[data-opening] .lane {
+  color: var(--on-kind);
+}
+
+.inside[data-opening] .lane::before {
+  clip-path: inset(0);
+}
+
+.lane h4 {
+  margin: 0;
+  font-size: var(--t-16);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.lane ol,
+.forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lane ol li,
+.forms li {
+  max-width: 100%;
+  padding: 0.3rem 0.6rem 0.15rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  line-height: 1.35;
+}
+
+.forms {
+  padding: 0 1.6rem 1.35rem;
+}
+
+.forms li {
+  background: var(--whole);
+}
+
+.inside footer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.6rem;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 24px 24px;
+  background: var(--glass);
+  backdrop-filter: blur(22px);
+}
+
+.inside footer > :first-child {
+  flex: 1 1 14rem;
+  color: var(--soft);
+}
+
+.inside footer .question {
+  color: inherit;
+}
+
+.inside [role='alert'] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.ready .text {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem 0.2rem;
+  border-radius: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 0.2em;
+}
+
+.ready .text:hover {
+  text-decoration-color: currentColor;
+}
+
+.ready .yes {
+  color: var(--on-bad);
+  background: var(--bad);
+}
+
+.ready .yes:hover {
+  background: color-mix(in srgb, var(--bad) 86%, var(--ink));
+}
+
+.inside footer button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (max-width: 860px) {
+  .ready {
+    gap: 1rem;
+  }
+
+  /* The page keeps the pressed row in its place by itself. */
+  .all {
+    grid-template: none / minmax(0, 1fr);
+    margin-inline: -0.5rem;
+    overflow-anchor: none;
+  }
+
+  .inside {
+    position: static;
+    grid-area: auto;
+    margin: 0.35rem 0 1rem;
+    scroll-margin: 8.5rem 0 1rem; /* so its row stays in view too */
+    border-radius: 20px;
+  }
+
+  /* The row right above it has the name. */
+  .inside h2 {
+    display: none;
+  }
+
+  .inside h3 {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .lanes {
+    padding-inline: 0.5rem;
+  }
+
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0.75rem;
+  }
+
+  .forms {
+    padding: 0 1rem 1.1rem;
+  }
+
+  .inside footer {
+    position: static;
+    padding: 0.6rem 0.75rem 0.75rem;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .inside footer > :first-child {
+    flex-basis: 100%;
+    padding-inline: 0.25rem;
+  }
+
+  .inside footer > button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
+
+/* On a short screen the bar would cover what it is about. */
+@media (max-height: 740px) {
+  .inside footer {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* What is inside comes out of the row you chose: to the side, or down on a phone. */
+  .lane {
+    animation: out 0.36s calc(var(--i) * 50ms) var(--ease) backwards;
+    transition: color 0.3s;
+  }
+
+  .lane::before {
+    transition: clip-path 0.4s calc(var(--i) * 50ms) var(--ease);
+  }
+
+  @media (max-width: 860px) {
+    .lane {
+      animation: none;
+    }
+
+    .inside {
+      animation: down 0.28s var(--ease);
+    }
+  }
+}
+
+@keyframes out {
+  from {
+    clip-path: inset(0 100% 0 0 round 14px);
+  }
+  to {
+    clip-path: inset(0 round 14px);
+  }
+}
+
+/* A little outside its edges at the end, so its shadow does not jump in. */
+@keyframes down {
+  from {
+    clip-path: inset(0 -1rem 100%);
+  }
+  to {
+    clip-path: inset(0 -1rem -3rem);
+  }
+}
