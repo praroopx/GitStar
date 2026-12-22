@@ -80,6 +80,15 @@ test('a rule gives a new lead to a teammate, and everyone sees that live', async
   await board.about(id, (t) => t.record.data[owner.teacher] === asha.id)
 })
 
+test('when an owner changes the CRM itself, open boards are told to look again', async () => {
+  const owner = await personWithCrm()
+  const board = await watch(await teammate(owner, 'viewer'), owner.crm, 1)
+  const change = { type: 'addField', objectId: owner.students.id, id: crypto.randomUUID(), name: 'Notes', fieldType: 'text', options: [] }
+  expect((await owner.call('POST', `crm/${owner.crm}/changes`, { base: 1, changes: [change] })).status).toBe(201)
+  // Not about any list, so a board loads its page again.
+  expect(await board.about(owner.crm)).toEqual({ id: owner.crm, object: owner.crm, record: null })
+})
+
 test('without a sign-in, a place on the team, or our own page, nobody gets in', async () => {
   const owner = await personWithCrm()
   const none = 1006 // the connection was refused, so it never opened
