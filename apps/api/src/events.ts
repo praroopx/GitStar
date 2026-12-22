@@ -3,6 +3,7 @@ import { Redis } from 'ioredis'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { match, perform, sweep } from './automate.ts'
 import { transaction } from './db.ts'
+import { forgetGuests } from './start.ts'
 
 // What travels: ids only. Whoever needs more loads it, so nobody's name or number leaves Postgres.
 export type Change = { event: string; crm: string; object: string; record: string }
@@ -132,6 +133,7 @@ export async function startWorker(): Promise<() => Promise<void>> {
     // Changes sent before automations existed have no event number.
     again('Kafka', () => read('automations', async ({ event }) => event && match(event))),
     again('Postgres', () => every(MINUTE, sweep)),
+    again('Postgres', () => every(60 * MINUTE, forgetGuests)),
     // Side by side, so a slow web address only holds up one of them.
     ...Array.from({ length: 4 }, () =>
       again('Postgres', () =>

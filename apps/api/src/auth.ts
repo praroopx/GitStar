@@ -1,5 +1,10 @@
 import { betterAuth } from 'better-auth'
+import { APIError } from 'better-auth/api'
 import { env, pool } from './db.ts'
+
+// Who tries a demo gets an account of their own with an address like this. ".invalid" is reserved, so no mail can ever arrive there.
+export const GUESTS = '@demo.invalid'
+export const isGuest = (email: string) => email.endsWith(GUESTS)
 
 export const auth = betterAuth({
   database: pool,
@@ -9,6 +14,16 @@ export const auth = betterAuth({
     enabled: true,
     // With auto sign-in on, signing up with a taken email returns an error that reveals the account exists.
     autoSignIn: false,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Only our own code can make a guest (see start.ts), and that comes without a request.
+        before: async ({ email }, ctx) => {
+          if (ctx?.request && isGuest(email)) throw new APIError('BAD_REQUEST', { code: 'VALIDATION_ERROR', message: '[body.email] Invalid email address' })
+        },
+      },
+    },
   },
   rateLimit: {
     enabled: true,

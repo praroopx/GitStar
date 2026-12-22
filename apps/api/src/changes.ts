@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { AiError, askFor, type Format, providers } from './ai.ts'
 import { type Blueprint, fieldTypes, formatOf, name, visible } from './blueprint.ts'
 import { apply, Change, describe, goBack, type Proposal, same, type Version } from './change.ts'
-import { giveTurnBack, noneLeft, takeTurn } from './crm.ts'
+import { giveTurnBack, takeTurn } from './crm.ts'
 import { transaction } from './db.ts'
 import { inWorkspace, newestBlueprint, Refused, type SignedIn } from './workspace.ts'
 
@@ -141,7 +141,7 @@ changes.post('/:crm/changes/draft', async (c) => {
   }))
   if (!body.success) return c.json({ message: 'Say what should change, in 1 to 1,000 characters.' }, 400)
   const turn = await transaction((db) => takeTurn(db, userId, 'change'))
-  if (!turn) return c.json({ message: noneLeft('change') }, 429)
+  if ('none' in turn) return c.json({ message: turn.none }, 429)
 
   // Only the names of things. No leads, and no ids.
   const lists = blueprint.objects.map(({ name, plural, fields, stages }) => ({
@@ -159,7 +159,7 @@ changes.post('/:crm/changes/draft', async (c) => {
   } catch (error) {
     if (!(error instanceof AiError)) throw error
     if (error.reason === 'unclear') return c.json({ message: 'I did not understand that. Try one change at a time, such as: add a field for school name.' }, 422)
-    await giveTurnBack(turn)
+    await giveTurnBack(turn.id)
     return c.json({ message: 'The AI is busy right now. Please try again in a minute.' }, 503)
   }
 })

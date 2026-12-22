@@ -23,3 +23,14 @@ create table templates (
 );
 create index on templates (user_id, created_at desc);
 alter table templates enable row level security;
+
+-- One row for each demo, so that they can be counted, also after the guest is deleted.
+create table demos (created_at timestamptz not null default now());
+
+-- Guests share a daily limit. What they asked still counts after they are deleted, so the row stays, without a name.
+alter table ai_requests
+  add column guest boolean not null default false,
+  alter column user_id drop not null,
+  drop constraint ai_requests_user_id_fkey,
+  add constraint ai_requests_user_id_fkey foreign key (user_id) references "user"(id) on delete set null;
+create index on ai_requests (created_at) where guest;

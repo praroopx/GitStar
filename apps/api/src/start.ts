@@ -1,15 +1,22 @@
-// Ways to start without describing a business: from a template.
+// Ways to start without describing a business: from a template, or as a guest in a demo.
 import { Hono } from 'hono'
+import type { PoolClient } from 'pg'
 import { z } from 'zod'
+import { auth, GUESTS, isGuest } from './auth.ts'
 import { type Blueprint, type Draft, name, toBlueprint } from './blueprint.ts'
 import { createCrm, type NewCrm } from './crm.ts'
-import { pool, transaction } from './db.ts'
+import { env, pool, transaction } from './db.ts'
+import type { Rule } from './rule.ts'
 import { type Site, toSite } from './site.ts'
 import { findSite } from './sites.ts'
 import { type Template, templates } from './templates.ts'
+import { perAddress, tooBig } from './visitors.ts'
 import { inWorkspace, isId, newestBlueprint, Refused, type SignedIn, signedIn } from './workspace.ts'
 
 const TEMPLATES = 20 // of your own
+const DEMOS_A_DAY = 300
+const HOUR = 60 * 60_000
+const visitorMayTry = perAddress(5, HOUR)
 
 // Sign-in for what is under /crm is already checked by the routes in crm.ts, which share the same address.
 export const start = new Hono<SignedIn>()
@@ -115,3 +122,90 @@ function withNewIds({ objects }: Blueprint, site: Site | null): { blueprint: Blu
     site: site && sections ? { ...site, sections } : undefined,
   }
 }
+
+start.post('/demo', tooBig, async (c) => {
+  // Another website must not be able to swap someone's sign-in for a guest's.
+  const origin = c.req.header('origin')
+  if (origin && origin !== new URL(env('BETTER_AUTH_URL')).origin) throw new Refused(403, 'This does not work from another website.')
+  const body = z.object({ template: z.string() }).safeParse(await c.req.json().catch(() => null))
+  const template = templates.find((t) => t.id === body.data?.template)
+  if (!template) throw notFound()
+  if (!visitorMayTry(c)) return c.json({ message: 'You opened many demos. Please try again in an hour.' }, 429)
+  if (!(await demoIsLeft())) return c.json({ message: 'There were too many demos today. Please try again tomorrow, or make an account. It is free.' }, 429)
+
+  // Someone who opens a second demo stays the same guest, or the first one, in another tab, would stop working.
+  // Not when they are an old guest, because the new demo would be deleted with them.
+  const user = (await auth.api.getSession({ headers: c.req.raw.headers }))?.user
+  const isRecent = user && isGuest(user.email) && user.createdAt.getTime() > Date.now() - 12 * HOUR
+  const guest = isRecent ? { id: user.id, cookies: [] } : await newGuest(c.req.raw.headers)
+  const id = crypto.randomUUID()
+  await transaction((db) => createDemo(db, guest.id, id, template))
+  for (const cookie of guest.cookies) c.header('set-cookie', cookie, { append: true })
+  return c.json({ id }, 201)
+})
+
+const demoIsLeft = () =>
+  transaction(async (db) => {
+    // One at a time, so ten at once can't all be the last one.
+    await db.query('lock table demos in share row exclusive mode')
+    const { rowCount } = await db.query(`insert into demos select from demos where created_at > now() - interval '24 hours' having count(*) < $1`, [DEMOS_A_DAY])
+    return rowCount === 1
+  })
+
+async function newGuest(headers: Headers): Promise<{ id: string; cookies: string[] }> {
+  // Nobody knows the password, so when the sign-in ends, nobody can get back in.
+  const account = { name: 'Guest', email: `guest-${crypto.randomUUID()}${GUESTS}`, password: crypto.randomUUID() }
+  await auth.api.signUpEmail({ body: account })
+  const signedIn = await auth.api.signInEmail({ body: account, headers, returnHeaders: true })
+  return { id: signedIn.response.user.id, cookies: signedIn.headers.getSetCookie() }
+}
+
+// The template's CRM, as if it has been in use for some weeks: its rules are there, and gave some of the leads to the guest.
+async function createDemo(db: PoolClient, guest: string, id: string, template: Template) {
+  const { from, ...crm } = fromReady(template)
+  const { objects } = crm.blueprint
+  const records = crm.records.map((record, i) => {
+    const { stages } = objects.find((o) => o.id === record.objectId)!
+    // The further a lead is, the longer ago somebody changed it.
+    const hours = 1 + stages.findIndex((s) => s.id === record.stageId) * 4 * 24 + (i % 10) * 5
+    return { ...record, id: crypto.randomUUID(), at: new Date(Date.now() - hours * HOUR) }
+  })
+  const rules = template.rules.map(({ list, type, stage, days = 0 }) => {
+    const object = objects.find((o) => o.name === list)!
+    const fieldId = object.fields.find((f) => f.type === 'person')!.id
+    const stageId = (object.stages.find((s) => s.name === stage) ?? object.stages[0]!).id
+    const trigger = type === 'created' ? { type } : type === 'moved' ? { type, stageId } : { type, days, stageId }
+    const rule: Rule = { objectId: object.id, trigger, action: { type: 'assign', fieldId, userId: guest } }
+    const did = records.filter((r) => r.stageId === stageId)
+    for (const { data } of did) data[fieldId] = guest
+    return { id: crypto.randomUUID(), rule, did: did.map((r) => ({ record: r.id, at: new Date(r.at.getTime() + days * 24 * HOUR + 1000) })) }
+  })
+  await createCrm(db, guest, { ...crm, id, records, from: `Made from the template "${from}".` })
+  for (const [i, { id: automation, rule }] of rules.entries()) {
+    // On only from this moment, which is after the leads were saved, or the worker would give away all of them.
+    await db.query(
+      `insert into automations (id, workspace_id, object_id, trigger, action, since, created_at)
+       values ($1, $2, $3, $4, $5, clock_timestamp(), now() - (60 + $6::int) * interval '1 day')`,
+      [automation, id, rule.objectId, rule.trigger, rule.action, i],
+    )
+  }
+  const runs = rules.flatMap((r) => r.did.map((run) => ({ ...run, automation: r.id })))
+  await db.query(
+    `insert into automation_runs (workspace_id, automation_id, record_id, key, status, message, created_at)
+     select $1, automation, record, 'demo', 'done', 'Given to Guest', at from jsonb_to_recordset($2) as r(automation uuid, record uuid, at timestamptz) order by at`,
+    [id, JSON.stringify(runs)],
+  )
+}
+
+// Deletes guests after a day, and their CRMs, except one that someone else also owns. Everything in a CRM goes with it.
+export const forgetGuests = () =>
+  transaction(async (db) => {
+    const old = `select id from "user" where email like '%${GUESTS}' and "createdAt" < now() - interval '24 hours'`
+    const theirs = `id in (select workspace_id from members where role = 'owner' and user_id in (${old}))`
+    // Locked before looking who owns it, because someone may be made an owner right now (see inLockedTeam).
+    await db.query(`select 1 from workspaces where ${theirs} order by id for update`)
+    await db.query(`delete from workspaces w where ${theirs} and not exists (select 1 from members where workspace_id = w.id and role = 'owner' and user_id not in (${old}))`)
+    await db.query(`delete from "user" where id in (${old})`)
+    await db.query(`delete from demos where created_at < now() - interval '24 hours'`)
+    await db.query(`delete from ai_requests where user_id is null and created_at < now() - interval '24 hours'`)
+  })

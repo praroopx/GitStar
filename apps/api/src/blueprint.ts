@@ -76,7 +76,8 @@ export function formatOf(check: z.ZodType): object {
 }
 export const draftFormat = formatOf(Draft)
 
-export type NewRecord = { objectId: string; stageId: string | null; data: Data }
+// `at` is when it came in and was last changed. Without it, that is now.
+export type NewRecord = { id?: string; objectId: string; stageId: string | null; data: Data; at?: Date }
 
 export function toBlueprint(draft: Draft): { name: string; blueprint: Blueprint; records: NewRecord[] } {
   const records: NewRecord[] = []

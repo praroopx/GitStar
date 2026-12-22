@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit'
 import type { PoolClient } from 'pg'
 import { z } from 'zod'
 import { AiError, draftCrm } from './ai.ts'
+import { isGuest } from './auth.ts'
 import { type Blueprint, checkData, type CrmObject, type CrmRecord, Draft, type NewRecord, type Teammate, toBlueprint, visibleLead } from './blueprint.ts'
 import { logoOf } from './brand.ts'
 import { pool, transaction } from './db.ts'
@@ -12,6 +13,9 @@ import { inWorkspace, isId, newestBlueprint, Refused, type SignedIn, signedIn } 
 
 const PER_DAY = { design: 10, change: 30 }
 type Turn = keyof typeof PER_DAY
+// Someone who tries a demo has fewer, for both together. All guests also share a limit, because anyone can become a new one.
+const GUEST_HAS = 3
+const GUESTS_SHARE = 40
 const columns = 'id, stage_id as "stageId", data'
 
 export const crm = new Hono<SignedIn>()
@@ -19,19 +23,27 @@ export const crm = new Hono<SignedIn>()
 crm.use(signedIn)
 crm.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) }))
 
-export const noneLeft = (kind: Turn) => `You have used your ${PER_DAY[kind]} ${kind}s for today. Please try again tomorrow.`
-
-// Uses up one of today's questions to the AI, if there is one left. Designs and typed changes are counted apart.
-export async function takeTurn(db: PoolClient, userId: string, kind: Turn): Promise<string | undefined> {
+// Uses up one of today's questions to the AI. If there is none left, `none` says so. Designs and typed changes are counted apart.
+export async function takeTurn(db: PoolClient, userId: string, kind: Turn): Promise<{ id: string } | { none: string }> {
   // Locks this person's row, so ten requests at once can't all slip under the limit.
-  await db.query('select 1 from "user" where id = $1 for update', [userId])
+  const person = await db.query<{ email: string }>('select email from "user" where id = $1 for update', [userId])
+  const guest = isGuest(person.rows[0]!.email)
+  // Until the end of this transaction, for the same reason.
+  if (guest) await db.query(`select pg_advisory_xact_lock(hashtext('guests ask the AI'))`)
   const { rows } = await db.query<{ id: string }>(
-    `insert into ai_requests (user_id, kind)
-     select $1, $3 where (select count(*) from ai_requests where user_id = $1 and kind = $3 and created_at > now() - interval '24 hours') < $2
-     returning id`,
-    [userId, PER_DAY[kind], kind],
+    guest
+      ? `insert into ai_requests (user_id, kind, guest)
+         select $1, $2, true from ai_requests where guest and created_at > now() - interval '24 hours'
+         having count(*) < $3 and count(*) filter (where user_id = $1) < $4
+         returning id`
+      : `insert into ai_requests (user_id, kind)
+         select $1, $2 from ai_requests where user_id = $1 and kind = $2 and created_at > now() - interval '24 hours'
+         having count(*) < $3
+         returning id`,
+    guest ? [userId, kind, GUESTS_SHARE, GUEST_HAS] : [userId, kind, PER_DAY[kind]],
   )
-  return rows[0]?.id
+  if (rows[0]) return rows[0]
+  return { none: guest ? 'This demo has no questions to the AI left for today. Make an account, it is free, and go on there.' : `You have used your ${PER_DAY[kind]} ${kind}s for today. Please try again tomorrow.` }
 }
 
 export const giveTurnBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])
@@ -57,8 +69,9 @@ export async function createCrm(db: PoolClient, userId: string, { id, name, blue
   await db.query(`insert into members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [id, userId])
   await db.query('insert into blueprints (workspace_id, version, definition, user_id, lines) values ($1, 1, $2, $3, $4)', [id, blueprint, userId, JSON.stringify([from])])
   await db.query(
-    `insert into records (workspace_id, object_id, stage_id, data)
-     select $1, (r->>'objectId')::uuid, (r->>'stageId')::uuid, r->'data' from jsonb_array_elements($2::jsonb) r`,
+    `insert into records (id, workspace_id, object_id, stage_id, data, created_at, updated_at)
+     select coalesce(id, gen_random_uuid()), $1, "objectId", "stageId", data, coalesce(at, now()), coalesce(at, now())
+     from jsonb_to_recordset($2) as r(id uuid, "objectId" uuid, "stageId" uuid, data jsonb, at timestamptz)`,
     [id, JSON.stringify(records)],
   )
   if (site) await saveSite(db, id, site)
@@ -83,7 +96,7 @@ crm.post('/draft', async (c) => {
 
   const userId = c.get('userId')
   const design = await transaction((db) => takeTurn(db, userId, 'design'))
-  if (!design) return c.json({ message: noneLeft('design') }, 429)
+  if ('none' in design) return c.json({ message: design.none }, 429)
 
   try {
     // The id makes saving this design twice, such as with a double click, one CRM.
@@ -91,7 +104,7 @@ crm.post('/draft', async (c) => {
   } catch (error) {
     if (!(error instanceof AiError)) throw error
     if (error.reason === 'unclear') return c.json({ message: 'I could not design a CRM from that. Try adding who your customers are and what happens with them.' }, 422)
-    await giveTurnBack(design)
+    await giveTurnBack(design.id)
     return c.json({ message: 'The AI is busy right now. Please try again in a minute.' }, 503)
   }
 })

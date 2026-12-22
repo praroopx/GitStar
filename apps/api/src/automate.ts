@@ -1,3 +1,4 @@
+import { isGuest } from './auth.ts'
 import type { CrmObject, CrmRecord, Data } from './blueprint.ts'
 import { call, Pointless } from './call.ts'
 import { env, pool } from './db.ts'
@@ -222,6 +223,7 @@ const tidy = (value: unknown, keepDots = false) => {
 }
 
 async function email({ crm, crmName, rule, object, world }: Job, person: Person, found: Found): Promise<Result> {
+  if (isGuest(person.email)) return skipped('Guests get no email')
   const title = object.fields[0]!
   const contacts = object.fields.filter((f) => f.type === 'phone' || f.type === 'email')
   const leads = found.slice(0, AT_ONCE).map(({ lead }) => {
