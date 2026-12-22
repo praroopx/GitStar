@@ -5,7 +5,7 @@
   grid-template-rows: auto 1fr;
   gap: 14px;
   padding: 0 14px;
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .door {
@@ -19,7 +19,7 @@
 
 .door .wrote {
   margin: 0;
-  padding: 0.75rem 1rem 0.65rem;
+  padding: 0.7rem 1rem;
   border-radius: var(--r);
   background: var(--whole);
 }
@@ -50,7 +50,7 @@
 
 .door .field label {
   margin-bottom: 0.3rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .door .field > div {
@@ -61,7 +61,7 @@
   display: block;
   width: 100%;
   min-height: 48px;
-  padding: 0.4rem 0.85rem 0.25rem;
+  padding: 0.325rem 0.85rem;
   border: 1px solid var(--soft);
   border-radius: var(--r);
   background: var(--sheet);
@@ -79,11 +79,11 @@
 .door .field button {
   position: absolute;
   inset: 0 0 0 auto;
-  padding: 0.15rem 0.95rem 0;
+  padding: 0.075rem 0.95rem;
   border: 0;
   border-radius: var(--r);
   background: none;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -115,7 +115,7 @@
 .other a {
   display: inline-block;
   padding-block: 0.6rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .other .demo {
@@ -123,7 +123,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -192,14 +192,13 @@
   padding: 0 0.3rem 0.5rem;
   font-size: var(--t-16);
   font-weight: 600;
-  font-stretch: 100%;
   letter-spacing: 0;
   line-height: 1.15;
 }
 
 .window .board h2 span {
   min-width: 1.6rem;
-  padding: 0.28rem 0.4rem 0.14rem;
+  padding: 0.21rem 0.4rem;
   border-radius: 7px;
   background: #d3dee7;
   font-size: var(--t-14);
@@ -212,7 +211,7 @@
 }
 
 .window .board li {
-  padding: 0.7rem 0.75rem 0.6rem;
+  padding: 0.65rem 0.75rem;
   border-radius: 12px;
   background: var(--card);
   box-shadow: var(--lift);
@@ -226,7 +225,7 @@
 
 .window .board strong {
   font-size: var(--t-16);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .window .board li span {
@@ -297,6 +296,6 @@
     width: 8px;
     height: 96px;
     border-radius: 4px;
-    background: var(--bottle);
+    background: var(--green);
   }
 }

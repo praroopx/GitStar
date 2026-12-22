@@ -1,6 +1,6 @@
 'use client'
 
-import { type SubmitEvent, useRef, useState } from 'react'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { kindClass } from '../kinds'
 import { Bands } from './bands'
@@ -47,27 +47,49 @@ export function Example() {
   const bench = useRef<HTMLDivElement>(null)
   const [landed, setLanded] = useState<(Lead | undefined)[]>([])
   const [said, setSaid] = useState('')
+  const show = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  // Once the shop is open, each form sends one lead by itself. Whoever touches the example takes over.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    show.current = kinds.map((_, i) =>
+      setTimeout(() => {
+        const form = bench.current!.querySelector<HTMLFormElement>(`#form-${i}`)!
+        const { top, bottom } = form.getBoundingClientRect()
+        if (bottom < 0 || top > innerHeight) return
+        form.querySelector('button')!.animate({ transform: ['none', 'scale(0.93)', 'none'] }, 260)
+        land(form, i)
+      }, 3400 + i * 1300),
+    )
+    return stop
+  }, [])
+
+  const stop = () => show.current.forEach(clearTimeout)
 
   function send(event: SubmitEvent<HTMLFormElement>, i: number) {
     event.preventDefault()
     const form = event.currentTarget
+    const name = land(form, i)
+    if (!name) return form.querySelector('input')!.focus()
+    setSaid(`${name} is now in ${kinds[i]!.list}, at New Lead.`)
+  }
+
+  function land(form: HTMLFormElement, i: number) {
     const values = new FormData(form)
     const name = String(values.get('name')).trim()
-    if (!name) return form.querySelector('input')!.focus()
+    if (!name) return
     const start = form.querySelector('button')!.getBoundingClientRect()
-    flushSync(() => {
-      setLanded((all) => kinds.map((_, k) => (k === i ? { name, note: String(values.get('note')).trim() } : all[k])))
-      setSaid(`${name} is now in ${kinds[i]!.list}, at New Lead.`)
-    })
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    flushSync(() => setLanded((all) => kinds.map((_, k) => (k === i ? { name, note: String(values.get('note')).trim() } : all[k]))))
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return name
     const slip = bench.current!.querySelector(`#list-${i} [data-new]`)!
     const end = slip.getBoundingClientRect()
     slip.getAnimations().forEach((running) => running.cancel())
     slip.animate({ transform: [`translate(${start.left - end.left}px, ${start.top - end.top}px)`, 'none'] }, { duration: 900, easing: 'cubic-bezier(.65, 0, .2, 1)' })
+    return name
   }
 
   return (
-    <div className={css.example} ref={bench}>
+    <div className={css.example} ref={bench} onPointerDown={stop} onFocus={stop}>
       <div className={css.stage}>
         <h2>What the owner wrote</h2>
         <div className={`${css.sheet} ${css.story}`}>

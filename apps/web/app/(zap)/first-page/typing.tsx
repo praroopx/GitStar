@@ -54,7 +54,48 @@ export function Typing() {
   const [done, setDone] = useState<Step[]>([])
   const [said, setSaid] = useState<keyof typeof says>('start')
 
-  useEffect(() => () => clearInterval(typist.current), [])
+  // The first sentence types itself when you get here. Whoever touches the example takes over.
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const here = section.current!
+    const stop = () => {
+      watch.disconnect()
+      clearInterval(typist.current)
+    }
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry!.isIntersecting) return
+        watch.disconnect()
+        type(sentences.school('Demo').ask, () => {
+          // On a phone the board stands under the answer and would jump.
+          if (!matchMedia('(min-width: 861px)').matches) return
+          setAsked('school')
+          setSaid('asked')
+        })
+      },
+      { threshold: 1 },
+    )
+    if (!calm()) watch.observe(box.current!)
+    const own = { once: true, capture: true }
+    here.addEventListener('pointerdown', stop, own)
+    here.addEventListener('focusin', stop, own)
+    return () => {
+      stop()
+      here.removeEventListener('pointerdown', stop, own)
+      here.removeEventListener('focusin', stop, own)
+    }
+  }, [])
+
+  function type(ask: string, then: () => void) {
+    let typed = 0
+    typist.current = setInterval(() => {
+      typed += 2
+      setText(ask.slice(0, typed))
+      if (typed < ask.length) return
+      clearInterval(typist.current)
+      then()
+    }, 56)
+  }
 
   const left = steps.filter((step) => !done.includes(step))
   const sentence = (step: Step) => sentences[step](demo(done))
@@ -85,14 +126,7 @@ export function Typing() {
     const { ask } = sentence(step)
     write(calm() ? ask : '')
     if (calm()) return show(step)
-    let typed = 0
-    typist.current = setInterval(() => {
-      typed += 2
-      setText(ask.slice(0, typed))
-      if (typed < ask.length) return
-      clearInterval(typist.current)
-      show(step)
-    }, 28)
+    type(ask, () => show(step))
   }
 
   function send(event: SubmitEvent<HTMLFormElement>) {
@@ -130,7 +164,7 @@ export function Typing() {
   }
 
   return (
-    <section className={`${shared.section} ${css.typing}`} id="typing">
+    <section ref={section} className={`${shared.section} ${css.typing}`} id="typing">
       <div className={shared.wrap}>
         <div className={css.head}>
           <h2 className={painted}>Changed your mind? Type it.</h2>
@@ -151,7 +185,7 @@ export function Typing() {
             autoComplete="off"
             spellCheck={false}
           />
-          <button className={`${shared.btn} ${css.quiet}`}>Show the changes</button>
+          <button className={shared.btn}>Show the changes</button>
         </form>
 
         <div className={css.bench}>
@@ -169,7 +203,7 @@ export function Typing() {
                 <p>{proposal.line}</p>
                 <p>{proposal.note}</p>
                 <div>
-                  <button type="button" className={`${shared.btn} ${css.quiet}`} onClick={() => change([...done, asked!], 'saved')}>
+                  <button type="button" className={shared.btn} onClick={() => change([...done, asked!], 'saved')}>
                     Approve
                   </button>
                   <button type="button" className={css.cancel} onClick={() => say(() => write(''))}>

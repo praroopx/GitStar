@@ -1,8 +1,4 @@
-/* Sky: three wide stripes painted across the wall. */
-.checks {
-  background: var(--sky);
-}
-
+/* Three wide stripes painted across the wall. */
 .checks h2 {
   max-width: 21ch;
   font-size: clamp(2.25rem, 1.1rem + 4.4vw, 5rem);
@@ -21,7 +17,7 @@
 .stories > :is(blockquote, div, p) {
   position: relative;
   z-index: 2;
-  padding: 1.15rem 1.35rem 1rem;
+  padding: 1.075rem 1.35rem;
   color: var(--on-kind);
   background: var(--k);
   font-size: var(--t-18);
@@ -71,6 +67,26 @@
   line-height: 1.35;
 }
 
+/* One stroke of the brush paints all three, from what was written to what came of it. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+    .stories {
+      animation: stroke linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 36%;
+    }
+  }
+}
+
+@keyframes stroke {
+  from {
+    clip-path: inset(0 78% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 @media (max-width: 860px) {
   .stories,
   .foot {
@@ -87,6 +103,6 @@
   }
 
   .stories > .found {
-    padding-block: 1.25rem 1.1rem;
+    padding-block: 1.175rem;
   }
 }

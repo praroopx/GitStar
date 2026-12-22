@@ -8,14 +8,14 @@ import { Gate, Shop } from './frame'
 type Props = { action: 'sign-in' | 'sign-up'; next: unknown; signedUp?: boolean }
 
 const copy = {
-  'sign-in': { wall: 'rose', title: 'Sign in', ask: 'New here?', other: 'Create an account', otherPath: '/sign-up' },
-  'sign-up': { wall: 'sky', title: 'Create your account', ask: 'Already have an account?', other: 'Sign in', otherPath: '/sign-in' },
+  'sign-in': { title: 'Sign in', ask: 'New here?', other: 'Create an account', otherPath: '/sign-up' },
+  'sign-up': { title: 'Create your account', ask: 'Already have an account?', other: 'Sign in', otherPath: '/sign-in' },
 } as const
 
 export function AuthPage({ action, next, signedUp }: Props) {
   const back = comeBack(next)
   const query = back ? `next=${encodeURIComponent(back.path)}` : ''
-  const { wall, title, ask, other, otherPath } = copy[action]
+  const { title, ask, other, otherPath } = copy[action]
   const why =
     back?.about !== undefined
       ? `${title} to ${back.about ? 'keep your description' : 'describe your business'}`
@@ -23,7 +23,7 @@ export function AuthPage({ action, next, signedUp }: Props) {
         ? `${title} to ${back.path.startsWith('/build/') ? 'see your build' : 'open your invite'}`
         : title
   return (
-    <Shop wall={wall} title={why}>
+    <Shop title={why}>
       <div className={css.front}>
         <div className={css.door}>
           {/* Says the same for a taken email, so it doesn't reveal who has an account. */}

@@ -54,7 +54,7 @@ export function Counter() {
           </p>
         </div>
         <div className={css.shop}>
-          <Awning a="marigold" />
+          <Awning />
           <div className={`${opening} ${css.window}`}>
             <div className={css.site}>
               <div className={css.title}>

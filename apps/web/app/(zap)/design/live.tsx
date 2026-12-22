@@ -89,8 +89,8 @@ export function Sample({ className, children }: { className: string; children: R
 
   useEffect(() => {
     const read = () => {
-      const { fontSize, fontWeight, fontStretch } = getComputedStyle(words.current!)
-      setFacts(`${Math.round(parseFloat(fontSize))} pixels\nweight ${fontWeight}, width ${parseFloat(fontStretch)}`)
+      const { fontSize, fontWeight } = getComputedStyle(words.current!)
+      setFacts(`${Math.round(parseFloat(fontSize))} pixels\nweight ${fontWeight}`)
     }
     read()
     addEventListener('resize', read)
@@ -127,7 +127,7 @@ export function Roll({ children }: { children: ReactNode }) {
       </div>
       <div className={css.again}>
         {live && (
-          <button type="button" className={`${page.btn} ${css.quiet}`} onClick={() => setRolls(rolls + 1)}>
+          <button type="button" className={page.btn} onClick={() => setRolls(rolls + 1)}>
             Roll it up again
           </button>
         )}

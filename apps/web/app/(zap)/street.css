@@ -1,67 +1,89 @@
-/* Street: the painted look of every page outside a CRM. Rules are in DESIGN.md.
-   Put .street on the outermost element of the page. Everything else reads these names, the same ones as Frost. */
+/* Street: the look of every page outside a CRM. White, black and one green. Rules are in DESIGN.md.
+   Put .street on the outermost element of the page. Everything else reads these names, the same ones as Frost.
+   Instrument Sans by Rodrigo Fuenzalida and Jordan Egstad. SIL Open Font License 1.1. */
+@font-face {
+  font-family: Instrument;
+  src: url('../fonts/instrument-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Instrument;
+  src: url('../fonts/instrument-more.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C4;
+}
+
 .street {
-  --marigold: #ffb71b;
-  --marigold-pale: #ffe2a1;
-  --bottle: #0c5a4a;
-  --bottle-deep: #084539;
-  --hibiscus: #cf2149;
-  --hibiscus-deep: #a81537;
-  --rose: #f4a7b9;
-  --sky: #9fd6e6;
-  --whitewash: #f7faf8;
+  --green: #0c5a4a;
+  --green-deep: #084539;
+  --mint: #a9cdc0;
+  --mist: #dfeae6;
+  --shade: #f1f5f3;
+  --white: #ffffff;
   --night: #0b2b2a;
-  --steel: #cfd8d6; /* the shutters */
-  --steel-shade: #b3c0bd;
-  --steel-line: #8b9c98;
+  --steel: #d7dedc; /* the shutters */
+  --steel-shade: #bcc7c4;
+  --steel-line: #95a49f;
 
   --ink: #16241d;
   --soft: #4a5b53;
   --line: rgb(22 36 29 / 0.18);
-  --sheet: #ffffff;
-  --ground: var(--whitewash);
-  --whole: var(--marigold-pale);
-  --primary: var(--hibiscus);
-  --on-primary: #ffffff;
-  --press: var(--hibiscus-deep);
+  --sheet: var(--white);
+  --ground: var(--white);
+  --whole: var(--mist);
+  --primary: var(--green);
+  --on-primary: var(--white);
+  --press: var(--green-deep);
   --focus: #16241d;
   --bad: #a3172f;
-  --on-bad: #ffffff;
+  --on-bad: var(--white);
   --r: 6px;
   /* The one big movement: a shutter. */
   --roll: cubic-bezier(0.7, 0, 0.18, 1);
 
   min-height: 100dvh;
   color: var(--ink);
-  background: var(--whitewash);
+  background: var(--white);
 }
 
 /* The edge a browser shows when you pull past the top. */
 body:has(> main > .street) {
   color: #16241d;
-  background: #f7faf8;
+  background: #ffffff;
 }
 
-/* On a dark field, everything that is drawn in ink turns light. */
+/* On green, everything that is drawn in ink turns white, and the button turns over. */
 .street .dark,
 .street.dark {
-  --ink: #f7faf8;
-  --soft: #b9d3cb;
-  --line: rgb(247 250 248 / 0.24);
-  --focus: #ffb71b;
+  --ink: #ffffff;
+  --soft: #c3d9d1;
+  --line: rgb(255 255 255 / 0.26);
+  --focus: #ffffff;
+  --primary: var(--white);
+  --on-primary: var(--green);
+  --press: var(--mist);
   color: var(--ink);
 }
 
 .street ::selection {
   color: #ffffff;
-  background: #cf2149;
+  background: #0c5a4a;
 }
 
-/* One colour for each kind of lead, as inside, but painted. Hibiscus stays free for the one action. */
-.street .kind-0 { --k: #0c5a4a; --k-pale: #cfe3dc; --on-kind: #ffffff; }
-.street .kind-1 { --k: #f4a7b9; --k-pale: #fce3e9; --on-kind: #16241d; }
-.street .kind-2 { --k: #9fd6e6; --k-pale: #dcf0f6; --on-kind: #16241d; }
-.street .kind-3 { --k: #ffb71b; --k-pale: #ffe2a1; --on-kind: #16241d; }
-.street .kind-4 { --k: #084539; --k-pale: #cfe3dc; --on-kind: #ffffff; }
-.street .kind-5 { --k: #cfd8d6; --k-pale: #eaefee; --on-kind: #16241d; }
-.street .kind-none { --k: #ffe2a1; --k-pale: #ffe2a1; --on-kind: #16241d; }
+/* One tone of the same green for each kind of lead, dark to light. */
+.street .kind-0 { --k: #0c5a4a; --k-pale: #dfeae6; --on-kind: #ffffff; }
+.street .kind-1 { --k: #a9cdc0; --k-pale: #dfeae6; --on-kind: #16241d; }
+.street .kind-2 { --k: #d3e3dd; --k-pale: #dfeae6; --on-kind: #16241d; }
+.street .kind-3 { --k: #7fb3a2; --k-pale: #dfeae6; --on-kind: #16241d; }
+.street .kind-4 { --k: #084539; --k-pale: #dfeae6; --on-kind: #ffffff; }
+.street .kind-5 { --k: #d7dedc; --k-pale: #f1f5f3; --on-kind: #16241d; }
+.street .kind-none { --k: #e4e8e6; --k-pale: #f1f5f3; --on-kind: #16241d; }
+
+/* From one outside page to the next, the awning stays where it is and the rest changes under it. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}

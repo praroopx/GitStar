@@ -13,26 +13,13 @@
 | | Outside | Inside |
 |---|---|---|
 | Pages | first page, sign in, sign up, join, not found, design system | `/new`, `/build`, `/w/…` |
-| Look | Street: flat painted colour, wide heavy letters, awnings, shutters | Frost: ice, white, black, glass. **No change** |
+| Look | Street: white, black and one green, awnings, shutters | Frost: ice, white, black, glass. **No change** |
 | Tokens | `.street` in `street.css` | `:root` in `look.css` |
 | Movement | the shutter, once per page. Letters and cards move for a reason | short feedback only |
 
 ### Colours outside
 
-| Name | Hex | Job |
-|---|---|---|
-| Marigold | `#ffb71b` | the wall of the first screen, the main field |
-| Bottle | `#0c5a4a` | signboards, headings on light, quiet buttons |
-| Hibiscus | `#cf2149` | the one action on a screen, and nothing else |
-| Rose | `#f4a7b9` | second wall |
-| Sky | `#9fd6e6` | third wall |
-| Whitewash | `#f7faf8` | paper, forms, reading |
-| Night | `#0b2b2a` | after closing time: automations, the end of the page |
-| Ink | `#16241d` | text on every light field |
-
-Text pairs that pass 4.5:1: ink on marigold, rose, sky and whitewash; whitewash on bottle, hibiscus and night; marigold on night and bottle. Never white on marigold, rose or sky.
-
-One typeface, Anek Latin (Ek Type, Mumbai). Outside, big letters are width 125 and weight 800, like a painted sign. Text is width 100.
+Changed on the same day: the owner found the first version too colourful and did not like its letters. It is now white, black and one green, set in Instrument Sans, with more movement. The colours, letters and movement are in [DESIGN.md](../../DESIGN.md), which wins over this plan.
 
 ### Never, outside
 
@@ -159,7 +146,7 @@ A demo is a new account of its own, named Guest, with the address `guest-<id>@de
 
 ### Task 7: The design system page
 
-**Agent:** frontend C, after task 6. **Files:** `apps/web/app/(zap)/design/*`, `DESIGN.md`, `.impeccable/design.json`.
+**Agent:** frontend C, after task 6. **Files:** `apps/web/app/(zap)/design/*`, `DESIGN.md`.
 
 A page at `/design`, linked from the end of the first page: both worlds, with live colours (click to copy, with their contrast), type, buttons, fields, cards, bands, awnings, shutters, the movement with a replay button, and the "never" list. It reads the tokens from the page itself, so it can't go out of date.
 

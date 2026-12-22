@@ -49,7 +49,12 @@
   margin-top: 0.75rem;
 }
 
-/* Outside a CRM: a shop front on a painted wall. */
+/* Outside a CRM: a shop front. */
+/* Two names, so it wins from street.css whatever comes first. */
+.street:global(.street) {
+  background: var(--shade);
+}
+
 .shop {
   display: flex;
   flex-direction: column;
@@ -69,15 +74,14 @@
 .sign {
   padding: clamp(1.25rem, 2.6vw, 2.4rem) clamp(1rem, 3vw, 2.75rem) clamp(1.25rem, 2.4vw, 2.1rem);
   border-radius: 10px 10px 0 0;
-  background: var(--bottle);
+  background: var(--green);
 }
 
 /* Room between lines for Hindi, which is taller than Latin. */
 .sign h1 {
   max-width: 22ch;
-  color: var(--marigold);
   font-size: clamp(2.25rem, 0.9rem + 3.9vw, 4.5rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.08;
   overflow-wrap: anywhere;
 }

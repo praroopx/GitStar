@@ -7,18 +7,18 @@ import lead from '../board/record-form.module.css'
 import { Bands } from '../first-page/bands'
 import page from '../first-page/first-page.module.css'
 import { kindClass } from '../kinds'
-import { Awning, opening, painted, Shutter } from '../street/street'
+import { Awning, Letters, opening, painted, Shutter } from '../street/street'
 import { Try } from './board'
 import css from './design.module.css'
 import { Paints, Roll, Sample } from './live'
 import { ices, mixed, walls } from './paints'
 
-const description = `How ${BRAND} looks, and why: a painted shop street outside, frosted glass inside.`
+const description = `How ${BRAND} looks, and why: a shop front in white and one green outside, frosted glass inside.`
 export const metadata: Metadata = { title: `Design system, ${BRAND}`, description }
 
 const icons = { plus: 'Add', move: 'Move', phone: 'Call', email: 'Email', fold: 'Fold' } as const
 
-// Every part of the painted look needs this around it, and nothing frosted may be inside it: both use the same token names.
+// Every part of the outside look needs this around it, and nothing frosted may be inside it: both use the same token names.
 const Street = ({ className = '', id, children }: { className?: string; id?: string; children: ReactNode }) => (
   <div id={id} className={`street ${page.page} ${css.street} ${className}`}>
     {children}
@@ -28,6 +28,7 @@ const Street = ({ className = '', id, children }: { className?: string; id?: str
 export default function DesignSystem() {
   return (
     <>
+      <Letters />
       <div className={css.hero}>
         <Street className={`dark ${css.outside}`}>
           <header className={css.top}>
@@ -42,14 +43,14 @@ export default function DesignSystem() {
           </header>
           <div className={css.say}>
             <h1 className={painted}>
-              Painted outside.<span className={page.hidden}> Frosted inside.</span>
+              Green outside.<span className={page.hidden}> Frosted inside.</span>
             </h1>
-            <p>Our design system has two looks. Before you sign in, {BRAND} is a shop on a painted street: flat colour, wide letters, an awning and a shutter.</p>
+            <p>Our design system has two looks. Before you sign in, {BRAND} is a shop front: white, black and one green, with an awning and a shutter.</p>
           </div>
         </Street>
         <div className={css.shop}>
           <Street className={css.only}>
-            <Awning a="rose" />
+            <Awning a="mint" />
           </Street>
           <div className={`air ${opening} ${css.frost} ${css.behind}`}>
             <div className={css.say}>
@@ -67,7 +68,7 @@ export default function DesignSystem() {
 
       <Street id="outside">
         <div className={`${page.wrap} ${css.head}`}>
-          <h2 className={painted}>Eight colours for the street</h2>
+          <h2 className={painted}>One green, and its lighter tones</h2>
           <p>Press a colour’s code to copy it. The numbers say how easy each text is to read there. Small text needs 4.5 or more. This page reads the colours from itself, so what you see is what we use.</p>
         </div>
         <Paints paints={walls} className={css.walls} />
@@ -79,11 +80,11 @@ export default function DesignSystem() {
         <section className={`dark ${css.letters}`}>
           <div className={page.wrap}>
             <h2 className={page.hidden}>Letters outside</h2>
-            <Sample className={`${painted} ${css.sign}`}>A sign painter makes letters wide and heavy.</Sample>
-            <Sample className={css.second}>A heading is a little narrower.</Sample>
-            <Sample className={css.third}>A small heading has normal width.</Sample>
+            <Sample className={`${painted} ${css.sign}`}>One calm typeface, set big and close.</Sample>
+            <Sample className={css.second}>A heading says one thing in one line.</Sample>
+            <Sample className={css.third}>A small heading has the same weight.</Sample>
             <Sample className={css.text}>
-              Text is for reading, so it is calm. Every letter here is Anek Latin, made by Ek Type in Mumbai. It is one font file that can be thin or heavy, narrow or wide, so we never need a second typeface.
+              Text is for reading. Every letter here is Instrument Sans, by Rodrigo Fuenzalida and Jordan Egstad. We use two weights, 400 to read and 600 to notice. Size does the rest. Inside the CRM the letters are Anek Latin, by Ek Type in Mumbai.
             </Sample>
           </div>
         </section>
@@ -92,9 +93,9 @@ export default function DesignSystem() {
           <section className={css.awnings}>
             <h3>Awning</h3>
             <p>It hangs between the sign and the shop. One scallop for each stripe.</p>
-            <Awning a="marigold" />
-            <Awning a="rose" b="bottle" />
-            <Awning a="bottle" />
+            <Awning />
+            <Awning a="mint" />
+            <Awning a="mint" b="green" />
           </section>
           <section className={css.shut}>
             <div className={opening}>
@@ -107,13 +108,10 @@ export default function DesignSystem() {
           </section>
           <section className={css.buttons}>
             <h3>Buttons</h3>
-            <p>One hibiscus button on a screen, for the main action. Bottle is for the others, and underlined words for what matters least. These three do nothing.</p>
+            <p>Green for the action, and underlined words for what matters less. On green the button turns white. These do nothing.</p>
             <div>
               <button type="button" className={page.btn}>
                 Start describing
-              </button>
-              <button type="button" className={`${page.btn} ${css.quiet}`}>
-                Show the changes
               </button>
               <button type="button" className={css.link}>
                 Look around first
@@ -146,7 +144,7 @@ export default function DesignSystem() {
         <section className={`${page.wrap} ${css.bands}`}>
           <div>
             <h3>Bands</h3>
-            <p>What an owner wrote keeps its colour all the way to what it became. A band is flat and touches both ends.</p>
+            <p>What an owner wrote keeps its tone all the way to what it became. A band is flat and touches both ends.</p>
           </div>
           <div className={css.bench}>
             <blockquote>
@@ -176,12 +174,13 @@ export default function DesignSystem() {
         <section className={css.moves}>
           <div className={page.wrap}>
             <div>
-              <h2>One big movement: the shutter</h2>
+              <h2>One big movement, and small ones that explain</h2>
               <p>It rolls up once on a page, when a shop opens. What is behind it is already there, so nobody waits for it.</p>
-              <p>Everything else that moves is small and shows what happened: a lead flies from a form into its list, a band runs from the words to the result, a button goes down a little when you press it.</p>
+              <p>Everything else that moves shows what happened. A lead travels from a form into its list. A band runs from the words to the result while you scroll. The windows light up when the rules start to work.</p>
+              <p>If your device asks for less movement, everything is simply where it ends up.</p>
             </div>
             <div>
-              <Awning a="sky" />
+              <Awning />
               <Roll>
                 <span className={painted}>Open</span>
               </Roll>
@@ -194,7 +193,7 @@ export default function DesignSystem() {
         <div className={page.wrap}>
           <div className={css.intro}>
             <h2>Frosted glass, for the work</h2>
-            <p>From here on nothing is painted. Someone looks at a CRM the whole day, so it is quiet: cold light behind everything, tinted glass on it, white cards on the glass. Black is for one thing at a time.</p>
+            <p>From here on there is no green. Someone looks at a CRM the whole day, so it is quiet: cold light behind everything, tinted glass on it, white cards on the glass. Black is for one thing at a time.</p>
           </div>
 
           <div className={css.panels}>
@@ -217,7 +216,7 @@ export default function DesignSystem() {
 
             <section className={css.glass}>
               <h3>Letters inside</h3>
-              <p>The same typeface at normal width. Size and weight show what matters.</p>
+              <p>Anek Latin. Size and weight show what matters.</p>
               <Sample className={css.title}>Monthly Students</Sample>
               <Sample className={css.name}>Ishaan Kulkarni</Sample>
               <Sample className={css.plain}>Class 9, Maths, asked on WhatsApp</Sample>
@@ -328,8 +327,8 @@ export default function DesignSystem() {
               <ul role="list">
                 <li>Glass. That is for inside</li>
                 <li>Gradients on a wall</li>
-                <li>White text on marigold, rose or sky</li>
-                <li>Cream with terracotta</li>
+                <li>A second colour</li>
+                <li>White text on mint, mist or shade</li>
                 <li>Hard shadows that stand off to one side</li>
                 <li>A picture of a street where a working page could be</li>
               </ul>
@@ -337,7 +336,7 @@ export default function DesignSystem() {
             <section>
               <h3>Inside</h3>
               <ul role="list">
-                <li>Paint. Only ice, white and black</li>
+                <li>Green. Only ice, white and black</li>
                 <li>Two black things at once</li>
                 <li>Blur where nothing passes behind</li>
                 <li>Spinners and emoji</li>

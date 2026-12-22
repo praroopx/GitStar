@@ -1,6 +1,6 @@
 import { BRAND } from '../../brand'
 import { DemoButton } from '../demo-button'
-import { Awning, opening, painted, Shutter } from '../street/street'
+import { Awning, Letters, opening, painted, Shutter } from '../street/street'
 import { Checks } from './checks'
 import { Counter } from './counter'
 import { Example } from './example'
@@ -15,6 +15,7 @@ import { Writer } from './writer'
 export function FirstPage() {
   return (
     <div className={`street ${css.page}`}>
+      <Letters />
       <a className={css.skip} href="#start">
         Skip to the start box
       </a>
@@ -35,8 +36,10 @@ export function FirstPage() {
             </nav>
           </header>
           <div className={css.shop}>
-            <div className={`${css.sign} dark`}>
-              <h1 className={painted}>Describe your business. Open it today.</h1>
+            <div className={css.sign}>
+              <h1 className={painted}>
+                <span>Describe your business.</span> <span>Open it today.</span>
+              </h1>
               <p>
                 Write how your shop runs, the way you would tell a new employee. A few minutes later you have a website that brings in leads, and a CRM: one place that shows who asked and who to
                 call next.
@@ -53,7 +56,9 @@ export function FirstPage() {
                 <DemoButton className={css.demo}>Look around a demo first</DemoButton>
               </div>
             </div>
-            <Awning a="rose" />
+            <div className={css.over}>
+              <Awning />
+            </div>
             <div className={`${opening} ${css.inside}`}>
               <Example />
               <Shutter open name={BRAND} />

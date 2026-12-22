@@ -1,8 +1,4 @@
-/* A street of six shops under a flat sky. They stand wall to wall on one pavement, and no two are built the same. */
-.shops {
-  background: var(--sky);
-}
-
+/* A street of six shops. They stand wall to wall on one pavement, and no two are built the same. */
 .frame {
   container-type: inline-size;
   display: flex;
@@ -36,16 +32,17 @@
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scroll-padding-inline: var(--edge-of-page);
-  scrollbar-color: var(--bottle) transparent;
+  scrollbar-color: var(--green) transparent;
   /* The pavement: a kerb, and the stones behind it. */
   border-bottom: 14px solid var(--steel-line);
   background: linear-gradient(var(--steel) 0 0) bottom / 100% 26px no-repeat;
 }
 
 .shop {
-  --wall: var(--marigold);
+  --wall: var(--mist);
   --paint: var(--ink);
   container-type: inline-size;
+  zoom: var(--big, 1);
   flex: none;
   width: min(var(--w), 88cqw);
   padding-bottom: 26px;
@@ -60,7 +57,7 @@
   padding: 1.35rem 1.5rem 1.1rem;
   color: var(--paint);
   font-size: clamp(1.75rem, var(--letters, 6.4cqw), 8rem);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
 }
@@ -87,7 +84,7 @@
 
 .pane h4 {
   font-size: var(--t-18);
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -96,7 +93,7 @@
 }
 
 .pane li {
-  padding: 0.2rem 0 0.05rem;
+  padding: 0.125rem 0;
   border-top: 1px solid rgb(22 36 29 / 0.18);
   font-size: var(--t-16);
   line-height: 1.3;
@@ -113,8 +110,8 @@
   display: grid;
   place-content: center;
   min-height: var(--way, 150px);
-  color: var(--bottle);
-  background: var(--marigold-pale);
+  color: var(--green);
+  background: var(--mist);
 }
 
 .way > span {
@@ -132,18 +129,18 @@
 .shops .open {
   min-height: 48px;
   width: 100%;
-  padding: 0.5rem 0.6rem 0.35rem;
+  padding: 0.425rem 0.6rem;
   border: 0;
   border-radius: 0;
   color: var(--on-open, #ffffff);
-  background: var(--open, var(--bottle));
-  font-weight: 700;
+  background: var(--open, var(--green));
+  font-weight: 600;
   line-height: 1.2;
 }
 
 /* What the button says when a demo did not open, or takes long. */
 .door p {
-  padding: 0.7rem 0.75rem 0.55rem;
+  padding: 0.625rem 0.75rem;
   color: #16241d;
   background: #ffffff;
   line-height: 1.3;
@@ -162,8 +159,8 @@
 }
 
 .shop.coaching .name {
-  color: var(--marigold);
-  background: var(--bottle);
+  color: var(--white);
+  background: var(--green);
 }
 
 /* The salon: arched windows, and the door comes first. */
@@ -172,7 +169,7 @@
   --letters: 12cqw;
   --stripes: 13;
   --plan: 140px 1fr 1fr;
-  --wall: var(--rose);
+  --wall: var(--mint);
 }
 
 .shop.salon .name {
@@ -196,10 +193,11 @@
   --way: 90px;
   --stripes: 31;
   --plan: 1.25fr 1fr 170px;
-  --wall: var(--bottle);
-  --paint: var(--marigold);
-  --open: var(--marigold);
-  --on-open: #16241d;
+  --wall: var(--green);
+  --paint: var(--white);
+  --open: var(--white);
+  --on-open: #0c5a4a;
+  --focus: var(--white);
 }
 
 .shop.gym .name {
@@ -221,8 +219,8 @@
   --letters: 12cqw;
   --stripes: 11;
   --plan: 1fr 170px;
-  --wall: var(--whitewash);
-  --paint: var(--bottle);
+  --wall: var(--shade);
+  --paint: var(--green);
 }
 
 .shop.clinic .name {
@@ -231,23 +229,19 @@
   text-align: center;
 }
 
-.clinic .pane {
-  background: #dcf0f6;
-}
-
 /* The bakery: a round top and one deep awning. */
 .bakery {
   --w: 600px;
   --letters: 10.6cqw;
   --stripes: 9;
   --plan: 1fr 1fr 140px;
-  --wall: var(--marigold-pale);
+  --wall: var(--mint);
 }
 
 .shop.bakery .name {
   padding-top: 3.75rem;
   border-radius: 50% 50% 0 0 / 5.5rem 5.5rem 0 0;
-  color: var(--bottle);
+  color: var(--green);
   text-align: center;
 }
 
@@ -258,10 +252,10 @@
   --stripes: 25;
   --plan: 250px 1fr 1fr;
   --wall: var(--night);
-  --paint: var(--sky);
-  --open: var(--sky);
-  --on-open: #16241d;
-  --focus: #ffb71b;
+  --paint: var(--white);
+  --open: var(--white);
+  --on-open: #0b2b2a;
+  --focus: var(--white);
 }
 
 .repairs .door {
@@ -317,14 +311,16 @@
   }
 }
 
-/* A big screen has a lot of sky, so the shops are built bigger. */
+/* A tall screen has a lot of sky, so the shops are built bigger. */
+@media (min-width: 1200px) and (min-height: 860px) {
+  .shops {
+    --big: 1.18;
+  }
+}
+
 @media (min-width: 1700px) and (min-height: 960px) {
   .shops {
     --big: 1.3;
-  }
-
-  .shop {
-    zoom: var(--big);
   }
 }
 
@@ -337,6 +333,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .way > :last-child {
     transition: transform 1.1s var(--roll);
+  }
+
+  /* Point at the button and the shutter lifts a little: someone is in. */
+  .door:not(:has([aria-busy='true'])):has(:is(.open:hover, .open:focus-visible)) .way > :last-child {
+    transform: translateY(-34%);
+    transition: transform 0.45s var(--ease);
   }
 }
 

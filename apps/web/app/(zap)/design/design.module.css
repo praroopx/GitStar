@@ -33,7 +33,7 @@
   background: #12151f;
 }
 
-/* The first screen: a painted wall beside a shop that opens. */
+/* The first screen: a green wall beside a shop that opens. */
 .hero {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -43,7 +43,7 @@
 .hero > .outside {
   display: grid;
   grid-template-rows: auto 1fr;
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .top {
@@ -86,10 +86,6 @@
   font-size: clamp(3rem, 0.7rem + 7.4vw, 8rem);
 }
 
-.hero .say h1 {
-  color: var(--marigold);
-}
-
 .say p {
   max-width: 44ch;
   min-height: 5.8em;
@@ -130,7 +126,6 @@
 }
 
 .street .head h2 {
-  color: var(--bottle);
   font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
 }
 
@@ -205,10 +200,9 @@
 
 .walls strong {
   font-size: clamp(2.25rem, 1rem + 4vw, 4.5rem);
-  font-weight: 800;
-  font-stretch: 125%;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .walls .job {
@@ -220,7 +214,7 @@
 .walls button,
 .walls code {
   font-size: var(--t-18);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .texts > li {
@@ -233,7 +227,7 @@
 .texts [data-text] {
   width: 2rem;
   font-size: var(--t-18);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .texts b {
@@ -272,7 +266,7 @@
 
 .pots strong {
   align-self: end;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -292,7 +286,7 @@
 /* Letters */
 .letters {
   padding-block: clamp(3.5rem, 7vw, 6.5rem);
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .sample {
@@ -316,21 +310,19 @@
 }
 
 .letters .sign {
-  color: var(--marigold);
   font-size: clamp(2.5rem, 0.8rem + 6vw, 6rem);
 }
 
 .letters .second {
   font-size: var(--t-h2);
-  font-weight: 800;
-  font-stretch: 118%;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.02;
 }
 
 .letters .third {
   font-size: var(--t-22);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -358,8 +350,7 @@
 .street .parts h3,
 .street .bands h3 {
   font-size: var(--t-28);
-  font-weight: 800;
-  font-stretch: 118%;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
 
@@ -373,7 +364,7 @@
 
 .parts > .awnings {
   padding-inline: 0;
-  background: var(--sky);
+  background: var(--shade);
 }
 
 .parts > .awnings > :is(h3, p) {
@@ -392,7 +383,7 @@
   display: grid;
   grid-template-rows: 1fr auto;
   padding: 0;
-  background: var(--whitewash);
+  background: var(--white);
 }
 
 .shut > :first-child {
@@ -413,7 +404,7 @@
 }
 
 .buttons {
-  background: var(--rose);
+  background: var(--mist);
 }
 
 .buttons > div {
@@ -423,17 +414,12 @@
   margin-top: 1.75rem;
 }
 
-.street .quiet {
-  --primary: var(--bottle);
-  --press: var(--bottle-deep);
-}
-
 .street .link {
   min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
@@ -444,7 +430,7 @@
 }
 
 .fields {
-  background: var(--marigold);
+  background: var(--mint);
 }
 
 .street .fields > div {
@@ -491,20 +477,20 @@
 }
 
 .bench > ul li {
-  padding: 13px 20px 9px;
+  padding: 11px 20px;
   line-height: 26px;
 }
 
 .bench > ul [id] {
   color: var(--on-kind);
   background: var(--k);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Movement */
 .moves {
   padding-block: clamp(3.5rem, 7vw, 6.5rem);
-  background: var(--marigold);
+  background: var(--shade);
 }
 
 .moves > div {
@@ -526,8 +512,8 @@
   place-items: center;
   min-height: clamp(15rem, 27vw, 24rem);
   margin-top: calc(clamp(28px, 3.4vw, 48px) * -0.5);
-  color: var(--marigold);
-  background: var(--bottle);
+  color: var(--white);
+  background: var(--green);
 }
 
 .room > span {
@@ -819,7 +805,6 @@
 }
 
 .never h2 {
-  color: var(--marigold);
   font-size: clamp(4rem, 15vw, 13rem);
 }
 
@@ -835,7 +820,7 @@
 }
 
 .never li {
-  padding: 0.6rem 0 0.45rem;
+  padding: 0.525rem 0;
   border-top: 1px solid var(--line);
   line-height: 1.35;
 }
@@ -964,12 +949,5 @@
 
   .ice > li > :is(button, code) {
     grid-column: 3;
-  }
-}
-
-/* Whitewash is the longest name. */
-@media (max-width: 380px) {
-  .walls strong {
-    font-size: 1.75rem;
   }
 }

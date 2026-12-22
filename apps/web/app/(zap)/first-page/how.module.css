@@ -1,8 +1,4 @@
-/* Whitewash, for reading: the owner's words on the wall, and on the right the board each phrase became. */
-.how {
-  background: var(--whitewash);
-}
-
+/* The owner's words, and on the right the board each phrase became. */
 .head {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -12,7 +8,6 @@
 }
 
 .head h2 {
-  color: var(--bottle);
   font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
 }
 
@@ -39,7 +34,7 @@
   line-height: 1.55;
 }
 
-/* Flat on the wall, with an edge, because white on whitewash has none. */
+/* Flat on the wall, with an edge, because white on white has none. */
 .part {
   position: relative;
   z-index: 2;
@@ -51,7 +46,7 @@
 
 /* Whole pixel heights, so a band ends level with its row. */
 .part h3 {
-  padding: 18px 20px 14px;
+  padding: 16px 20px;
   line-height: 26px;
 }
 
@@ -60,7 +55,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 1rem;
-  padding: 9px 20px 6px;
+  padding: 7.5px 20px;
   border-top: 1px solid var(--line);
   line-height: 24px;
 }
@@ -72,7 +67,7 @@
   border-color: transparent;
   color: var(--on-kind);
   background: var(--k);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Two of one colour together are still two. */
@@ -92,7 +87,7 @@
 
 /* The three lists are the point of this row, so they are bigger than the stages under them. */
 .part .kinds li {
-  padding-block: 14px 11px;
+  padding-block: 12.5px;
   font-size: var(--t-22);
 }
 
@@ -105,6 +100,27 @@
 .front .part {
   margin-top: calc(clamp(28px, 3.4vw, 48px) * -0.5);
   padding-top: calc(clamp(28px, 3.4vw, 48px) * 0.5);
+}
+
+/* The bands run from the words to what they became while you scroll there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .row > svg:last-child {
+      animation: run linear both;
+      animation-timeline: view();
+      animation-range: entry 45% cover 50%;
+    }
+  }
+}
+
+/* Wider than its box, because on a phone the bands go round it. */
+@keyframes run {
+  from {
+    clip-path: inset(-20px 100% -20px -20px);
+  }
+  to {
+    clip-path: inset(-20px);
+  }
 }
 
 @media (max-width: 860px) {

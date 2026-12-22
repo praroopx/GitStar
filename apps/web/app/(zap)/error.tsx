@@ -20,7 +20,7 @@ export default function ErrorPage() {
   return inside ? (
     <Notice title={title}>{say}</Notice>
   ) : (
-    <ShutShop wall="marigold" title={title}>
+    <ShutShop title={title}>
       {say}
     </ShutShop>
   )

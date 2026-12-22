@@ -120,7 +120,7 @@ export const How = () => (
           </Said>
         </blockquote>
         <div className={css.front}>
-          <Awning a="marigold" />
+          <Awning />
           <div className={css.part}>
             <h3>What is on the website</h3>
             <ul role="list">

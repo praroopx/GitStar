@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BRAND } from '../brand'
 import first from './first-page/first-page.module.css'
 import css from './frame.module.css'
-import { Awning, opening, painted, Shutter } from './street/street'
+import { Awning, Letters, opening, painted, Shutter } from './street/street'
 
 // One thing to say in big letters inside the frosted app, when there is no CRM to show around it.
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
@@ -21,12 +21,13 @@ export function Notice({ title, children }: { title: string; children: ReactNode
   )
 }
 
-type ShopProps = { wall: 'marigold' | 'rose' | 'sky'; title: string; sign?: ReactNode; children: ReactNode }
+type ShopProps = { title: string; sign?: ReactNode; children: ReactNode }
 
 // A page outside a CRM is one shop front: the title is painted on the sign, and the shop below it reaches the ground.
-export function Shop({ wall, title, sign, children }: ShopProps) {
+export function Shop({ title, sign, children }: ShopProps) {
   return (
-    <div className={`street ${first.page} ${css.street}`} style={{ background: `var(--${wall})` }}>
+    <div className={`street ${first.page} ${css.street}`}>
+      <Letters />
       <div className={`${first.wrap} ${css.shop}`}>
         <header>
           <a href="/" className={first.wordmark}>
@@ -37,7 +38,9 @@ export function Shop({ wall, title, sign, children }: ShopProps) {
           <h1 className={painted}>{title}</h1>
           {sign}
         </div>
-        <Awning a={wall === 'marigold' ? 'rose' : 'marigold'} />
+        <div className={first.over}>
+          <Awning a="mint" />
+        </div>
         {children}
       </div>
     </div>
@@ -53,9 +56,9 @@ export const Gate = ({ className = '', children }: { className?: string; childre
 )
 
 // The same as Notice, for a page outside a CRM: the sign says it, and the shop is shut.
-export function ShutShop({ wall, title, room, children }: { wall: ShopProps['wall']; title: string; room?: string; children: ReactNode }) {
+export function ShutShop({ title, room, children }: { title: string; room?: string; children: ReactNode }) {
   return (
-    <Shop wall={wall} title={title} sign={<div className={css.say}>{children}</div>}>
+    <Shop title={title} sign={<div className={css.say}>{children}</div>}>
       <Gate className={css.shut}>
         <p className={css.room} aria-hidden="true">
           {room}

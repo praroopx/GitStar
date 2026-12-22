@@ -18,7 +18,7 @@
 
 .counter > .outside {
   padding-left: max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
-  background: var(--rose);
+  background: var(--shade);
 }
 
 .counter .words p {
@@ -39,7 +39,7 @@
   min-height: 44px;
   margin-top: 1.1rem;
   font-size: var(--t-18);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -50,9 +50,9 @@
   width: 56px;
   height: 32px;
   padding: 0;
-  border: 2px solid var(--bottle);
+  border: 2px solid var(--green);
   border-radius: 16px;
-  background: var(--whitewash);
+  background: var(--white);
   transition: background-color 0.16s;
 }
 
@@ -62,15 +62,15 @@
   inset: 4px auto 4px 4px;
   width: 20px;
   border-radius: 50%;
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .counter .publish input:checked {
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .publish input:checked::before {
-  background: var(--marigold);
+  background: var(--white);
   transform: translateX(24px);
 }
 
@@ -121,7 +121,6 @@
 
 .title {
   padding: 2.9rem 1.5rem 1.25rem;
-  background: var(--whitewash);
 }
 
 .title strong {
@@ -139,17 +138,17 @@
 
 .site h3 {
   font-size: var(--t-22);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .counter .form {
-  --focus: #ffb71b;
-  --primary: #ffb71b;
-  --on-primary: #16241d;
-  --press: #ffe2a1;
+  --focus: #ffffff;
+  --primary: #ffffff;
+  --on-primary: #0c5a4a;
+  --press: #dfeae6;
   padding: 1.25rem 1.5rem 1.5rem;
   color: #ffffff;
-  background: var(--bottle);
+  background: var(--green);
 }
 
 .form > div {
@@ -169,7 +168,7 @@
   width: 100%;
   height: 44px;
   margin-top: 3px;
-  padding: 0.3rem 0.7rem 0.15rem;
+  padding: 0.225rem 0.7rem;
   border: 0;
   border-radius: 4px;
   color: #16241d;
@@ -189,12 +188,12 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.5rem 0 0.35rem;
+  padding: 0.425rem 0;
   border-top: 1px solid var(--line);
 }
 
 .fees b {
-  font-weight: 650;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -280,7 +279,7 @@
   justify-content: space-between;
   gap: 0.35rem;
   min-height: 3.375rem;
-  padding: 0.6rem 0.6rem 0.4rem 0.85rem;
+  padding: 0.5rem 0.6rem 0.5rem 0.85rem;
   font-size: var(--t-16);
   font-weight: 600;
   line-height: 1.15;
@@ -289,7 +288,7 @@
 .board small {
   flex: none;
   min-width: 1.5rem;
-  padding: 0.24rem 0.35rem 0.1rem;
+  padding: 0.17rem 0.35rem;
   border-radius: 7px;
   background: #d6e1ea;
   font-size: var(--t-14);
@@ -305,7 +304,7 @@
 }
 
 .card {
-  padding: 0.7rem 0.75rem 0.6rem;
+  padding: 0.65rem 0.75rem;
   border: 1px solid transparent;
   border-radius: 12px;
   color: var(--ink);
@@ -325,7 +324,7 @@
 .card b {
   display: block;
   font-size: var(--t-16);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -340,7 +339,7 @@
 /* Its line is always there, so the page does not jump when it speaks. */
 .said {
   min-height: 1.5em;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 @media (max-width: 960px) {

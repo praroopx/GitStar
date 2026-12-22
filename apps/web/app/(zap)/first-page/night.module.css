@@ -13,7 +13,7 @@
 }
 
 .head h2 {
-  color: var(--marigold);
+  color: var(--white);
 }
 
 .head p {
@@ -36,11 +36,11 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 1.5rem;
-  border: 8px solid var(--bottle-deep);
+  border: 8px solid var(--green-deep);
   /* Dark glass with a cross in it. */
   background:
-    linear-gradient(var(--bottle-deep) 0 0) center / 6px 100% no-repeat,
-    linear-gradient(var(--bottle-deep) 0 0) center 40% / 100% 6px no-repeat,
+    linear-gradient(var(--green-deep) 0 0) center / 6px 100% no-repeat,
+    linear-gradient(var(--green-deep) 0 0) center 40% / 100% 6px no-repeat,
     #0a3a36;
 }
 
@@ -49,7 +49,7 @@
   min-height: 15rem;
   padding: 1.35rem 1.5rem 1.15rem;
   color: #16241d;
-  background: var(--marigold-pale);
+  background: var(--mist);
 }
 
 .night .windows li:nth-child(4) {
@@ -58,7 +58,7 @@
 
 .night .windows li:nth-child(5) {
   grid-column: span 4;
-  background: var(--marigold);
+  background: var(--white);
 }
 
 .night .windows li:nth-child(7) {
@@ -90,7 +90,7 @@
 
 .night .did b {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -131,6 +131,39 @@
 
 .closed span {
   font-size: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+/* The lights go on one after the other, each with the flicker of a tube light. The words can be read before that. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .night .windows li:not(:empty) {
+      --on: 0%;
+      animation: light linear both;
+      animation-timeline: view();
+      animation-range: entry calc(55% + var(--on)) entry calc(85% + var(--on));
+    }
+
+    .night .windows li:is(:nth-child(3), :nth-child(6)) {
+      --on: 30%;
+    }
+  }
+}
+
+@keyframes light {
+  0%,
+  40% {
+    filter: brightness(0.62);
+  }
+  50% {
+    filter: none;
+  }
+  62% {
+    filter: brightness(0.7);
+  }
+  74%,
+  100% {
+    filter: none;
+  }
 }
 
 @media (max-width: 960px) {

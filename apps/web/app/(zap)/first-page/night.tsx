@@ -42,11 +42,11 @@ export const Night = () => (
       </ul>
     </div>
     <div className={css.closed} aria-hidden="true">
-      {(['rose', 'marigold', 'sky'] as const).map((colour) => (
+      {(['green', 'white', 'mint'] as const).map((colour) => (
         <div key={colour}>
-          <Awning a={colour} />
+          <Awning a={colour} b={colour === 'white' ? 'green' : 'white'} />
           <div className={opening}>
-            <Shutter name={colour === 'marigold' ? 'Closed' : undefined} />
+            <Shutter name={colour === 'white' ? 'Closed' : undefined} />
           </div>
         </div>
       ))}

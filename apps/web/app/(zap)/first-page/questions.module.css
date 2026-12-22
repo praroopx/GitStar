@@ -1,6 +1,6 @@
 /* What it can't do yet: shops that are still shut, and next to each one what you do for now. */
 .closed {
-  background: var(--rose);
+  background: var(--shade);
 }
 
 .closed h2,
@@ -30,11 +30,11 @@
 .closed dt {
   border-bottom: 10px solid #64756f;
   border-radius: var(--r) 0 0 0;
-  background: repeating-linear-gradient(0deg, var(--steel-line) 0 1px, var(--steel-shade) 1px 6px, var(--steel) 6px 22px);
-  color: var(--bottle-deep);
+  /* One whole slat in the middle, so no gap runs through the words. */
+  background: linear-gradient(0deg, var(--steel-line) 0 1px, var(--steel-shade) 1px 5px, var(--steel) 5px) center / 100% 44px;
+  color: var(--green-deep);
   font-size: clamp(1.375rem, 0.9rem + 1.4vw, 2rem);
-  font-weight: 800;
-  font-stretch: 118%;
+  font-weight: 600;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
@@ -46,19 +46,11 @@
   line-height: 1.4;
 }
 
-.questions {
-  background: var(--whitewash);
-}
-
 .questions > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   align-items: start;
   gap: clamp(1.5rem, 5vw, 5rem);
-}
-
-.questions h2 {
-  color: var(--bottle);
 }
 
 .questions details {
@@ -75,9 +67,9 @@
   align-items: center;
   gap: 1.5rem;
   min-height: 60px;
-  padding: 1rem 0 0.8rem;
+  padding: 0.9rem 0;
   font-size: var(--t-22);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
   list-style: none;
 }
@@ -87,12 +79,12 @@
 }
 
 .questions summary:hover {
-  color: var(--bottle);
+  color: var(--green);
 }
 
 .questions svg {
   flex: none;
-  color: var(--bottle);
+  color: var(--green);
 }
 
 .questions [open] svg {
