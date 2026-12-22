@@ -16,6 +16,8 @@ type Turn = keyof typeof PER_DAY
 // Someone who tries a demo has fewer, for both together. All guests also share a limit, because anyone can become a new one.
 const GUEST_HAS = 3
 const GUESTS_SHARE = 40
+// Everyone together. Accounts are free, so the limits above don't stop someone who makes many of them.
+const ALL_SHARE = 400
 const GUEST_CRMS = 5
 const GUEST_LEADS = 500 // in one CRM
 const columns = 'id, stage_id as "stageId", data'
@@ -26,26 +28,26 @@ crm.use(signedIn)
 crm.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ message: 'That is too much at once.' }, 413) }))
 
 // Uses up one of today's questions to the AI. If there is none left, `none` says so. Designs and typed changes are counted apart.
+// Everything that asks an AI takes a turn first. What one turn can cost: a design or a typed change is one question. A build is at most
+// 9 (the CRM, the website, the wishes and 6 fixes) and 7 comparisons by the decision model, and asks nothing after 8 minutes (see build.ts).
+// An answer that is not usable is asked for again: once, or 3 times in a build, and once more from the start if the backup AI takes over.
 export async function takeTurn(db: PoolClient, userId: string, kind: Turn): Promise<{ id: string } | { none: string }> {
   // Locks this person's row, so ten requests at once can't all slip under the limit.
   const person = await db.query<{ email: string }>('select email from "user" where id = $1 for update', [userId])
   const guest = isGuest(person.rows[0]!.email)
-  // Until the end of this transaction, for the same reason.
-  if (guest) await db.query(`select pg_advisory_xact_lock(hashtext('guests ask the AI'))`)
-  const { rows } = await db.query<{ id: string }>(
-    guest
-      ? `insert into ai_requests (user_id, kind, guest)
-         select $1, $2, true from ai_requests where guest and created_at > now() - interval '24 hours'
-         having count(*) < $3 and count(*) filter (where user_id = $1) < $4
-         returning id`
-      : `insert into ai_requests (user_id, kind)
-         select $1, $2 from ai_requests where user_id = $1 and kind = $2 and created_at > now() - interval '24 hours'
-         having count(*) < $3
-         returning id`,
-    guest ? [userId, kind, GUESTS_SHARE, GUEST_HAS] : [userId, kind, PER_DAY[kind]],
+  // Until the end of this transaction, for the same reason: people share limits too.
+  await db.query(`select pg_advisory_xact_lock(hashtext('asking the AI'))`)
+  const { rows } = await db.query<{ all: number; guests: number; mine: number }>(
+    `select count(*)::int as all, count(*) filter (where guest)::int as guests, count(*) filter (where user_id = $1 and (guest or kind = $2))::int as mine
+     from ai_requests where created_at > now() - interval '24 hours'`,
+    [userId, kind],
   )
-  if (rows[0]) return rows[0]
-  return { none: guest ? 'This demo has no questions to the AI left for today. Make an account, it is free, and go on there.' : `You have used your ${PER_DAY[kind]} ${kind}s for today. Please try again tomorrow.` }
+  const used = rows[0]!
+  if (used.all >= ALL_SHARE) return { none: 'The AI has answered as many questions as it can today, for everyone together. It is nothing you did. Please try again tomorrow. Everything else still works.' }
+  if (guest && (used.mine >= GUEST_HAS || used.guests >= GUESTS_SHARE)) return { none: 'This demo has no questions to the AI left for today. Make an account, it is free, and go on there.' }
+  if (!guest && used.mine >= PER_DAY[kind]) return { none: `You have used your ${PER_DAY[kind]} ${kind}s for today. Please try again tomorrow.` }
+  const turn = await db.query<{ id: string }>('insert into ai_requests (user_id, kind, guest) values ($1, $2, $3) returning id', [userId, kind, guest])
+  return turn.rows[0]!
 }
 
 export const giveTurnBack = (id: string, db: Pick<PoolClient, 'query'> = pool) => db.query('delete from ai_requests where id = $1', [id])

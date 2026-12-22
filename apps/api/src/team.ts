@@ -7,7 +7,7 @@ import type { Role } from './blueprint.ts'
 import { logoOf } from './brand.ts'
 import { isGuest } from './auth.ts'
 import { env, pool, transaction } from './db.ts'
-import { type Mail, sendMail, tidy } from './mail.ts'
+import { type Mail, mayMail, sendMail, tidy } from './mail.ts'
 import { inLockedTeam, inWorkspace, isId, Refused, type SignedIn, signedIn } from './workspace.ts'
 
 export type TeamMember = { id: string; name: string; email: string; role: Role }
@@ -85,6 +85,7 @@ team.post('/:crm/invites', async (c) => {
     if (rows[0]!.sent + people.length > EMAILS_A_DAY) {
       return c.json({ message: `You can send ${EMAILS_A_DAY} invites by email in a day, and ${rows[0]!.sent} are sent. Make a link instead, or try again tomorrow.` }, 429)
     }
+    if (!(await mayMail('invite', people.length, db))) return c.json({ message: 'We can’t send more invites by email today. Make a link instead and send it yourself, it works the same way.' }, 429)
     await db.query('insert into invite_emails (user_id) select $1 from generate_series(1, $2::int)', [userId, people.length])
     await db.query('delete from invites where workspace_id = $1 and email = any($2)', [id, people])
     const invites = []
