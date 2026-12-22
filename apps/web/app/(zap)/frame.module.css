@@ -48,3 +48,122 @@
 .notice :global(.button) {
   margin-top: 0.75rem;
 }
+
+/* Outside a CRM: a shop front on a painted wall. */
+.shop {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.shop > header {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+}
+
+.shop > header a {
+  padding-block: 0.6rem;
+}
+
+.sign {
+  padding: clamp(1.25rem, 2.6vw, 2.4rem) clamp(1rem, 3vw, 2.75rem) clamp(1.25rem, 2.4vw, 2.1rem);
+  border-radius: 10px 10px 0 0;
+  background: var(--bottle);
+}
+
+/* Room between lines for Hindi, which is taller than Latin. */
+.sign h1 {
+  max-width: 22ch;
+  color: var(--marigold);
+  font-size: clamp(2.25rem, 0.9rem + 3.9vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.say p {
+  max-width: 48ch;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+/* A name can be in it, so it can be long. */
+.street .say > :is(a, button) {
+  max-width: 100%;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The logo of the business that sent the invite */
+.say img {
+  max-width: min(100%, 220px);
+  height: 64px;
+  padding: 8px;
+  border-radius: var(--r);
+  background: #ffffff;
+  object-fit: contain;
+}
+
+.say [role='alert'] {
+  font-weight: 600;
+}
+
+
+/* Half of the awning hangs over what is below it. */
+.shop > :last-child {
+  --hang: calc(clamp(28px, 3.4vw, 48px) * 0.5);
+  flex: 1;
+  margin-top: calc(var(--hang) * -1);
+}
+
+.gate {
+  color: #12151f;
+  background: linear-gradient(155deg, #e3ecf2, #c6d4de); /* the light inside, as .air in look.css */
+}
+
+.shut {
+  display: grid;
+  min-height: 260px;
+}
+
+.shut > :last-child {
+  place-content: center;
+  padding: 0;
+}
+
+.shut .room {
+  place-self: center;
+  max-width: 100%;
+  padding: 2rem;
+  font-size: var(--t-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* The page inside loads during this, and takes over whenever it is ready. */
+@media (prefers-reduced-motion: no-preference) {
+  .gate > :last-child {
+    transition: transform 1.25s var(--roll);
+  }
+
+  .street:has([data-opening]) .gate > :last-child {
+    transform: translateY(-100%);
+  }
+}
+
+@media (max-width: 860px) {
+  .shop > header {
+    min-height: 60px;
+  }
+}

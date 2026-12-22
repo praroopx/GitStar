@@ -28,7 +28,7 @@ export function DemoButton({ template = 'coaching', className, children }: Props
   return (
     <>
       {/* Not `disabled` while it works, because that takes the keyboard's place on the page away. */}
-      <button type="button" className={className} onClick={open} disabled={!live} aria-disabled={busy} aria-busy={busy}>
+      <button type="button" className={className} onClick={open} disabled={!live} aria-disabled={busy} aria-busy={busy} data-opening={going || undefined}>
         {busy ? 'Opening the demo…' : children}
       </button>
       {error && <p role="alert">The demo did not open. {error}</p>}
