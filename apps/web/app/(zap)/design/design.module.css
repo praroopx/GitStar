@@ -1,0 +1,975 @@
+/* Two worlds on one page. .street and .frost are never inside each other, because both use the same token names.
+   Rules for bare elements are two names deep, so they win from the reset in first-page.module.css. */
+.street.street {
+  min-height: 0;
+}
+
+/* Only its tokens, for an awning or a shutter on something frosted. */
+.street.only {
+  display: contents;
+}
+
+/* A fixed light lies behind .air. This keeps it to its own part of the page. */
+.frost.frost {
+  clip-path: inset(0);
+  color: var(--ink);
+}
+
+.frost :where(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frost :where(h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.frost ::selection {
+  color: #ffffff;
+  background: #12151f;
+}
+
+/* The first screen: a painted wall beside a shop that opens. */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: clamp(34rem, 84dvh, 52rem);
+}
+
+.hero > .outside {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--bottle);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  min-height: 76px;
+  padding-inline: var(--pad);
+}
+
+.top nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.top nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top nav a:hover {
+  text-decoration: underline;
+}
+
+/* Both halves write on the same lines. */
+.hero .say {
+  align-self: end;
+  display: grid;
+  gap: 1.25rem;
+  padding: 2rem var(--pad) clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.hero .say > :first-child {
+  max-width: 8ch;
+  font-size: clamp(3rem, 0.7rem + 7.4vw, 8rem);
+}
+
+.hero .say h1 {
+  color: var(--marigold);
+}
+
+.say p {
+  max-width: 44ch;
+  min-height: 5.8em;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+.hero .say .big {
+  min-height: 0;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.shop {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* Half of the awning hangs over what is below it. */
+.shop > .behind {
+  display: grid;
+  container-type: inline-size;
+  margin-top: calc(clamp(28px, 3.4vw, 48px) * -0.5);
+}
+
+.behind > .only span {
+  font-size: 15cqi;
+}
+
+/* Colours. The same list is a painted wall, a shelf of pots or a sheet of ice. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.25rem clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(3.5rem, 7vw, 6.5rem) clamp(2rem, 4vw, 3.5rem);
+}
+
+.street .head h2 {
+  color: var(--bottle);
+  font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4.5rem);
+}
+
+.street .head p {
+  max-width: 56ch;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+.paints li > * {
+  min-width: 0;
+}
+
+.paints button,
+.paints code {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.paints button {
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.paints button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.failed.failed {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  padding: 0.8rem var(--pad) 0.7rem;
+  color: var(--on-bad);
+  background: var(--bad);
+  font-weight: 600;
+}
+
+.walls > li {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.9fr) 6.5rem;
+  align-items: center;
+  gap: 0.75rem clamp(1.5rem, 3vw, 3rem);
+  min-height: var(--tall, 9rem);
+  padding: 1rem max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
+  color: var(--on);
+  --focus: var(--on);
+}
+
+.walls > :nth-child(1) {
+  --tall: 17rem;
+}
+
+.walls > :nth-child(2) {
+  --tall: 13rem;
+}
+
+.walls .colour {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.walls strong {
+  font-size: clamp(2.25rem, 1rem + 4vw, 4.5rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.walls .job {
+  max-width: 32ch;
+  font-size: var(--t-18);
+  line-height: 1.35;
+}
+
+.walls button,
+.walls code {
+  font-size: var(--t-18);
+  font-weight: 650;
+}
+
+.texts > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  line-height: 1.5;
+}
+
+.texts [data-text] {
+  width: 2rem;
+  font-size: var(--t-18);
+  font-weight: 700;
+}
+
+.texts b {
+  font-variant-numeric: tabular-nums;
+}
+
+.mixed {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(3.5rem, 7vw, 6rem);
+}
+
+.street .mixed h3 {
+  margin-bottom: 1.25rem;
+}
+
+.mixed .pots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(1.5rem, 4vw, 4rem);
+}
+
+.pots > li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 0 1rem;
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.pots .colour {
+  grid-row: span 2;
+  min-height: 3.25rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.pots strong {
+  align-self: end;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.pots .job {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--soft);
+  font-size: var(--t-14);
+  line-height: 1.35;
+}
+
+.pots :is(button, code) {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+/* Letters */
+.letters {
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  background: var(--bottle);
+}
+
+.sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  align-items: end;
+  gap: 0.25rem 2rem;
+}
+
+.sample small {
+  color: var(--soft);
+  font-size: var(--t-14);
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.letters .sample + .sample {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--line);
+}
+
+.letters .sign {
+  color: var(--marigold);
+  font-size: clamp(2.5rem, 0.8rem + 6vw, 6rem);
+}
+
+.letters .second {
+  font-size: var(--t-h2);
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.letters .third {
+  font-size: var(--t-22);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.letters .text {
+  max-width: 62ch;
+}
+
+/* Painted fields, wall to wall */
+.parts {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.parts > section {
+  grid-column: span 7;
+  min-width: 0;
+  padding: clamp(2rem, 4vw, 3.5rem) var(--pad);
+}
+
+.parts > section:is(:nth-child(2), :nth-child(3)) {
+  grid-column: span 5;
+}
+
+.street .parts h3,
+.street .bands h3 {
+  font-size: var(--t-28);
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.03em;
+}
+
+.street .parts h3 + p,
+.street .bands h3 + p {
+  max-width: 46ch;
+  margin-top: 0.5rem;
+  font-size: var(--t-18);
+  line-height: 1.4;
+}
+
+.parts > .awnings {
+  padding-inline: 0;
+  background: var(--sky);
+}
+
+.parts > .awnings > :is(h3, p) {
+  margin-inline: var(--pad);
+}
+
+.awnings p + * {
+  margin-top: 1.75rem;
+}
+
+.awnings div + * {
+  margin-top: 1.25rem;
+}
+
+.parts > .shut {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 0;
+  background: var(--whitewash);
+}
+
+.shut > :first-child {
+  min-height: 11.5rem;
+}
+
+.shut > :last-child {
+  padding: clamp(1.5rem, 3vw, 2.5rem) var(--pad);
+}
+
+.shut > :first-child > * {
+  place-content: center;
+  padding: 0;
+}
+
+.shut > :first-child span {
+  font-size: clamp(3rem, 7vw, 6rem);
+}
+
+.buttons {
+  background: var(--rose);
+}
+
+.buttons > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.street .quiet {
+  --primary: var(--bottle);
+  --press: var(--bottle-deep);
+}
+
+.street .link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.street .link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.fields {
+  background: var(--marigold);
+}
+
+.street .fields > div {
+  --hang: 0px;
+  max-width: 30rem;
+  margin-top: 1.75rem;
+  border-radius: var(--r);
+}
+
+.street .wrong {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.bands {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+}
+
+.bench {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(48px, 9vw, 140px);
+}
+
+.bench blockquote {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(1.25rem, 0.9rem + 1.3vw, 2rem);
+  line-height: 1.55;
+}
+
+.bench > ul {
+  position: relative;
+  z-index: 2;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 var(--r) var(--r) 0;
+  background: var(--sheet);
+}
+
+.bench > ul li {
+  padding: 13px 20px 9px;
+  line-height: 26px;
+}
+
+.bench > ul [id] {
+  color: var(--on-kind);
+  background: var(--k);
+  font-weight: 650;
+}
+
+/* Movement */
+.moves {
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  background: var(--marigold);
+}
+
+.moves > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+}
+
+.moves p {
+  max-width: 46ch;
+  margin-top: 1rem;
+  font-size: var(--t-18);
+  line-height: 1.45;
+}
+
+.room {
+  display: grid;
+  place-items: center;
+  min-height: clamp(15rem, 27vw, 24rem);
+  margin-top: calc(clamp(28px, 3.4vw, 48px) * -0.5);
+  color: var(--marigold);
+  background: var(--bottle);
+}
+
+.room > span {
+  font-size: clamp(4rem, 12vw, 10rem);
+}
+
+.room > :last-child {
+  place-content: center;
+  padding: 0;
+}
+
+.room > :last-child span {
+  font-size: clamp(2.5rem, 8vw, 7rem);
+}
+
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  min-height: 44px;
+  margin-top: 1rem;
+}
+
+.moves .again p {
+  margin: 0;
+  font-size: var(--t-14);
+}
+
+.moves .again .still {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .again button {
+    display: none;
+  }
+
+  .moves .again .still {
+    display: block;
+    font-size: var(--t-18);
+  }
+}
+
+/* Inside */
+.inside {
+  padding-block: clamp(4rem, 8vw, 7.5rem);
+}
+
+.intro {
+  max-width: 54rem;
+}
+
+.intro h2 {
+  font-size: var(--t-h2);
+}
+
+.intro p {
+  max-width: 62ch;
+  margin-top: 1rem;
+  font-size: var(--t-18);
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+.glass {
+  grid-column: span 5;
+  min-width: 0;
+  padding: 1.5rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, rgb(244 249 252 / 0.82), rgb(226 235 241 / 0.72));
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85), 0 30px 60px -30px rgb(36 54 84 / 0.45);
+}
+
+.frost h3 {
+  font-size: var(--t-22);
+}
+
+.glass h3 + p {
+  max-width: 48ch;
+  margin-top: 0.35rem;
+  color: var(--soft);
+}
+
+.glass:first-child {
+  grid-column: span 7;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.ice {
+  flex: 1;
+  display: grid;
+  margin-top: 1rem;
+}
+
+.ice > li {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto 5rem;
+  align-items: center;
+  gap: 0 1rem;
+  padding-block: 0.5rem;
+}
+
+.ice > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ice .colour {
+  grid-row: span 2;
+  align-self: stretch;
+  min-height: 3rem;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ice strong {
+  align-self: end;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ice .job {
+  grid-column: 2;
+  align-self: start;
+  color: var(--soft);
+  font-size: var(--t-14);
+  line-height: 1.35;
+}
+
+.ice .texts {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  font-size: var(--t-14);
+}
+
+.ice .texts [data-text] {
+  display: none;
+}
+
+.ice .texts li {
+  justify-content: end;
+}
+
+.ice > li > :is(button, code) {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+}
+
+.frost .paints button {
+  cursor: pointer;
+}
+
+.glass .kinds {
+  margin-top: 1rem;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.kinds li {
+  padding-left: 1rem;
+  color: var(--on-kind);
+  background: linear-gradient(90deg, var(--k) 55%, var(--k-pale) 55%);
+  font-weight: 600;
+  line-height: 2.6rem;
+}
+
+.glass .sample {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1rem;
+}
+
+.title {
+  font-size: var(--t-28);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.name {
+  font-size: var(--t-16);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.plain {
+  font-size: var(--t-14);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.glass .icons {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.icons li {
+  flex: 1 1 2.9rem;
+  max-width: 4rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  min-height: 3.75rem;
+  color: var(--soft);
+  font-size: var(--t-13);
+  font-weight: 550;
+  line-height: 1.1;
+}
+
+.icons svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.2;
+}
+
+.glass .hatched {
+  display: grid;
+  place-content: center;
+  min-height: 7rem;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--hatched);
+}
+
+/* The real sheet lies over a board. Here it stands between the others. */
+.lead.lead {
+  position: static;
+  grid-area: 3 / 6 / span 2 / -1;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  height: auto;
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.9), 0 30px 60px -30px rgb(36 54 84 / 0.45);
+  animation: none;
+  container-type: inline-size;
+}
+
+.lead > :last-child {
+  margin-top: auto;
+}
+
+.lead h3 {
+  padding: 1.5rem 1.5rem 0.9rem;
+}
+
+.work {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.work h3 {
+  font-size: var(--t-28);
+}
+
+.work .desk.desk {
+  min-height: 0;
+  margin-top: 1rem;
+  padding: 0.75rem 0 0;
+  border-radius: 28px;
+  background: linear-gradient(150deg, rgb(244 249 252 / 0.82), rgb(226 235 241 / 0.72));
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85), 0 30px 60px -30px rgb(36 54 84 / 0.45);
+}
+
+.desk > p {
+  padding: 0 1.25rem 1.1rem;
+}
+
+/* Never */
+.never.never {
+  background: var(--night);
+}
+
+.never > :first-child {
+  padding-block: clamp(4rem, 8vw, 7.5rem) clamp(2.5rem, 5vw, 4rem);
+}
+
+.never h2 {
+  color: var(--marigold);
+  font-size: clamp(4rem, 15vw, 13rem);
+}
+
+.never h2 + div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.5rem, 4vw, 4rem);
+  margin-top: clamp(1.5rem, 4vw, 3rem);
+}
+
+.never.never h3 {
+  margin-bottom: 0.75rem;
+}
+
+.never li {
+  padding: 0.6rem 0 0.45rem;
+  border-top: 1px solid var(--line);
+  line-height: 1.35;
+}
+
+@media (max-width: 1100px) {
+  .walls > li {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 5rem;
+  }
+
+  .walls .job {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .walls strong {
+    align-self: end;
+  }
+
+  .walls .texts,
+  .walls > li > :is(button, code) {
+    grid-row: 1 / span 2;
+  }
+
+  .walls > li > :is(button, code) {
+    grid-column: 3;
+  }
+
+  .mixed .pots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panels > :is(*, :first-child) {
+    grid-column: 1 / -1;
+  }
+
+  .panels > :is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5)) {
+    grid-column: span 6;
+  }
+
+  .panels > .lead {
+    grid-area: auto / 1 / auto / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero,
+  .head,
+  .moves > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    min-height: 0;
+  }
+
+  .hero .say {
+    padding-top: 2.5rem;
+  }
+
+  .hero .behind .say {
+    padding-top: 5rem;
+  }
+
+  .say p {
+    min-height: 0;
+  }
+
+  .walls > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    min-height: 0;
+    padding-block: 1.25rem;
+  }
+
+  .walls .job {
+    grid-column: 1 / -1;
+  }
+
+  .walls .texts {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .walls > li > :is(button, code) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mixed .pots,
+  .sample,
+  .never h2 + div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parts > section:nth-child(n),
+  .panels > :nth-child(n):nth-child(n) {
+    grid-column: 1 / -1;
+  }
+
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+
+  .bench > ul {
+    border-left: 1px solid var(--line);
+    border-radius: var(--r);
+  }
+
+  .glass {
+    padding: 1.25rem 1rem;
+    border-radius: 22px;
+  }
+
+  .ice > li {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+  }
+
+  .ice .texts {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    display: flex;
+    gap: 1rem;
+  }
+
+  .ice > li > :is(button, code) {
+    grid-column: 3;
+  }
+}
+
+/* Whitewash is the longest name. */
+@media (max-width: 380px) {
+  .walls strong {
+    font-size: 1.75rem;
+  }
+}
